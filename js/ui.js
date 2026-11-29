@@ -6,6 +6,7 @@ import { MAPS } from './worldData.js';
 import { SPRITES, drawCharacter, drawMeow } from './pixelArt.js';
 
 export const COIN_HTML = '<span class="coin-icon" aria-hidden="true"></span>';
+export const GAME_SHARE_URL = 'https://city-of-probability.nova-6b8927.workers.dev/';
 
 export const ui = {
   activeModalType: null,
@@ -159,12 +160,190 @@ export const ui = {
       }
     }
 
+    layer.classList.toggle('tour-mode', modalType === 'tour');
     layer.classList.remove('hidden');
   },
 
   closeModal() {
-    this.modalLayer()?.classList.add('hidden');
+    document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+    const layer = this.modalLayer();
+    layer?.classList.remove('tour-mode');
+    layer?.classList.add('hidden');
     this.activeModalType = null;
+  },
+
+  copyGameLink() {
+    const okMsg = '✓ لینک بازی کپی شد! حالا می‌تونی برای دوستات بفرستی.';
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(GAME_SHARE_URL)
+        .then(() => this.toast(okMsg))
+        .catch(() => {
+          const inp = document.createElement('input');
+          inp.value = GAME_SHARE_URL;
+          document.body.appendChild(inp);
+          inp.select();
+          try { document.execCommand('copy'); } catch { /* ignore */ }
+          inp.remove();
+          this.toast(okMsg);
+        });
+    } else {
+      const inp = document.createElement('input');
+      inp.value = GAME_SHARE_URL;
+      document.body.appendChild(inp);
+      inp.select();
+      try { document.execCommand('copy'); } catch { /* ignore */ }
+      inp.remove();
+      this.toast(okMsg);
+    }
+  },
+
+  async shareGame() {
+    const shareData = {
+      title: 'City of Bets — شهر احتمال',
+      text: 'من بازی «شهر احتمال» (بر مبنای کتاب معروف Thinking in Bets خانم آنی دوک) رو بازی کردم! با مینی‌گیم‌های جذاب یکی از مهم‌ترین مهارت‌های تصمیم‌گیری زندگی رو یاد می‌ده. تو هم رایگان امتحانش کن:',
+      url: GAME_SHARE_URL
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
+    this.copyGameLink();
+  },
+
+  getBookCreditShareHtml() {
+    return `
+      <div class="book-credit-card">
+        <div class="book-credit-title">📚 برگرفته از کتاب معروف «Thinking in Bets» اثر خانم آنی دوک (Annie Duke)</div>
+        <p style="font-size:13px;line-height:1.8;color:#e2e8f0;margin-bottom:8px">
+          با تموم کردن این شهر، تو عملاً همه‌ی مفاهیمِ اصلی این کتاب — یعنی قضاوت نکردن از روی شانسِ آخر، حرف زدن با درصد، تفکیک شانس از مهارت، مشورت بی‌تعارف و نقشه کشیدن قبل از تصمیم — رو توی عمل تجربه کردی و یاد گرفتی!
+        </p>
+        <p style="font-size:12.5px;line-height:1.7;color:#fde68a;margin-bottom:10px">
+          💡 اگه نکته‌ی تازه‌ای یاد گرفتی و فکر می‌کنی برای بقیه هم مفیده، می‌تونی لینک بازی رو با دوستات به اشتراک بذاری تا اون‌ها هم رایگان تجربه‌اش کنن:
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" style="flex:1" data-share-game>📤 اشتراک‌گذاری با دوستان (Share)</button>
+          <button class="btn btn-sm" data-copy-link>📋 کپی لینک بازی</button>
+        </div>
+        <div class="share-link-box">${GAME_SHARE_URL}</div>
+      </div>
+    `;
+  },
+
+  bindShareButtons(root = document) {
+    root.querySelectorAll('[data-share-game]').forEach(btn => {
+      btn.onclick = () => {
+        audio.playSfx('click');
+        this.shareGame();
+      };
+    });
+    root.querySelectorAll('[data-copy-link]').forEach(btn => {
+      btn.onclick = () => {
+        audio.playSfx('click');
+        this.copyGameLink();
+      };
+    });
+  },
+
+  startQuickTour(onDone) {
+    const steps = [
+      {
+        target: '#hud',
+        icon: '🧭',
+        title: '۱ از ۴ — نوار بالا و ابزارهای کارآگاهی',
+        body: `بالای صفحه سکه‌ها ${COIN_HTML}، ستاره‌ها ★، میزان عصبانیت و غلک گربه‌ی «میو» رو می‌بینی. کنارشون ابزارهای کلیدی قرار دارن: 🔍 عینک احتمال (Z)، 📒 دفتر پیش‌بینی‌ها (J)، 🃏 کارت‌های درس (B) و 🗺️ نقشه (M).`
+      },
+      {
+        target: '#btn-map',
+        icon: '🗺️',
+        title: '۲ از ۴ — ۶ ساختمان و نقشه‌ی شهر',
+        body: 'هر فصل توی یکی از ساختمان‌های شهرِ «شهر احتمال» قرار داره! از دکمه‌ی نقشه (یا کلید M) می‌تونی شهر رو از بالا ببینی، توضیح هر فصل رو بخونی و با ۲ بار کلیک مستقیم تلپورت کنی اونجا.'
+      },
+      {
+        target: '#canvas-frame',
+        icon: '🧰',
+        title: '۳ از ۴ — صندوق‌های ماموریت و دکمه‌ی خروج',
+        body: 'داخل هر ساختمان چند صندوقچه‌ی ماموریت با علامت «!» هست که با E یا کلیک باز می‌شن؛ بعد از انجامشون تیک سبز «✓» می‌گیرن. هر وقت نخواستی ماموریتی رو همون لحظه ادامه بدی، با دکمه‌ی «✕ خروج» یا Esc راحت برگرد بیرون!'
+      },
+      {
+        target: '#quest-strip',
+        icon: '🏆',
+        title: '۴ از ۴ — پرونده‌ی راز کافه، رتبه و فروشگاه',
+        body: 'این نوار همیشه قدم بعدی‌ت رو نشون می‌ده و با کلیک روش (یا 🏆 / کلید C) وارد «پرونده‌ی راز کافه» می‌شی: ۶ سرنخِ مهروموم‌شده، رتبه‌ت و مدال‌ها اونجاست! وسط میدان هم فروشگاه کلاه، شنل و زنگوله‌ی گربه قرار داره.'
+      }
+    ];
+
+    let stepIdx = 0;
+    const clearHighlights = () => {
+      document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+    };
+
+    const finishTour = () => {
+      clearHighlights();
+      store.state.tourDone = true;
+      store.save();
+      this.closeModal();
+      if (onDone) onDone();
+    };
+
+    const renderTourStep = () => {
+      clearHighlights();
+      const cur = steps[stepIdx];
+      const targetEl = cur.target ? document.querySelector(cur.target) : null;
+      if (targetEl && !targetEl.classList.contains('hidden')) {
+        targetEl.classList.add('tour-highlight');
+      }
+
+      this.openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">${cur.icon} تور سریع آشنایی با بازی (${stepIdx + 1} از ${steps.length})</div>
+            <div class="modal-subtitle">${cur.title}</div>
+          </div>
+          <button class="btn btn-sm" id="tour-skip">رد کردن ✕</button>
+        </div>
+        <div class="card-box" style="font-size:14.5px;line-height:1.9;color:#f1f5f9">
+          ${cur.body}
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px">
+          <button class="btn btn-sm" id="tour-prev" ${stepIdx === 0 ? 'disabled' : ''}>▶ قبلی</button>
+          <button class="btn btn-primary" style="flex:1" id="tour-next">
+            ${stepIdx === steps.length - 1 ? 'شروع ماجراجویی در شهر! 🚀' : 'بعدی ◀'}
+          </button>
+        </div>
+      `, 'tour');
+
+      // Re-apply highlight because openModal hides previous modal & preserves HUD strip
+      if (targetEl && !targetEl.classList.contains('hidden')) {
+        targetEl.classList.add('tour-highlight');
+      }
+
+      document.getElementById('tour-skip').onclick = () => {
+        audio.playSfx('click');
+        finishTour();
+      };
+      document.getElementById('tour-prev').onclick = () => {
+        if (stepIdx > 0) {
+          stepIdx--;
+          audio.playSfx('click');
+          renderTourStep();
+        }
+      };
+      document.getElementById('tour-next').onclick = () => {
+        audio.playSfx('click');
+        if (stepIdx < steps.length - 1) {
+          stepIdx++;
+          renderTourStep();
+        } else {
+          finishTour();
+        }
+      };
+    };
+
+    renderTourStep();
   },
 
   // Linear Dialogue Engine (max 4 choices, silent Swear Jar detection, Meow tip)
@@ -739,7 +918,7 @@ export const ui = {
     };
   },
 
-  openPauseMenu({ onReport, onTitle, onInstallApp }) {
+  openPauseMenu({ onReport, onTitle, onInstallApp, onTour }) {
     const s = store.state;
     const seeds = getSeedLog().slice(-8).reverse();
     this.openModal(`
@@ -752,20 +931,22 @@ export const ui = {
       </div>
       <div class="grid-2">
         <div class="card-box">
-          <strong>🔊 صدا و راحتی چشم</strong>
+          <strong>🔊 صدا، راهنما و راحتی چشم</strong>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
             <button class="btn btn-sm" id="set-music">${s.settings.musicMute ? '🔇 موسیقی خاموشه' : '🎵 موسیقی روشنه'}</button>
             <button class="btn btn-sm" id="set-next-track">⏭️ آهنگ بعدی (آهنگ ${audio.getTrackLabel()})</button>
             <button class="btn btn-sm" id="set-sfx">${s.settings.sfxMute ? '🔇 صداهای بازی خاموشه' : '🔔 صداهای بازی روشنه'}</button>
             <button class="btn btn-sm" id="set-motion">${s.settings.reducedMotion ? '✓ حرکت‌ها ساده‌تر شدن' : '✨ ساده‌کردن انیمیشن‌ها'}</button>
+            <button class="btn btn-sm" id="open-tour-now">🗺️ مرور تور راهنمای بازی</button>
           </div>
         </div>
         <div class="card-box">
-          <strong>🛠️ بخش آزمایش، نصب و گزارش پیشرفت</strong>
+          <strong>🛠️ نصب، گزارش و اشتراک‌گذاری</strong>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
             <button class="btn btn-sm ${s.settings.qaMode ? 'btn-ok' : ''}" id="set-qa">${s.settings.qaMode ? '✓ همه‌ی درها و ابزارها بازن' : '🔓 باز کردن همه‌ی فصل‌ها و ابزارها (حالت تست)'}</button>
             <button class="btn btn-sm btn-primary" id="open-report-now">📊 دیدن کارنامه‌ی یادگیری تا الان</button>
             <button class="btn btn-sm btn-ok" id="open-pwa-now">📲 نصب روی صفحه‌ی گوشی (Add to Home Screen)</button>
+            <button class="btn btn-sm" id="open-share-now">📤 معرفی و اشتراک‌گذاری بازی با دوستان</button>
             <button class="btn btn-sm" id="go-title-btn">🏠 برگشت به صفحه‌ی اول (۳ خانه‌ی ذخیره)</button>
           </div>
         </div>
@@ -780,20 +961,22 @@ export const ui = {
     `, 'pause');
 
     document.getElementById('p-close').onclick = () => this.closeModal();
-    document.getElementById('set-music').onclick = () => { s.settings.musicMute = !s.settings.musicMute; audio.syncMute(); store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
-    document.getElementById('set-next-track').onclick = () => { const n = audio.nextTrack(); this.toast(`🎵 در حال پخش آهنگ ${n} از ۳`); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
-    document.getElementById('set-sfx').onclick = () => { s.settings.sfxMute = !s.settings.sfxMute; store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
-    document.getElementById('set-motion').onclick = () => { s.settings.reducedMotion = !s.settings.reducedMotion; store.applySettingsToDOM(); store.save(); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
+    document.getElementById('set-music').onclick = () => { s.settings.musicMute = !s.settings.musicMute; audio.syncMute(); store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
+    document.getElementById('set-next-track').onclick = () => { const n = audio.nextTrack(); this.toast(`🎵 در حال پخش آهنگ ${n} از ۳`); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
+    document.getElementById('set-sfx').onclick = () => { s.settings.sfxMute = !s.settings.sfxMute; store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
+    document.getElementById('set-motion').onclick = () => { s.settings.reducedMotion = !s.settings.reducedMotion; store.applySettingsToDOM(); store.save(); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
     document.getElementById('set-qa').onclick = () => {
       s.settings.qaMode = !s.settings.qaMode;
       if (s.settings.qaMode) ['H', 'N', 'T'].forEach(t => store.unlockTool(t));
       store.save();
       this.refreshHUD();
       this.toast(s.settings.qaMode ? 'حالت QA روشن شد: تمام درها و ابزارها در دسترس هستند.' : 'حالت QA خاموش شد.');
-      this.openPauseMenu({ onReport, onTitle, onInstallApp });
+      this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour });
     };
+    document.getElementById('open-tour-now').onclick = () => { this.closeModal(); if (onTour) onTour(); else this.startQuickTour(); };
     document.getElementById('open-report-now').onclick = () => { this.closeModal(); onReport(); };
     document.getElementById('open-pwa-now').onclick = () => { this.closeModal(); if (onInstallApp) onInstallApp(); };
+    document.getElementById('open-share-now').onclick = () => { this.shareGame(); };
     document.getElementById('go-title-btn').onclick = () => { this.closeModal(); onTitle(); };
   },
 
@@ -898,12 +1081,15 @@ export const ui = {
         </div>
       </div>
 
+      ${this.getBookCreditShareHtml()}
+
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-primary" id="export-json-btn">⬇️ خروجی JSON گزارش</button>
         <button class="btn btn-ok" id="export-png-btn">🖼️ خروجی تصویر PNG</button>
       </div>
     `, 'report');
 
+    this.bindShareButtons();
     document.getElementById('rep-close').onclick = () => this.closeModal();
     document.getElementById('export-json-btn').onclick = () => {
       const payload = { game: 'City of Probability', exportedAt: new Date().toISOString(), pre, post, tips, stars: store.getTotalStars(), jarCount: store.state.jarCount, tower: store.state.tower };

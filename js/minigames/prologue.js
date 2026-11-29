@@ -44,7 +44,7 @@ export function openCharacterCreator(onDone) {
           <div class="modal-subtitle">اسم، مدل ظاهر و رنگ لباست رو انتخاب کن تا وارد شهر احتمال شی</div>
         </div>
       </div>
-      ${howtoBox('اینجا فقط شخصیت خودت رو انتخاب می‌کنی (نمره‌ای نداره). بعدش خانم سکه ازت ۸ تا سوال دوستانه می‌پرسه تا آشنا شیم و بریم توی بازی.')}
+      ${howtoBox('اینجا فقط شخصیت خودت رو انتخاب می‌کنی. بعدش خانم سکه فقط ۳ سوال کوتاه و سریع (یا با گزینه‌ی رد کردن) ازت می‌پرسه تا خیلی زود وارد شهر و تور راهنما بشی!')}
       <div class="grid-2" style="align-items:center">
         <div class="card-box" style="text-align:center;margin-bottom:0">
           <div style="font-size:12px;color:#b6c2dc;margin-bottom:6px">پیش‌نمایش زنده‌ی شخصیت تو:</div>
@@ -154,7 +154,13 @@ export function openProloguePoker(worldEngine) {
     document.getElementById('pk-exit').onclick = () => {
       ui.closeModal();
       worldEngine.setMap('overworld', 30, 22);
-      ui.toast('خوش اومدی به میدان شهر! می‌تونی با مردم صحبت کنی، روی تابلوی وسط میدان شرط ببندی، یا بری سمت چپ داخل دادگاه فصل ۱.');
+      if (!store.state.tourDone) {
+        ui.startQuickTour(() => {
+          ui.toast('حالا آماده‌ای! برو سمت چپ داخل دادگاه فصل ۱ (یا روی نقشه M دبل‌کلیک کن).');
+        });
+      } else {
+        ui.toast('خوش اومدی به میدان شهر! می‌تونی با مردم صحبت کنی، روی تابلوی وسط میدان شرط ببندی، یا بری سمت چپ داخل دادگاه فصل ۱.');
+      }
     };
   };
 

@@ -202,8 +202,11 @@ function runFloor3(f3, onDone) {
         <p style="font-size:15px;line-height:1.8">${epilogueMap[ending]}</p>
         ${!acceptCertaintyTrap ? `<div style="margin-top:8px;font-size:13px">نمره‌ی کل برج: <b>${fs} از ۱۰۰</b> (طبقه ۱: ${fl1} | طبقه ۲: ${fl2} | طبقه ۳: ${fl3})</div>` : ''}
       </div>
-      <button class="btn btn-primary" style="width:100%" id="to-post">رفتن به سوال‌های پایانی و دیدن کارنامه‌ی ۵ ضلعی تو ◀</button>
+      ${ui.getBookCreditShareHtml()}
+      <button class="btn btn-primary" style="width:100%" id="to-post">رفتن به ۳ سوال پایانی و دیدن کارنامه‌ی ۵ ضلعی تو ◀</button>
     `);
+
+    ui.bindShareButtons();
 
     document.getElementById('to-post').onclick = () => {
       runAssessment({

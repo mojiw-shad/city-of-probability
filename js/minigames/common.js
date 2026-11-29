@@ -183,10 +183,24 @@ export function runAssessment({ mode, items, onComplete }) {
           <div class="modal-title">${headerTitle}</div>
           <div class="modal-subtitle">${headerSub}</div>
         </div>
+        ${isPre ? `<button class="btn btn-sm" id="ass-skip-pre">رد کردن و ورود سریع ⏭️</button>` : ''}
       </div>
       <div class="card-box" style="font-size:15px;line-height:1.8">${q.prompt}</div>
       ${bodyHtml}
     `);
+
+    const skipPreBtn = document.getElementById('ass-skip-pre');
+    if (skipPreBtn) {
+      skipPreBtn.onclick = () => {
+        const baseline = { RI: 50, CAL: 50, SSI: 50, SBI: 50, HBI: 50 };
+        store.state.pretest = { answers: [], scores: baseline, done: true };
+        store.state.prologueStage = Math.max(store.state.prologueStage, 2);
+        store.save();
+        audio.playSfx('click');
+        ui.closeModal();
+        if (onComplete) onComplete(baseline);
+      };
+    }
 
     if (q.type === 'interval') {
       document.getElementById('ass-next-iv').onclick = () => {

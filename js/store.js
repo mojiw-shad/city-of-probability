@@ -177,6 +177,7 @@ export function defaultState(slotIdx = 0) {
     updatedAt: new Date().toISOString(),
     playerName: 'مسافر',
     prologueDone: false,
+    tourDone: false,
     prologueStage: 0, // 0: start/pretest, 1: 0.1 train, 2: 0.2 plaza trap, 3: 0.3 coin flip, 4: 0.4 station unlock
     coins: 100,
     tilt: 0,

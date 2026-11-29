@@ -148,13 +148,17 @@ function showTitleScreen() {
 
   ui.openModal(`
     <div class="title-hero">
-      <div style="font-size:40px">🏙️🐱🎲</div>
-      <h1 class="title-logo">شهر احتمال</h1>
-      <p style="color:#b6c2dc;margin-bottom:10px">یک بازی پیکسلی درباره اینکه چطور موقع شک و احتمال، تصمیم‌های بهتر و بی‌حسرت‌تری بگیریم</p>
+      <img src="assets/icons/icon-192.png" class="title-logo-img" alt="City of Bets" />
+      <h1 class="title-logo">شهر احتمال <span style="font-size:16px;color:#cbd5e1">(City of Bets)</span></h1>
+      <p style="color:#b6c2dc;margin-bottom:8px">یک ماجراجویی ۲ بعدی درباره‌ی هوشمندانه فکر کردن وقتی هیچ‌چیز صددرصد معلوم نیست</p>
     </div>
 
-    <div class="howto-box">
-      <strong>📖 ماجرای بازی چیه؟</strong> تو چند هفته پیش روی کافه‌ی یکی از دوستات سرمایه‌گذاری کردی و کافه بعد از ۸ ماه بسته شد. حالا با قطار شبانه اومدی «شهر احتمال» تا بفهمی واقعاً بدشانسی آوردی یا جایی توی تصمیم‌گیری اشتباه کردی! توی هر ساختمون یه بازی کوتاه انجام می‌دی، یه سرنخ از گذشته‌ات پیدا می‌کنی و نمره‌ت بر اساس روش فکر کردنت حساب می‌شه، نه شانست.
+    <div class="intro-pitch-box">
+      <strong>🎯 هدف این بازی چیه؟</strong>
+      با انجام این بازی، <strong>یکی از بزرگ‌ترین و کاربردی‌ترین مفاهیم تصمیم‌گیری در زندگی، کار و سرمایه‌گذاری</strong> را بدون درس‌های خشک و تئوری — فقط با بازی و داستان — یاد می‌گیری: چطور وسط شک و احتمال تصمیم‌های بهتری بگیری و بعدش حسرت نخوری!
+      <div style="margin-top:6px;font-size:12.5px;color:#cbd5e1">
+        📖 <b>داستان تو:</b> روی کافه‌ی دوستت سرمایه‌گذاری کردی و کافه بعد از ۸ ماه بسته شد. وارد ۶ ساختمون شهر شو، سرنخ‌های گذشته‌ات رو جمع کن و نمره‌ت رو با روش فکر کردنت (نه شانست) بگیر.
+      </div>
     </div>
 
     <div style="margin-bottom:14px">
@@ -163,7 +167,7 @@ function showTitleScreen() {
           <div>
             <strong>خانه‌ی ذخیره ${sl.slot + 1} ${sl.empty ? '(خالی)' : `— ★ ${sl.stars}/18 | ${COIN_HTML} ${sl.coins}`}</strong>
             <div style="font-size:12px;color:#b6c2dc">
-              ${sl.empty ? 'شروع از ایستگاه قطار و کتاب‌فروشی خانم سکه' : `${sl.prologueDone ? 'وارد شهر شده' : 'هنوز در ایستگاه قطار'}${sl.ending ? ` | پایان بازی: ${sl.ending}` : ''}`}
+              ${sl.empty ? 'شروع از ایستگاه قطار (انتخاب کاراکتر + ۳ سوال کوتاه + تور راهنما)' : `${sl.prologueDone ? 'وارد شهر شده' : 'هنوز در ایستگاه قطار'}${sl.ending ? ` | پایان بازی: ${sl.ending}` : ''}`}
             </div>
           </div>
           <div style="display:flex;gap:8px">
@@ -176,10 +180,13 @@ function showTitleScreen() {
       `).join('')}
     </div>
 
-    <div class="card-box" style="font-size:12.5px;line-height:1.9;color:#cbd5e1">
-      <strong>🎮 چطوری بازی کنیم؟</strong> برای راه رفتن از کلیدهای جهت / WASD / کلیک یا لمس زمین استفاده کن • برای حرف زدن با آدم‌ها یا رفتن داخل ساختمون‌ها دکمه‌ی <b>E</b> یا <b>Space</b> (یا کلیک روی خودشون) رو بزن • دفتر پیش‌بینی‌ها: <b>J</b> • نقشه‌ی شهر: <b>M</b> • عینک احتمال: <b>Z</b> • کارت درس‌ها: <b>B</b> • منو و تنظیمات: <b>Esc</b>
+    <div class="card-box" style="font-size:12.5px;line-height:1.9;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div><strong>🎮 کنترل‌ها:</strong> حرکت: جهت / WASD / لمس • تعامل: <b>E</b> یا <b>Space</b> • نقشه: <b>M</b> • پرونده: <b>C</b> • منو: <b>Esc</b></div>
+      <button class="btn btn-sm" data-share-game>📤 معرفی بازی به دوستان</button>
     </div>
   `, 'title');
+
+  ui.bindShareButtons();
 
   document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
     const idx = Number(b.dataset.play);
@@ -204,6 +211,8 @@ function startSession() {
 
   if (!store.state.prologueDone && store.state.prologueStage === 0) {
     startPrologueFlow(world);
+  } else if (store.state.prologueDone && !store.state.tourDone) {
+    setTimeout(() => ui.startQuickTour(), 350);
   }
 }
 
@@ -328,7 +337,8 @@ function toggleOverlay(code) {
       ui.openPauseMenu({
         onReport: () => ui.openLearningReport(),
         onTitle: () => showTitleScreen(),
-        onInstallApp: () => showPWABanner(true)
+        onInstallApp: () => showPWABanner(true),
+        onTour: () => ui.startQuickTour()
       });
     }
   } else if (code === 'H') {
