@@ -149,15 +149,17 @@ function showTitleScreen() {
   ui.openModal(`
     <div class="title-hero">
       <img src="assets/icons/icon-192.png" class="title-logo-img" alt="City of Bets" />
-      <h1 class="title-logo">شهر احتمال <span style="font-size:16px;color:#cbd5e1">(City of Bets)</span></h1>
-      <p style="color:#b6c2dc;margin-bottom:8px">یک ماجراجویی ۲ بعدی درباره‌ی هوشمندانه فکر کردن وقتی هیچ‌چیز صددرصد معلوم نیست</p>
+      <h1 class="title-logo">شهر احتمال <span style="font-size:15px;color:#cbd5e1">(City of Bets)</span></h1>
     </div>
 
     <div class="intro-pitch-box">
-      <strong>🎯 هدف این بازی چیه؟</strong>
-      با انجام این بازی، <strong>یکی از بزرگ‌ترین و کاربردی‌ترین مفاهیم تصمیم‌گیری در زندگی، کار و سرمایه‌گذاری</strong> را بدون درس‌های خشک و تئوری — فقط با بازی و داستان — یاد می‌گیری: چطور وسط شک و احتمال تصمیم‌های بهتری بگیری و بعدش حسرت نخوری!
-      <div style="margin-top:6px;font-size:12.5px;color:#cbd5e1">
-        📖 <b>داستان تو:</b> روی کافه‌ی دوستت سرمایه‌گذاری کردی و کافه بعد از ۸ ماه بسته شد. وارد ۶ ساختمون شهر شو، سرنخ‌های گذشته‌ات رو جمع کن و نمره‌ت رو با روش فکر کردنت (نه شانست) بگیر.
+      <div class="intro-big-headline">این یک بازی نیست، یک کتابه!</div>
+      <div class="intro-sub-headline">
+        به‌جای اینکه کتاب <strong>«تفکر نامطمئن» آنی دوک</strong> رو بخونی، بازیش می‌کنی و کامل یادش می‌گیری!
+      </div>
+      <div class="intro-slogan-pill">📖 کتاب رو نخون، بازیش کن!</div>
+      <div class="intro-takeaway">
+        توی این کتاب یاد می‌گیریم چطوری وسط شک و احتمال تصمیم‌های بهتری بگیریم تا بعداً حسرت نخوریم.
       </div>
     </div>
 

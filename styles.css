@@ -34,6 +34,7 @@
 
 html, body {
   width: 100%;
+  max-width: 100%;
   height: 100%;
   overflow: hidden;
   background: var(--bg-deep);
@@ -42,6 +43,15 @@ html, body {
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 
 .hidden {
@@ -160,6 +170,11 @@ html, body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -238,6 +253,9 @@ html, body {
   bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: rgba(14, 19, 31, 0.9);
   border: 1px solid var(--accent);
   color: var(--accent-strong);
@@ -340,6 +358,11 @@ html, body {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -382,11 +405,15 @@ html, body {
 
 .modal-card {
   width: min(920px, 98%);
+  max-width: 100%;
   max-height: 100%;
   margin: auto 0;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
   background: var(--panel-bg);
   border: 2px solid var(--panel-border);
   border-radius: 14px;
@@ -396,12 +423,18 @@ html, body {
 
 .modal-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   padding-bottom: 10px;
   margin-bottom: 14px;
+}
+
+.modal-header > div {
+  min-width: 0;
+  flex: 1 1 180px;
 }
 
 .modal-title {
@@ -423,6 +456,7 @@ html, body {
   justify-content: center;
   gap: 6px;
   min-height: 44px;
+  max-width: 100%;
   padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid var(--panel-border);
@@ -432,6 +466,11 @@ html, body {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -469,7 +508,10 @@ html, body {
   min-height: 34px;
   padding: 5px 12px;
   font-size: 13px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.45;
+  max-width: 100%;
   flex-shrink: 0;
 }
 
@@ -487,6 +529,9 @@ html, body {
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 12px;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
 }
 
 .grid-2 {
@@ -528,15 +573,30 @@ html, body {
 
 .slider-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 10px;
+  max-width: 100%;
   margin: 8px 0;
 }
 
 .slider-row input[type="range"] {
-  flex: 1;
+  flex: 1 1 120px;
+  min-width: 0;
+  max-width: 100%;
   accent-color: var(--accent);
   height: 24px;
+}
+
+.claim-bet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.claim-bet-actions .btn {
+  flex: 1 1 130px;
 }
 
 .feedback-banner {
@@ -675,6 +735,7 @@ html, body {
 
 .slot-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -695,6 +756,21 @@ html, body {
   justify-content: space-between;
   pointer-events: none;
   z-index: 25;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-controls *,
+.dpad,
+.dpad-btn,
+.touch-action-btn {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
 }
 
 .dpad {
@@ -707,6 +783,10 @@ html, body {
 }
 
 .dpad-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   min-width: 44px;
   min-height: 44px;
   border-radius: 10px;
@@ -715,6 +795,18 @@ html, body {
   color: var(--text-main);
   font-size: 16px;
   cursor: pointer;
+}
+
+.dpad-btn svg {
+  pointer-events: none;
+  display: block;
+}
+
+.dpad-btn.pressed,
+.dpad-btn:active {
+  background: rgba(244, 185, 66, 0.35);
+  border-color: var(--accent);
+  transform: scale(0.95);
 }
 
 .dpad-btn.up { grid-column: 2; grid-row: 1; }
@@ -799,10 +891,31 @@ html, body {
   }
   .modal-card {
     width: 100%;
+    max-width: 100%;
     max-height: 100%;
     margin: auto 0;
     padding: 12px 14px;
     border-radius: 12px;
+  }
+  .modal-card [style*="display:flex"]:not([style*="column"]),
+  .modal-card [style*="display: flex"]:not([style*="column"]) {
+    flex-wrap: wrap !important;
+    max-width: 100%;
+  }
+  .modal-card .btn {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+  }
+  .modal-card .input-field {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+  .intro-big-headline {
+    font-size: 19px;
+  }
+  .intro-sub-headline {
+    font-size: 14px;
   }
   .dialogue-layer {
     padding: 8px;
@@ -933,6 +1046,11 @@ html, body {
   font-size: 12px;
   color: #e2e8f0;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   flex-shrink: 0;
   z-index: 28;
   transition: background 0.15s ease;
@@ -1035,7 +1153,7 @@ html, body {
 
 .caseboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -1125,18 +1243,50 @@ html, body {
 }
 
 .intro-pitch-box {
-  background: linear-gradient(135deg, rgba(244, 185, 66, 0.14), rgba(56, 189, 248, 0.11));
-  border: 1.5px solid rgba(244, 185, 66, 0.65);
-  border-radius: 12px;
-  padding: 12px 15px;
+  background: linear-gradient(135deg, rgba(244, 185, 66, 0.16), rgba(56, 189, 248, 0.12));
+  border: 1.5px solid rgba(244, 185, 66, 0.72);
+  border-radius: 14px;
+  padding: 14px 16px;
   margin-bottom: 12px;
-  font-size: 13.5px;
-  line-height: 1.85;
+  text-align: center;
   color: #f8fafc;
 }
 
 .intro-pitch-box strong {
   color: var(--accent-strong);
+}
+
+.intro-big-headline {
+  font-size: clamp(19px, 4.4vw, 23px);
+  font-weight: 800;
+  color: var(--accent-strong);
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.intro-sub-headline {
+  font-size: clamp(14px, 3.2vw, 15.5px);
+  font-weight: 600;
+  line-height: 1.7;
+  color: #f8fafc;
+}
+
+.intro-slogan-pill {
+  display: inline-block;
+  margin: 10px 0 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #141824;
+  font-size: clamp(14.5px, 3.4vw, 16px);
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(244, 185, 66, 0.35);
+}
+
+.intro-takeaway {
+  font-size: 13.5px;
+  color: #cbd5e1;
+  line-height: 1.75;
 }
 
 .tour-highlight {
@@ -1172,5 +1322,7 @@ html, body {
   direction: ltr;
   text-align: center;
   user-select: all;
+  -webkit-user-select: all;
+  -webkit-touch-callout: default;
   word-break: break-all;
 }

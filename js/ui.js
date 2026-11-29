@@ -470,7 +470,7 @@ export const ui = {
         <div class="card-box">
           <strong>➕ یه پیش‌بینی از خودت بنویس:</strong>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-            <input class="input-field" id="j-new-text" placeholder="مثلاً: تیم مدرسه‌مون بازی این هفته رو می‌بره..." style="flex:2;min-width:200px" />
+            <input class="input-field" id="j-new-text" placeholder="مثلاً: تیم مدرسه‌مون بازی این هفته رو می‌بره..." style="flex:2 1 140px;min-width:140px" />
             <input class="input-field" id="j-new-p" type="number" min="50" max="99" value="70" style="width:90px" title="احتمال بین ۵۰ تا ۹۹ درصد" />
             <button class="btn btn-ok btn-sm" id="j-add-btn">ثبت پیش‌بینی</button>
           </div>
@@ -478,8 +478,8 @@ export const ui = {
 
         <div style="display:flex;flex-direction:column;gap:8px;max-height:38vh;overflow-y:auto">
           ${filtered.length ? filtered.map(b => `
-            <div class="card-box" style="margin-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px">
-              <div>
+            <div class="card-box" style="margin-bottom:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+              <div style="min-width:0;flex:1 1 180px">
                 <div style="font-weight:700">${b.text}</div>
                 <div style="font-size:12px;color:#b6c2dc">درصد تو: ${Math.round(b.p * 100)}٪ ${b.stake ? `| سکه‌ی شرط: ${b.stake}` : ''}</div>
               </div>
@@ -775,8 +775,8 @@ export const ui = {
             const isOwned = owned.includes(item.id);
             const isEq = equipped.includes(item.id);
             return `
-              <div class="card-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-                <div>
+              <div class="card-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                <div style="min-width:0;flex:1 1 160px">
                   <strong>${item.badge} ${item.name}</strong>
                   <div style="font-size:11.5px;color:#b6c2dc;margin-top:2px">${item.desc || ''}</div>
                   <div style="font-size:12px;color:#fde68a;margin-top:3px;display:flex;align-items:center;gap:4px">${COIN_HTML} ${item.price} سکه</div>

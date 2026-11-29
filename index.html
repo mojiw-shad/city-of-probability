@@ -67,12 +67,20 @@
       <!-- Mobile Touch Controls (>= 44x44px) -->
       <div id="mobile-controls" class="mobile-controls hidden" aria-hidden="true">
         <div class="dpad">
-          <button class="dpad-btn up" data-dir="up" aria-label="بالا">▲</button>
-          <button class="dpad-btn right" data-dir="right" aria-label="راست">▶</button>
-          <button class="dpad-btn left" data-dir="left" aria-label="چپ">◀</button>
-          <button class="dpad-btn down" data-dir="down" aria-label="پایین">▼</button>
+          <button type="button" class="dpad-btn up" data-dir="up" aria-label="بالا">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 5l7 12H5z"/></svg>
+          </button>
+          <button type="button" class="dpad-btn right" data-dir="right" aria-label="راست">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 12L7 19V5z"/></svg>
+          </button>
+          <button type="button" class="dpad-btn left" data-dir="left" aria-label="چپ">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M5 12l12-7v14z"/></svg>
+          </button>
+          <button type="button" class="dpad-btn down" data-dir="down" aria-label="پایین">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 19L5 7h14z"/></svg>
+          </button>
         </div>
-        <button id="btn-touch-action" class="touch-action-btn" aria-label="تعامل">گفتگو / ورود</button>
+        <button type="button" id="btn-touch-action" class="touch-action-btn" aria-label="تعامل">گفتگو / ورود</button>
       </div>
 
       <!-- Bottom Dialogue Overlay (linear RPG style, <= 4 choices, Meow tip icon) -->

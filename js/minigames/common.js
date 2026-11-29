@@ -269,7 +269,7 @@ export function openClaimsBoard() {
           const rev = revealedIds.has(item.id);
           return `
             <div class="card-box" style="margin-bottom:0">
-              <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-bottom:6px">
                 <span class="pill-badge">گوینده: ${item.npc}</span>
                 <span style="font-size:12px;color:#b6c2dc">منبع: ${item.source}</span>
               </div>
@@ -283,6 +283,8 @@ export function openClaimsBoard() {
                   <span>چند درصد مطمئنی؟</span>
                   <input type="range" id="sl-${item.id}" min="50" max="99" value="75" oninput="document.getElementById('vl-${item.id}').textContent=this.value+'٪'" />
                   <b id="vl-${item.id}">75٪</b>
+                </div>
+                <div class="claim-bet-actions">
                   <button class="btn btn-sm btn-primary" data-bet="${item.id}" data-guess="1">درسته (شرط ۵ ${COIN_HTML})</button>
                   <button class="btn btn-sm" data-bet="${item.id}" data-guess="0">غلطه (شرط ۵ ${COIN_HTML})</button>
                 </div>

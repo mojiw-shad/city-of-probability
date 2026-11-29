@@ -223,19 +223,42 @@ export class WorldEngine {
       this.clickTarget = { x: tx * TILE + 16, y: ty * TILE + 16 };
     });
 
+    const blockSelection = (ev) => ev.preventDefault();
+    const mobileCtrls = document.getElementById('mobile-controls');
+    if (mobileCtrls) {
+      mobileCtrls.addEventListener('contextmenu', blockSelection);
+      mobileCtrls.addEventListener('selectstart', blockSelection);
+    }
+
     document.querySelectorAll('.dpad-btn').forEach(btn => {
       const dir = btn.dataset.dir;
-      const start = (ev) => { ev.preventDefault(); this.dpadDir = dir; this.clickTarget = null; audio.ensureCtx(); };
-      const end = (ev) => { ev.preventDefault(); if (this.dpadDir === dir) this.dpadDir = null; };
-      btn.addEventListener('touchstart', start);
+      const start = (ev) => {
+        ev.preventDefault();
+        this.dpadDir = dir;
+        this.clickTarget = null;
+        btn.classList.add('pressed');
+        audio.ensureCtx();
+      };
+      const end = (ev) => {
+        if (ev.cancelable) ev.preventDefault();
+        btn.classList.remove('pressed');
+        if (this.dpadDir === dir) this.dpadDir = null;
+      };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchmove', (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
       btn.addEventListener('mousedown', start);
-      btn.addEventListener('touchend', end);
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('touchcancel', end, { passive: false });
       btn.addEventListener('mouseup', end);
       btn.addEventListener('mouseleave', end);
+      btn.addEventListener('contextmenu', blockSelection);
+      btn.addEventListener('selectstart', blockSelection);
     });
 
     const touchAct = document.getElementById('btn-touch-action');
     if (touchAct) {
+      touchAct.addEventListener('contextmenu', blockSelection);
+      touchAct.addEventListener('selectstart', blockSelection);
       touchAct.addEventListener('click', () => {
         const uiState = this.cb.getUIState ? this.cb.getUIState() : {};
         if (uiState.dialogueOpen && this.cb.onAdvanceDialogue?.()) return;
