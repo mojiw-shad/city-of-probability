@@ -16,6 +16,108 @@ import { launchTowerFloor } from './minigames/tower.js';
 import { openClaimsBoard, runSideQuest } from './minigames/common.js';
 
 let world = null;
+let deferredInstallPrompt = null;
+const PWA_DISMISS_KEY = 'city_of_bets_pwa_dismissed';
+
+function isStandaloneMode() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function showPWABanner(force = false) {
+  const banner = document.getElementById('pwa-install-banner');
+  if (!banner) return;
+  if (isStandaloneMode()) {
+    if (force) ui.toast('✓ بازی همین الان هم به شکل وب‌اپلیکیشن روی گوشیت نصبه!');
+    banner.classList.add('hidden');
+    return;
+  }
+
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(PWA_DISMISS_KEY) === '1'; } catch { /* ignore */ }
+  if (!force && dismissed) return;
+
+  const ua = navigator.userAgent || '';
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+  const isMobileViewport = /android|iphone|ipad|ipod|mobile/i.test(ua) || window.innerWidth <= 820;
+  if (!force && !isMobileViewport && !deferredInstallPrompt) return;
+
+  let actionHtml = '';
+  let stepsHtml = '';
+  if (deferredInstallPrompt) {
+    actionHtml = `<button class="btn btn-sm btn-primary" style="flex:1" id="pwa-install-btn">📲 افزودن به صفحه‌ی اصلی (نصب)</button>`;
+  } else if (isIOS) {
+    stepsHtml = `
+      <div class="pwa-banner-steps">
+        <div>۱. پایین صفحه دکمه‌ی اشتراک‌گذاری (<b>Share ⬆️</b>) رو بزن</div>
+        <div>۲. گزینه‌ی <b>Add to Home Screen</b> (افزودن به صفحه‌ی اصلی) رو انتخاب کن</div>
+      </div>
+    `;
+  } else {
+    stepsHtml = `
+      <div class="pwa-banner-steps">
+        از منوی مرورگر (<b>⋮</b> یا <b>⬆️</b>) گزینه‌ی <b>Add to Home screen</b> یا <b>Install app</b> رو بزن تا آیکون بازی بیاد روی گوشیت.
+      </div>
+    `;
+  }
+
+  banner.innerHTML = `
+    <div class="pwa-banner-top">
+      <img src="assets/icons/icon-192.png" alt="City of Bets" class="pwa-banner-icon" />
+      <div style="flex:1;min-width:0">
+        <div class="pwa-banner-title">📲 نصب وب‌اپلیکیشن City of Bets</div>
+        <div class="pwa-banner-desc">برای تجربه‌ی تمام‌صفحه، بدون نوار مرورگر و دسترسى سريع مثل اپ، بازی رو به صفحه‌ی اصلی اضافه کن!</div>
+      </div>
+    </div>
+    ${stepsHtml}
+    <div class="pwa-banner-actions">
+      ${actionHtml}
+      <button class="btn btn-sm" id="pwa-close-btn">متوجه شدم / بعداً ✕</button>
+    </div>
+  `;
+  banner.classList.remove('hidden');
+
+  const closeBanner = (remember = true) => {
+    banner.classList.add('hidden');
+    if (remember) {
+      try { localStorage.setItem(PWA_DISMISS_KEY, '1'); } catch { /* ignore */ }
+    }
+  };
+
+  document.getElementById('pwa-close-btn').onclick = () => closeBanner(true);
+  const instBtn = document.getElementById('pwa-install-btn');
+  if (instBtn && deferredInstallPrompt) {
+    instBtn.onclick = async () => {
+      try {
+        await deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+          closeBanner(true);
+          ui.toast('✓ وب‌اپلیکیشن City of Bets به صفحه‌ی اصلی اضافه شد!');
+        }
+      } catch {
+        closeBanner(false);
+      }
+      deferredInstallPrompt = null;
+    };
+  }
+}
+
+function initPWA() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    showPWABanner(false);
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    try { localStorage.setItem(PWA_DISMISS_KEY, '1'); } catch { /* ignore */ }
+    document.getElementById('pwa-install-banner')?.classList.add('hidden');
+    ui.toast('✓ نصب کامل شد! از این به بعد از آیکون City of Bets بازش کن.');
+  });
+}
 
 async function preloadGameData() {
   const files = {
@@ -225,7 +327,8 @@ function toggleOverlay(code) {
     } else {
       ui.openPauseMenu({
         onReport: () => ui.openLearningReport(),
-        onTitle: () => showTitleScreen()
+        onTitle: () => showTitleScreen(),
+        onInstallApp: () => showPWABanner(true)
       });
     }
   } else if (code === 'H') {
@@ -306,8 +409,10 @@ async function boot() {
         ui.refreshHUD();
       }
     });
+    initPWA();
     world.start();
     showTitleScreen();
+    setTimeout(() => showPWABanner(false), 1200);
   } catch (err) {
     ui.openModal(`<div class="feedback-banner bad"><strong>خطا در بارگذاری داده‌های بازی:</strong> ${err.message}</div>`);
   }

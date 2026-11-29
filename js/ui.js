@@ -739,7 +739,7 @@ export const ui = {
     };
   },
 
-  openPauseMenu({ onReport, onTitle }) {
+  openPauseMenu({ onReport, onTitle, onInstallApp }) {
     const s = store.state;
     const seeds = getSeedLog().slice(-8).reverse();
     this.openModal(`
@@ -761,10 +761,11 @@ export const ui = {
           </div>
         </div>
         <div class="card-box">
-          <strong>🛠️ بخش آزمایش و گزارش پیشرفت</strong>
+          <strong>🛠️ بخش آزمایش، نصب و گزارش پیشرفت</strong>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
             <button class="btn btn-sm ${s.settings.qaMode ? 'btn-ok' : ''}" id="set-qa">${s.settings.qaMode ? '✓ همه‌ی درها و ابزارها بازن' : '🔓 باز کردن همه‌ی فصل‌ها و ابزارها (حالت تست)'}</button>
             <button class="btn btn-sm btn-primary" id="open-report-now">📊 دیدن کارنامه‌ی یادگیری تا الان</button>
+            <button class="btn btn-sm btn-ok" id="open-pwa-now">📲 نصب روی صفحه‌ی گوشی (Add to Home Screen)</button>
             <button class="btn btn-sm" id="go-title-btn">🏠 برگشت به صفحه‌ی اول (۳ خانه‌ی ذخیره)</button>
           </div>
         </div>
@@ -779,19 +780,20 @@ export const ui = {
     `, 'pause');
 
     document.getElementById('p-close').onclick = () => this.closeModal();
-    document.getElementById('set-music').onclick = () => { s.settings.musicMute = !s.settings.musicMute; audio.syncMute(); store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle }); };
-    document.getElementById('set-next-track').onclick = () => { const n = audio.nextTrack(); this.toast(`🎵 در حال پخش آهنگ ${n} از ۳`); this.openPauseMenu({ onReport, onTitle }); };
-    document.getElementById('set-sfx').onclick = () => { s.settings.sfxMute = !s.settings.sfxMute; store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle }); };
-    document.getElementById('set-motion').onclick = () => { s.settings.reducedMotion = !s.settings.reducedMotion; store.applySettingsToDOM(); store.save(); this.openPauseMenu({ onReport, onTitle }); };
+    document.getElementById('set-music').onclick = () => { s.settings.musicMute = !s.settings.musicMute; audio.syncMute(); store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
+    document.getElementById('set-next-track').onclick = () => { const n = audio.nextTrack(); this.toast(`🎵 در حال پخش آهنگ ${n} از ۳`); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
+    document.getElementById('set-sfx').onclick = () => { s.settings.sfxMute = !s.settings.sfxMute; store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
+    document.getElementById('set-motion').onclick = () => { s.settings.reducedMotion = !s.settings.reducedMotion; store.applySettingsToDOM(); store.save(); this.openPauseMenu({ onReport, onTitle, onInstallApp }); };
     document.getElementById('set-qa').onclick = () => {
       s.settings.qaMode = !s.settings.qaMode;
       if (s.settings.qaMode) ['H', 'N', 'T'].forEach(t => store.unlockTool(t));
       store.save();
       this.refreshHUD();
       this.toast(s.settings.qaMode ? 'حالت QA روشن شد: تمام درها و ابزارها در دسترس هستند.' : 'حالت QA خاموش شد.');
-      this.openPauseMenu({ onReport, onTitle });
+      this.openPauseMenu({ onReport, onTitle, onInstallApp });
     };
     document.getElementById('open-report-now').onclick = () => { this.closeModal(); onReport(); };
+    document.getElementById('open-pwa-now').onclick = () => { this.closeModal(); if (onInstallApp) onInstallApp(); };
     document.getElementById('go-title-btn').onclick = () => { this.closeModal(); onTitle(); };
   },
 

@@ -1,0 +1,27 @@
+{
+  "name": "City of Bets — شهر احتمال",
+  "short_name": "City of Bets",
+  "description": "ماجراجویی ۲بعدی تصمیم‌گیری هوشمندانه (الهام‌گرفته از کتاب Thinking in Bets)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e131f",
+  "theme_color": "#0e131f",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

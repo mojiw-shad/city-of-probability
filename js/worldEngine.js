@@ -248,6 +248,8 @@ export class WorldEngine {
     }
 
     window.addEventListener('resize', () => updateCanvasScale(this.canvas));
+    window.visualViewport?.addEventListener('resize', () => updateCanvasScale(this.canvas));
+    window.addEventListener('orientationchange', () => setTimeout(() => updateCanvasScale(this.canvas), 150));
   }
 
   getCurrentMap() {
