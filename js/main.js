@@ -1,0 +1,316 @@
+// Entry Point & Game Orchestrator — Boot, JSON Preload, 3 Save Slots, World Loop & Dispatchers
+import { store } from './store.js';
+import { createRng } from './rng.js';
+import { audio } from './audio.js';
+import { ui, COIN_HTML } from './ui.js';
+import { preloadSprites } from './pixelArt.js';
+import { WorldEngine } from './worldEngine.js';
+import { startPrologueFlow, openProloguePoker } from './minigames/prologue.js';
+import { launchCh1Stage } from './minigames/ch1.js';
+import { launchCh2Stage } from './minigames/ch2.js';
+import { launchCh3Stage } from './minigames/ch3.js';
+import { launchCh4Stage, getPickedGroup } from './minigames/ch4.js';
+import { launchCh5Stage } from './minigames/ch5.js';
+import { launchCh6Stage } from './minigames/ch6.js';
+import { launchTowerFloor } from './minigames/tower.js';
+import { openClaimsBoard, runSideQuest } from './minigames/common.js';
+
+let world = null;
+
+async function preloadGameData() {
+  const files = {
+    claims: 'data/claims.json',
+    ch1: 'data/chapter1.json',
+    ch2: 'data/chapter2.json',
+    ch3: 'data/chapter3.json',
+    ch4: 'data/chapter4.json',
+    ch5: 'data/chapter5.json',
+    ch6: 'data/chapter6.json',
+    assessment: 'data/assessment.json'
+  };
+  const entries = await Promise.all(
+    Object.entries(files).map(async ([k, url]) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Failed loading ${url}`);
+      return [k, await res.json()];
+    })
+  );
+  window.GAME_DATA = Object.fromEntries(entries);
+}
+
+function showTitleScreen() {
+  if (world) world.paused = true;
+  document.getElementById('hud')?.classList.add('hidden');
+  document.getElementById('quest-strip')?.classList.add('hidden');
+  const slots = store.listSlots();
+
+  ui.openModal(`
+    <div class="title-hero">
+      <div style="font-size:40px">🏙️🐱🎲</div>
+      <h1 class="title-logo">شهر احتمال</h1>
+      <p style="color:#b6c2dc;margin-bottom:10px">یک بازی پیکسلی درباره اینکه چطور موقع شک و احتمال، تصمیم‌های بهتر و بی‌حسرت‌تری بگیریم</p>
+    </div>
+
+    <div class="howto-box">
+      <strong>📖 ماجرای بازی چیه؟</strong> تو چند هفته پیش روی کافه‌ی یکی از دوستات سرمایه‌گذاری کردی و کافه بعد از ۸ ماه بسته شد. حالا با قطار شبانه اومدی «شهر احتمال» تا بفهمی واقعاً بدشانسی آوردی یا جایی توی تصمیم‌گیری اشتباه کردی! توی هر ساختمون یه بازی کوتاه انجام می‌دی، یه سرنخ از گذشته‌ات پیدا می‌کنی و نمره‌ت بر اساس روش فکر کردنت حساب می‌شه، نه شانست.
+    </div>
+
+    <div style="margin-bottom:14px">
+      ${slots.map(sl => `
+        <div class="slot-card">
+          <div>
+            <strong>خانه‌ی ذخیره ${sl.slot + 1} ${sl.empty ? '(خالی)' : `— ★ ${sl.stars}/18 | ${COIN_HTML} ${sl.coins}`}</strong>
+            <div style="font-size:12px;color:#b6c2dc">
+              ${sl.empty ? 'شروع از ایستگاه قطار و کتاب‌فروشی خانم سکه' : `${sl.prologueDone ? 'وارد شهر شده' : 'هنوز در ایستگاه قطار'}${sl.ending ? ` | پایان بازی: ${sl.ending}` : ''}`}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm btn-primary" data-play="${sl.slot}">
+              ${sl.empty ? 'شروع تازه ◀' : 'ادامه ◀'}
+            </button>
+            ${!sl.empty ? `<button class="btn btn-sm btn-danger" data-del="${sl.slot}" title="پاک کردن این خانه‌ی ذخیره">🗑️</button>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card-box" style="font-size:12.5px;line-height:1.9;color:#cbd5e1">
+      <strong>🎮 چطوری بازی کنیم؟</strong> برای راه رفتن از کلیدهای جهت / WASD / کلیک یا لمس زمین استفاده کن • برای حرف زدن با آدم‌ها یا رفتن داخل ساختمون‌ها دکمه‌ی <b>E</b> یا <b>Space</b> (یا کلیک روی خودشون) رو بزن • دفتر پیش‌بینی‌ها: <b>J</b> • نقشه‌ی شهر: <b>M</b> • عینک احتمال: <b>Z</b> • کارت درس‌ها: <b>B</b> • منو و تنظیمات: <b>Esc</b>
+    </div>
+  `, 'title');
+
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
+    const idx = Number(b.dataset.play);
+    audio.ensureCtx();
+    store.loadSlot(idx);
+    startSession();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const idx = Number(b.dataset.del);
+    store.deleteSlot(idx);
+    showTitleScreen();
+  });
+}
+
+function startSession() {
+  ui.closeModal();
+  if (world) world.paused = false;
+  ui.refreshHUD();
+  audio.startMusic(store.state.worldPos?.map === 'overworld' ? 'plaza' : 'station');
+  const pos = store.state.worldPos || { map: 'station', x: 7, y: 8 };
+  world.setMap(pos.map, pos.x, pos.y);
+
+  if (!store.state.prologueDone && store.state.prologueStage === 0) {
+    startPrologueFlow(world);
+  }
+}
+
+function handleWorldInteraction(target) {
+  if (!target) return;
+  if (target.kind === 'entered_map') {
+    store.resolvePendingBets();
+    ui.refreshHUD();
+    if (target.mapId === 'overworld' && store.state.prologueDone) {
+      ui.toast('به میدان شهر رسیدی! وسط میدان تابلوی خبرها (📋) هست؛ می‌تونی با شهروندها صحبت کنی یا بری داخل دادگاه فصل ۱ (سمت چپ).');
+    }
+    return;
+  }
+
+  if (target.type === 'claims_board') {
+    openClaimsBoard();
+    return;
+  }
+  if (target.type === 'cosmetic_shop') {
+    ui.openCosmeticShop();
+    return;
+  }
+  if (target.type === 'shelf_guides') {
+    ui.openGuideCards();
+    return;
+  }
+  if (target.type === 'prologue_poker') {
+    if (!store.state.pretest?.done) startPrologueFlow(world);
+    else openProloguePoker(world);
+    return;
+  }
+  if (target.type === 'stage') {
+    const refresh = () => ui.refreshHUD();
+    if (target.chapter === 1) launchCh1Stage(target.stage, refresh);
+    else if (target.chapter === 2) launchCh2Stage(target.stage, refresh);
+    else if (target.chapter === 3) launchCh3Stage(target.stage, refresh);
+    else if (target.chapter === 4) launchCh4Stage(target.stage, refresh);
+    else if (target.chapter === 5) launchCh5Stage(target.stage, refresh);
+    else if (target.chapter === 6) launchCh6Stage(target.stage, refresh);
+    return;
+  }
+  if (target.type === 'tower_floor') {
+    launchTowerFloor(target.floor, () => ui.refreshHUD());
+    return;
+  }
+  if (target.sideQuest) {
+    runSideQuest(target.sideQuest);
+    return;
+  }
+
+  // NPC dialogues
+  if (target.action === 'prologue_talk') {
+    if (!store.state.prologueDone) startPrologueFlow(world);
+    else ui.showDialogue([
+      { speaker: 'خانم سکه', avatar: 'COIN', text: 'من نمی‌گم حق با کیه؛ می‌پرسم با چه احتمالی! از درِ پایین برو توی میدان شهر، با آدم‌ها حرف بزن و برو داخل دادگاه فصل ۱.', meowTip: 'فواره‌ی وسط میدان و نیمکت‌ها عصبانیت (تیلت) رو صفر می‌کنن!' }
+    ]);
+    return;
+  }
+
+  const lines = {
+    npc_ch1_tina: [{ speaker: 'تینا', avatar: '📋', text: 'خوش اومدی! قاضی اینجا یه عادت عجیب داره: هر کی نتیجه‌ش بد شده رو مقصر می‌دونه. توی میزهای این سالن یاد می‌گیری کیفیتِ یه تصمیم رو با اطلاعاتِ همون روزش بسنجی، نه با آخرِ داستان!', meowTip: 'توی بازی ۱.۱ حتی اگه نتیجه‌ش بد بود، باز ببین آیا قبلش کار درست رو انجام داده بوده یا نه!' }],
+    npc_ch1_judge: [{ speaker: 'قاضی حاصلی', avatar: '⚖️', text: 'نتیجه که بد درومد، یعنی تصمیمِ احمقانه‌ای گرفتی! تمام!... مگر اینکه توی میزِ وسط سالن بتونی از پرونده‌ی کافه‌ی خودت دفاع کنی!' }],
+    npc_ch2_parvin: [{ speaker: 'دکتر پروین', avatar: '🧪', text: 'آدم‌ها وقتی می‌گن «مطمئنم»، معلوم نیست ۷۰٪ مطمئنن یا ۹۹٪! توی اتاق‌های اینجا یاد می‌گیری به جای کلمه‌ی کلی، درصد و بازه‌ی عددی بدی.' }],
+    npc_ch2_sari: [{ speaker: 'آقای سریع', avatar: '🎙️', text: 'زود باش همین الان خبر رو باور کن! حوصله‌ی بررسی و شک کردن نداریم!' }],
+    npc_ch3_livan: [{ speaker: 'آقای لیوان', avatar: '☕', text: 'به کافه‌ی بلورین خوش اومدی! اینجا یاد می‌گیری چطور بعد از هر برد یا باخت، سهم شانس رو از سهم کارهای خودت جدا کنی تا واقعاً پیشرفت کنی.' }],
+    npc_ch4_coin: [{ speaker: 'خانم سکه', avatar: 'COIN', text: 'اینجا خانه‌ی دوستانه! اول برای خودت ۳ تا هم‌تیمی انتخاب کن؛ حواست باشه دوستی که فقط الکی بهت بگه «عالیه» کمکِ خوبی برای تصمیم‌گیری نیست!' }],
+    npc_ch5_ima: [{ speaker: 'استاد ایما', avatar: '🎩', text: 'همه‌ی شهر فکر می‌کنن شعبده‌م واقعیه! اگه می‌خوای بفهمی کلک کار کجاست، اول چهار درِ اینجا رو بگذرون و بعد بیا پای میزِ آخر.' }],
+    npc_ch5_torsh: [{ speaker: 'آقای ترشرو', avatar: '😠', text: 'من قبل از اینکه کافه بزنی بهت اخطار دادم اجاره‌ش خیلی سنگینه! ولی چون از قیافه و اخلاقِ تندم خوشت نیومد گوش ندادی!' }],
+    npc_ch6_aghrabe: [{ speaker: 'آقای عقربه', avatar: '🕰️', text: 'آقای حتماً می‌خواد زمان رو همین الان متوقف کنه تا هیچ‌کس از آینده نترسه. توی این طبقه‌ها یاد می‌گیری با زمان دوست بشی و قبل از عصبانی شدن قانون بذاری!' }],
+    npc_tower_def: [{ speaker: 'آقای حتماً', avatar: '🎩', text: 'من همیشه ۱۰۰٪ مطمئنم! طبقه‌های ۱، ۲ و ۳ اینجا رو رد کن تا ببینم واقعاً جرئت داری بگی «نمی‌دونم» یا تسلیمِ یقینِ من می‌شی.' }]
+  };
+
+  if (target.action && lines[target.action]) {
+    ui.showDialogue(lines[target.action]);
+  }
+}
+
+function openGroupHintOverlay() {
+  const members = getPickedGroup();
+  const q = store.state.groupQ ?? 60;
+  const pCorrect = 0.5 + 0.4 * (q / 100);
+  const rng = createRng('group_hint_H');
+  const accurate = rng.chance(pCorrect);
+  const lines = members.map(m => {
+    if (!accurate && m.D < 5) return `${m.icon} ${m.name}: نگران نباش، همین کار خوبه و نیازی به فکر زیاد نیست! (نظرِ فقط موافق)`;
+    return `${m.icon} ${m.name}: قبل از انتخاب، یه لحظه فکر کن احتمال واقعی چقدره و اگه شکست خورد ممکنه از کجا باشه؟ (شانسِ درست بودن راهنمایی گروه: ${Math.round(pCorrect * 100)}٪)`;
+  });
+  ui.showDialogue([
+    { speaker: `مشورت با گروه دوستان (کیفیت تیم: ${q} از ۱۰۰)`, avatar: '👥', text: lines.join('\n') }
+  ]);
+}
+
+function toggleOverlay(code) {
+  if (ui.activeModalType === 'title') return;
+  if (ui.isModalOpen() && ui.activeModalType === 'gameplay') {
+    ui.toast('اول مرحله‌ی فعلی رو تموم کن یا ببند.');
+    return;
+  }
+
+  if (code === 'J') {
+    if (ui.activeModalType === 'journal') ui.closeModal();
+    else ui.openJournal();
+  } else if (code === 'B') {
+    if (ui.activeModalType === 'guides') ui.closeModal();
+    else ui.openGuideCards();
+  } else if (code === 'M') {
+    if (ui.activeModalType === 'map') ui.closeModal();
+    else ui.openCityMap((m, x, y) => {
+      world.setMap(m, x, y);
+      ui.refreshHUD();
+    });
+  } else if (code === 'C') {
+    if (ui.activeModalType === 'caseboard') ui.closeModal();
+    else ui.openCaseboard((m, x, y) => {
+      world.setMap(m, x, y);
+      ui.refreshHUD();
+    });
+  } else if (code === 'ESC') {
+    if (ui.isModalOpen()) {
+      ui.closeModal();
+    } else {
+      ui.openPauseMenu({
+        onReport: () => ui.openLearningReport(),
+        onTitle: () => showTitleScreen()
+      });
+    }
+  } else if (code === 'H') {
+    openGroupHintOverlay();
+  }
+}
+
+function wireHUDButtons() {
+  const bindBtn = (id, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.onclick = () => {
+      el.blur();
+      fn();
+    };
+  };
+
+  bindBtn('btn-tool-Z', () => world.activateTool('Z'));
+  bindBtn('btn-tool-J', () => toggleOverlay('J'));
+  bindBtn('btn-tool-B', () => toggleOverlay('B'));
+  bindBtn('btn-tool-H', () => world.activateTool('H'));
+  bindBtn('btn-tool-N', () => world.activateTool('N'));
+  bindBtn('btn-tool-T', () => world.activateTool('T'));
+  bindBtn('btn-caseboard', () => toggleOverlay('C'));
+  bindBtn('btn-map', () => toggleOverlay('M'));
+  const strip = document.getElementById('quest-strip');
+  if (strip) {
+    strip.onclick = () => {
+      strip.blur();
+      toggleOverlay('C');
+    };
+    strip.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        strip.blur();
+        toggleOverlay('C');
+      }
+    };
+  }
+  bindBtn('btn-mute', () => {
+    const bothMuted = store.state.settings.musicMute && store.state.settings.sfxMute;
+    store.state.settings.musicMute = !bothMuted;
+    store.state.settings.sfxMute = !bothMuted;
+    audio.syncMute();
+    store.save();
+    ui.refreshHUD();
+  });
+  bindBtn('btn-pause', () => toggleOverlay('ESC'));
+}
+
+async function boot() {
+  try {
+    await Promise.all([preloadGameData(), preloadSprites()]);
+    const canvas = document.getElementById('game-canvas');
+    world = new WorldEngine(canvas, {
+      onInteract: handleWorldInteraction,
+      onPortalLocked: (portal) => {
+        const req = store.requiredStarsFor(portal.chapterLock);
+        ui.toast(`🔒 این در فعلاً قفله! برای باز شدنش حداقل به ${req} ستاره (★) نیاز داری (الان ${store.getTotalStars()} تا داری). مراحل یا آزمون ساختمون قبلی رو بازی کن تا ستاره بگیری.`);
+        audio.playSfx('fail');
+      },
+      onToast: (m) => ui.toast(m),
+      onRefreshHUD: () => ui.refreshHUD(),
+      getUIState: () => ({
+        modalOpen: ui.isModalOpen(),
+        modalType: ui.activeModalType,
+        dialogueOpen: ui.isDialogueOpen()
+      }),
+      onCloseModal: () => ui.closeModal(),
+      onAdvanceDialogue: () => ui.advanceDialogue(),
+      onPickDialogueChoice: (idx) => ui.pickDialogueChoice(idx),
+      onOpenTool: (code) => toggleOverlay(code)
+    });
+    wireHUDButtons();
+    store.subscribe((_, ev, payload) => {
+      if (ev === 'boss' && payload?.passed) {
+        ui.celebrate(`🗝️ سرنخ ${payload.chapter} پرونده‌ی کافه باز شد!`, 'توی پرونده‌ی کافه (کلید C) ببین چه رازی فاش شد');
+        ui.refreshHUD();
+      }
+    });
+    world.start();
+    showTitleScreen();
+  } catch (err) {
+    ui.openModal(`<div class="feedback-banner bad"><strong>خطا در بارگذاری داده‌های بازی:</strong> ${err.message}</div>`);
+  }
+}
+
+boot();
