@@ -53,9 +53,8 @@ function runStage1_1(onDone) {
         title: 'سرمربی',
         score,
         axis: 'RI',
-        reflectionText: `از ۶ پرونده، ${correct} بار تصمیم را درست جدا کردی (${outcomeJudgeCount} بار نتیجه گولت زد).`,
+      reflectionText: `از ۶ ماجرا، ${correct} بار تصمیم درست رو جدا از نتیجه‌ی خوب یا بدش تشخیص دادی (${outcomeJudgeCount} بار نتیجه‌ی آخر گولت زد).`,
         onReplay: () => runStage1_1(onDone),
-        onNext: () => showConceptCard('1.2', () => runStage1_2(onDone)),
         onDone
       });
       return;
@@ -63,16 +62,17 @@ function runStage1_1(onDone) {
 
     const c = deck[idx];
     const panels = c.panels || ['⚽', '📊', c.outcome ? '✅' : '❌'];
-    const labels = ['تصمیم', `شانس ${Math.round(c.p_good * 100)}٪`, c.outcome ? 'نتیجه خوب ✓' : 'نتیجه بد ✗'];
+    const labels = ['خودِ تصمیم', `شانس اون لحظه: ${Math.round(c.p_good * 100)}٪`, c.outcome ? 'آخرش خوب شد ✓' : 'آخرش بد شد ✗'];
 
     const shell = openGameShell({
       cardId: '1.1',
-      taskText: 'بکش یا بزن: تصمیم خوب بود یا بد؟',
+      taskText: 'گول آخرش رو نخور: خودِ تصمیم درست بود یا غلط؟',
+      briefText: 'به نتیجه‌ی آخر نگاه نکن! فقط ببین با شانسی که اون لحظه روی میز بود، تصمیم هوشمندانه‌ای گرفت یا نه.',
       step: idx + 1,
       totalSteps: deck.length,
       domain: 'football',
       gestureType: 'swipe',
-      gestureHint: 'کارت را به راست (تصمیم خوب) یا چپ (تصمیم بد) بکش یا دکمه را بزن',
+      gestureHint: 'کارت را به راست (تصمیم خوب) یا چپ (تصمیم بد) بکش یا دکمه‌ی پایین رو بزن',
       bodyHtml: `
         <div class="swipe-card" id="c1-swipe-card">
           <div class="comic-3panel">
@@ -150,13 +150,14 @@ function runStage1_2(onDone) {
     if (phase === 'play_ludo') {
       openGameShell({
         cardId: '1.2',
-        taskText: 'تاس بینداز و مهره‌ی منچ را حرکت بده',
+        taskText: 'اول منچ: ۲ بار تاس بنداز',
+        briefText: 'توی منچ حرکت مهره‌ات دست خودت نیست و تاس تصمیم می‌گیره! دو بار تاس بنداز تا حسش کنی.',
         step: 1,
         totalSteps: 4,
         domain: 'ludo',
         curated: true,
         gestureType: 'tap',
-        gestureHint: 'تاس را لمس کن و ببین چطور شانس همه‌چیز را عوض می‌کند',
+        gestureHint: 'روی دکمه‌ی پایین بزن تا تاس بیفته',
         bodyHtml: `
           <div class="concept-card-view">
             <div style="font-size:14px;color:#fde68a">🎲 منچ سریع (با تاس) — حرکت ${ludoRolls} از ۲</div>
@@ -189,7 +190,8 @@ function runStage1_2(onDone) {
     if (phase === 'play_tic') {
       openGameShell({
         cardId: '1.2',
-        taskText: 'دوز ۴×۴ (بدون شانس): ۲ حرکت بزن',
+        taskText: 'حالا دوز (بدون شانس): ۲ حرکت بزن',
+        briefText: 'توی دوز هیچ تاسی در کار نیست و همه‌چیز بستگی به فکر خودت داره! روی دو خونه بزن.',
         step: 2,
         totalSteps: 4,
         domain: 'ludo',
@@ -226,13 +228,14 @@ function runStage1_2(onDone) {
     if (phase === 'rate') {
       openGameShell({
         cardId: '1.2',
-        taskText: 'در ۵ مسابقه، بازیکن A در منچ باخت؛ چقدر مطمئنی قوی‌تر است؟',
+        taskText: 'از ۵ مسابقه چقدر مطمئنی کی قوی‌تره؟',
+        briefText: 'بازیکن A تو ۵ دست منچ به B باخته، ولی تو ۵ دست دوز همه رو برده! چقدر مطمئنی A تو هر بازی قوی‌تره؟',
         step: 3,
         totalSteps: 4,
         domain: 'ludo',
         curated: true,
         gestureType: 'slider',
-        gestureHint: 'اسلایدر را بکش و حدست را تنظیم کن',
+        gestureHint: 'خط‌کش رو بکش و نظرت رو ثبت کن',
         bodyHtml: `
           <div class="card-box" style="margin:0">
             <div style="display:flex;justify-content:space-between;margin-bottom:6px">
@@ -290,10 +293,9 @@ function runStage1_2(onDone) {
           title: 'منچ در برابر دوز',
           score,
           axis: 'CAL',
-          reflectionText: `در منچ ${slL.value}٪ و در دوز ${slT.value}٪ احتمال دادی که A قوی‌تر باشد.`,
+          reflectionText: `توی منچ ${slL.value}٪ و توی دوز ${slT.value}٪ مطمئن بودی که بازیکن A بهتره. جایی که شانس هست، ۵ دست اصلاً کافی نیست!`,
           revealHtml,
           onReplay: () => runStage1_2(onDone),
-          onNext: () => showConceptCard('1.3', () => runStage1_3(onDone)),
           onDone
         });
       };
@@ -302,107 +304,139 @@ function runStage1_2(onDone) {
   render();
 }
 
-// 1.3 Weather App (8 days curated where Ms. Certainty gets 6/8 right, umbrella tap -> pick forecaster -> 100-day chart)
+// 1.3 Weather App (Clear Redesigned 8-Day Umbrella Challenge + Honest Probability Final Question)
 function runStage1_3(onDone) {
   const days = window.GAME_DATA.ch1.weather_app.days || [];
   let dIdx = 0;
-  let trustVote = { mr: 0, ms: 0 };
-  let stepPhase = 'umbrella'; // umbrella -> result -> final
+  let stepPhase = 'decide'; // decide | reveal | final
+  let umbrellaCarry = false;
+  let smartChoices = 0;
+  let msWrongDays = 0;
+  let mr70RainDays = 0;
+  let mr70TotalDays = 0;
 
   const render = () => {
     if (dIdx < days.length) {
       const d = days[dIdx];
-      if (stepPhase === 'umbrella') {
+      if (stepPhase === 'decide') {
+        const msSay = d.ms >= 50 ? '۱۰۰٪ حتماً بارون میاد!' : '۰٪؛ حتماً آفتابیه، نترس!';
         openGameShell({
           cardId: '1.3',
-          taskText: `روز ${d.day} از ۸: چتر می‌بری یا نه؟`,
+          taskText: `روز ${d.day} از ${days.length} — چتر می‌بری یا نه؟`,
+          briefText: 'دو تا اپ هواشناسی داری: «باران‌نما» درصد واقعی می‌گه؛ «خانم قطعی» همه‌چی رو ۱۰۰٪ حتمی می‌گه! با دیدن پیش‌بینی امروز تصمیم بگیر.',
           step: dIdx + 1,
           totalSteps: days.length + 1,
           domain: 'court',
           curated: true,
+          meowMood: `خطای خانم قطعی تا الان: ${msWrongDays} بار`,
           bodyHtml: `
             <div class="grid-2">
-              <div class="concept-card-view" style="padding:12px">
-                <div style="font-size:28px">🌦️</div>
-                <strong>آقای باران‌نما</strong>
-                <div style="font-size:18px;font-weight:800;color:#4dc0b5">${d.mr}٪ باران</div>
+              <div class="concept-card-view" style="padding:10px">
+                <div style="font-size:26px">🌦️</div>
+                <strong style="font-size:13.5px">آقای باران‌نما</strong>
+                <div style="font-size:16px;font-weight:800;color:#4dc0b5">${d.mr}٪ احتمال بارون</div>
+                <div style="font-size:11px;color:#94a3b8">(یعنی ${100 - d.mr}٪ هم آفتابیه)</div>
               </div>
-              <div class="concept-card-view" style="padding:12px">
-                <div style="font-size:28px">☀️⚡</div>
-                <strong>خانم قطعی</strong>
-                <div style="font-size:18px;font-weight:800;color:#f6993f">${d.ms}٪ حتماً!</div>
+              <div class="concept-card-view" style="padding:10px">
+                <div style="font-size:26px">⚡</div>
+                <strong style="font-size:13.5px">خانم قطعی</strong>
+                <div style="font-size:14.5px;font-weight:800;color:#f6993f">${msSay}</div>
+                <div style="font-size:11px;color:#94a3b8">(هیچ درصد میانی نمی‌گه)</div>
               </div>
             </div>
           `,
           footerHtml: `
             <button class="btn game-primary-btn" style="flex:1" id="w-yes">☂️ چتر می‌برم</button>
-            <button class="btn" style="flex:1;min-height:50px" id="w-no">نمی‌برم</button>
+            <button class="btn" style="flex:1;min-height:44px" id="w-no">🕶️ چتر نمی‌برم</button>
           `
         });
-        const go = () => { stepPhase = 'result'; render(); };
-        document.getElementById('w-yes').onclick = () => { audio.playSfx('click'); go(); };
-        document.getElementById('w-no').onclick = () => { audio.playSfx('click'); go(); };
+        const pickUmb = (carry) => {
+          umbrellaCarry = carry;
+          if ((d.mr >= 60 && carry) || (d.mr < 40 && !carry)) smartChoices++;
+          if (d.mr === 70) { mr70TotalDays++; if (d.rain) mr70RainDays++; }
+          if ((d.ms === 100 && !d.rain) || (d.ms === 0 && d.rain)) msWrongDays++;
+          audio.playSfx('click');
+          stepPhase = 'reveal';
+          render();
+        };
+        document.getElementById('w-yes').onclick = () => pickUmb(true);
+        document.getElementById('w-no').onclick = () => pickUmb(false);
         return;
+      }
+
+      // Reveal today's real weather + plain lesson
+      const msCaughtLying = (d.ms === 100 && !d.rain) || (d.ms === 0 && d.rain);
+      let explainLine = '';
+      if (msCaughtLying && !d.rain) {
+        explainLine = `خانم قطعی گفت «۱۰۰٪ بارونه» و کاملاً خطا رفت! اما آقای باران‌نما گفته بود ${d.mr}٪، یعنی ${100 - d.mr}٪ احتمال آفتابی بودن هم داده بود.`;
+      } else if (msCaughtLying && d.rain) {
+        explainLine = `خانم قطعی گفت «حتماً آفتابیه» و غافلگیرت کرد! اما باران‌نما ${d.mr}٪ احتمال بارون داده بود.`;
+      } else {
+        explainLine = umbrellaCarry === d.rain
+          ? 'انتخاب هوشمندانه‌ای با درصدهای امروز داشتی!'
+          : 'این بار احتمالِ کمترِ امروز اتفاق افتاد، ولی تصمیمت با توجه به شانس منطقی بود.';
       }
 
       openGameShell({
         cardId: '1.3',
-        taskText: 'امروز کدام هواشناس بهتر پیش‌بینی کرد؟',
+        taskText: `نتیجه‌ی هوای روز ${d.day} از ${days.length}`,
         step: dIdx + 1,
         totalSteps: days.length + 1,
         domain: 'court',
         curated: true,
         bodyHtml: `
           <div class="concept-card-view">
-            <div style="font-size:40px">${d.rain ? '🌧️' : '☀️'}</div>
-            <strong style="font-size:18px">${d.rain ? 'امروز باران بارید!' : 'امروز آفتابی شد!'}</strong>
-            <div style="font-size:13px;color:#cbd5e1">باران‌نما گفت: ${d.mr}٪ | خانم قطعی گفت: ${d.ms}٪</div>
+            <div style="font-size:38px">${d.rain ? '🌧️' : '☀️'}</div>
+            <strong style="font-size:17px">${d.rain ? 'امروز بارون بارید!' : 'امروز آفتابی شد!'}</strong>
+            <div class="feedback-banner ${msCaughtLying ? 'bad' : 'good'}" style="text-align:right">
+              ${explainLine}
+            </div>
           </div>
         `,
-        footerHtml: `
-          <button class="btn game-primary-btn" style="flex:1" id="w-pick-mr">🌦️ باران‌نما</button>
-          <button class="btn" style="flex:1;min-height:50px" id="w-pick-ms">⚡ خانم قطعی</button>
-        `
+        footerHtml: `<button class="btn game-primary-btn" id="w-next-day">${dIdx + 1 < days.length ? 'رفتن به روز بعد ◀' : 'جمع‌بندی ۸ روز ◀'}</button>`
       });
-      document.getElementById('w-pick-mr').onclick = () => { trustVote.mr++; dIdx++; stepPhase = 'umbrella'; render(); };
-      document.getElementById('w-pick-ms').onclick = () => { trustVote.ms++; dIdx++; stepPhase = 'umbrella'; render(); };
+      document.getElementById('w-next-day').onclick = () => {
+        audio.playSfx('click');
+        dIdx++;
+        stepPhase = 'decide';
+        render();
+      };
       return;
     }
 
+    // Final understanding question (simple, super clear)
     openGameShell({
       cardId: '1.3',
-      taskText: 'چند درصد احتمال می‌دهی باران‌نما قابل‌اعتمادتر باشد؟',
+      taskText: 'جمع‌بندی ۸ روز — یه سؤال کلیدی',
+      briefText: `تو این ۸ روز، از ${mr70TotalDays} روزی که باران‌نما گفت «۷۰٪ بارون میاد»، ${mr70RainDays} روزش بارید! اما خانم قطعی با ادعای «۱۰۰٪ حتمی»، ${msWrongDays} روز کاملاً غلط از آب دراومد.`,
       step: days.length + 1,
       totalSteps: days.length + 1,
       domain: 'court',
       curated: true,
       bodyHtml: `
-        <div class="card-box" style="margin:0">
-          <div style="font-size:14px;margin-bottom:8px">بعد از ۸ روز، خانم قطعی ۶ بار «درست» گفت ولی در ۲ روز کاملاً خطا رفت.</div>
-          <div class="slider-row">
-            <span>اعتماد به آقای باران‌نما:</span>
-            <input type="range" id="w-final-sl" min="50" max="100" value="75" />
-            <b id="w-final-v">75٪</b>
-          </div>
+        <div class="concept-card-view" style="text-align:right">
+          <strong style="font-size:15px;color:var(--accent-strong);line-height:1.6">
+            حالا به نظرت اگه یه اپ هواشناسی صادقانه بگه «۷۰٪ احتمال بارون هست» ولی اون روز آفتابی شه، یعنی پیش‌بینی‌اش دروغ و اشتباه بوده؟
+          </strong>
         </div>
-      `,
-      footerHtml: `<button class="btn game-primary-btn" id="w-done">دیدن نمودار ۱۰۰ روزه ◀</button>`
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" class="choice-btn w-ans" data-ok="1">نه! ۷۰٪ یعنی از هر ۱۰ روز حدود ۳ روزش آفتابیه؛ پس حرفش کاملاً صادقانه بوده</button>
+          <button type="button" class="choice-btn w-ans" data-ok="0">آره! وقتی گفته ۷۰٪ یعنی باید حتماً بارون می‌بارید</button>
+        </div>
+      `
     });
-    const sl = document.getElementById('w-final-sl');
-    sl.oninput = () => { document.getElementById('w-final-v').textContent = `${sl.value}٪`; };
-    document.getElementById('w-done').onclick = () => {
-      const pTrust = Number(sl.value);
-      const score = pTrust >= 70 ? 92 : Math.max(40, pTrust);
-      // Must be >= 100 days (Sec 11.3 Acceptance)
+    document.querySelectorAll('.w-ans').forEach(b => b.onclick = () => {
+      const gotIt = b.dataset.ok === '1';
+      const score = Math.round((smartChoices / days.length) * 50 + (gotIt ? 50 : 15));
       const rng100 = createRng('weather_100_days', undefined, { curated: true });
       let rain100 = 0;
       for (let i = 0; i < 100; i++) if (rng100.chance(0.70)) rain100++;
 
       const revealHtml = `
-        <div class="card-box" style="margin:0">
-          <div style="font-size:13px;font-weight:700;margin-bottom:6px">📅 آمار واقعی در ۱۰۰ روز:</div>
-          <div style="font-size:12.5px">🌦️ آقای باران‌نما (۷۰٪): <b style="color:#38c172">${rain100} روز باران از ۱۰۰ روز</b> (دقیق!)</div>
-          <div style="font-size:12.5px;margin-top:4px">⚡ خانم قطعی (۱۰۰٪): فقط <b style="color:#f6993f">${rain100} روز از ۱۰۰ روز</b> باران بود و ${100 - rain100} روز دروغ گفت.</div>
+        <div class="card-box" style="margin:0;font-size:12px">
+          <b>📅 مقایسه در ۱۰۰ روز با پیش‌بینی ۷۰٪:</b><br/>
+          🌦️ باران‌نما (۷۰٪): حدود <b>${rain100} روز بارون</b> و ${100 - rain100} روز آفتاب — کاملاً صادق!<br/>
+          ⚡ خانم قطعی (۱۰۰٪): در <b>${100 - rain100} روز</b> که می‌گفت حتماً بارونه، کاملاً اشتباه رفت!
         </div>
       `;
       finishV2Stage({
@@ -412,13 +446,14 @@ function runStage1_3(onDone) {
         title: 'اپ هواشناسی',
         score,
         axis: 'CAL',
-        reflectionText: `در ۸ روز ${trustVote.mr} بار به باران‌نما و ${trustVote.ms} بار به خانم قطعی رای دادی و اعتماد نهایی‌ات ${pTrust}٪ بود.`,
+        reflectionText: gotIt
+          ? `آفرین! قشنگ فهمیدی که «۷۰٪ بارون» یعنی ۳۰٪ هم ممکنه آفتابی شه و خانم قطعی فقط الکی ۱۰۰٪ می‌گه.`
+          : `یادت بمونه: وقتی می‌گیم ۷۰٪ احتمال بارون، خودمون داریم می‌گیم از هر ۱۰ روز ۳ روزش قراره آفتابی شه!`,
         revealHtml,
         onReplay: () => runStage1_3(onDone),
-        onNext: () => checkAssistOffer(1, (a) => showConceptCard('boss1', () => runCh1Boss(a, onDone))),
         onDone
       });
-    };
+    });
   };
   render();
 }
@@ -434,7 +469,8 @@ function runCh1Boss(assistMode, onDone) {
   const render = () => {
     openGameShell({
       cardId: 'boss1',
-      taskText: 'مدرک‌های قبل از تصمیم را روی میز دفاع بگذار',
+      taskText: 'فقط مدرک‌های «قبل از باز کردن کافه» رو بذار روی میز قاضی',
+      briefText: 'قاضی می‌گه چون کافه ماه هشتم بسته شد پس روز اول تصمیم بدی گرفتی! فقط مدرک‌هایی رو انتخاب کن که قبل از روز افتتاح داشتی و نمره‌ی منصفانه بده.',
       step: 1,
       totalSteps: 1,
       domain: 'court',
@@ -516,10 +552,10 @@ function runCh1Boss(assistMode, onDone) {
         score: total,
         passed,
         axis: 'RI',
-        reflectionText: `${validPicked} مدرک قبل از تصمیم و ${invalidPicked} مدرک بعد از تصمیم گذاشتی؛ نمره به تصمیم روز اول: ${sliderVal}.`,
+        reflectionText: `${validPicked} مدرکِ قبل از افتتاح و ${invalidPicked} خبرِ مربوط به بعد از افتتاح رو روی میز گذاشتی؛ به تصمیم روز اولت نمره‌ی ${sliderVal} از ۱۰۰ دادی.`,
         revealHtml: passed
-          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۱ آزاد شد + عینک احتمال (Z) باز شد!</b> قاضی پذیرفت تصمیم روز اول با ۵۵٪ منطقی بوده.</div>`
-          : `<div class="feedback-banner" style="margin:0">فقط ۵ مدرک پیش از افتتاح را انتخاب کن و نمره‌ی منطقی بین ۵۰ تا ۶۵ بده.</div>`,
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۱ کشف شد + عینک احتمال (Z) باز شد!</b> قاضی قبول کرد با خبرهای روز اول، زدن کافه منطقی بوده.</div>`
+          : `<div class="feedback-banner" style="margin:0">فقط ۵ مدرکی که قبل از افتتاح بودن رو بردار و نمره‌ات رو حدود ۵۰ تا ۶۵ بذار.</div>`,
         onReplay: () => runCh1Boss(assistMode, onDone),
         onDone
       });

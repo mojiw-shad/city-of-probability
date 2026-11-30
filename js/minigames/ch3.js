@@ -44,7 +44,7 @@ function runStage3_1(onDone) {
         title: 'اتاق تحلیل بازی',
         score,
         axis: 'SSI',
-        reflectionText: `در لحظه‌های خودت ${selfSkillPct}٪ را تصمیم/مهارت دانستی؛ در لحظه‌های رقیب ${rivalSkillPct}٪.`,
+        reflectionText: `توی صحنه‌های تیم خودمون ${selfSkillPct}٪ رو به تصمیم خودمون نسبت دادی و توی صحنه‌های رقیب ${rivalSkillPct}٪ رو.`,
         onReplay: () => runStage3_1(onDone),
         onNext: () => showConceptCard('3.2', () => runStage3_2(onDone)),
         onDone
@@ -57,7 +57,8 @@ function runStage3_1(onDone) {
 
     openGameShell({
       cardId: '3.1',
-      taskText: 'این لحظه از مسابقه چطور شد؟ (بکش یا بزن)',
+      taskText: 'این اتفاق از شانس بود، از تصمیم، یا هر دو؟',
+      briefText: 'توی تحلیل فوتبال خیلی‌ها همه‌چیزِ تیم خودمون رو مهارت و موفقیت رقیب رو شانس می‌دونن! ببین این لحظه واقعاً چطور بوده.',
       step: idx + 1,
       totalSteps: deck.length,
       domain: 'football',
@@ -124,7 +125,10 @@ function runStage3_2(onDone) {
 
     openGameShell({
       cardId: '3.2',
-      taskText: isCurated ? 'دور ۲: هفته‌ی جدید را ببین و سرمایه‌گذاری کن' : 'دور ۱: روی بهترین دکه شرط ببند',
+      taskText: isCurated ? 'دور ۲: یه هفته‌ی بد اومد! نظرت عوض می‌شه؟' : 'دور ۱: روی کدوم دکه‌ی میوه سرمایه‌گذاری می‌کنی؟',
+      briefText: isCurated
+        ? 'تو این هفته بهترین دکه بدشانسی آورده! روی دکه‌ای که فکر می‌کنی واقعاً بهتره بزن و با خط‌کش بگو چقدر مطمئنی.'
+        : 'مربع‌های سبز یعنی روزهای پرسود و طوسی یعنی روزهای کم‌فروش تو ۵ روز اخیر. بهترین دکه رو انتخاب کن و درصد اطمینانت رو بگو.',
       step: round,
       totalSteps: 2,
       domain: 'cafe',
@@ -199,7 +203,7 @@ function runStage3_2(onDone) {
           title: 'سه دکه‌ی میوه',
           score,
           axis: 'CAL',
-          reflectionText: `در دور اول ${userPicks[0].conf}٪ و در دور دوم ${userPicks[1].conf}٪ مطمئن بودی دکه‌ی انتخابی بهترین است.`,
+          reflectionText: `توی دور اول ${userPicks[0].conf}٪ و توی دور دوم ${userPicks[1].conf}٪ مطمئن بودی دکه‌ی انتخابت بهترینه. از روی ۵ روز نمی‌شه حکم قطعی داد!`,
           revealHtml,
           onReplay: () => runStage3_2(onDone),
           onNext: () => showConceptCard('3.3', () => runStage3_3(onDone)),
@@ -228,7 +232,8 @@ function runStage3_3(onDone) {
     if (phase === 'build') {
       openGameShell({
         cardId: '3.3',
-        taskText: '۳ کارت «نشانه، کار، پاداش» را بچین',
+        taskText: 'یک عادت خوب ۳تکه بساز (نشانه + کار + پاداش)',
+        briefText: 'می‌خوایم عادتی بسازیم که حتی روزهای باخت هم با روراستی دلیلش رو بررسی کنیم و به صداقت جایزه بدیم، نه فقط به برد!',
         step: 1,
         totalSteps: 6,
         domain: 'cafe',
@@ -274,7 +279,7 @@ function runStage3_3(onDone) {
         title: 'اپ عادت',
         score: total,
         axis: 'SSI',
-        reflectionText: `${honestDays} روز از ۵ روز تحلیل صادقانه نوشتی (${lossesWithStar} بار با وجود باخت، ستاره‌ی صداقت گرفتی!).`,
+        reflectionText: `از ۵ روز، ${honestDays} روز تحلیل صادقانه ثبت کردی (${lossesWithStar} بارش با اینکه نتیجه باخت بود، به‌خاطر صداقتت ستاره گرفتی!).`,
         onReplay: () => runStage3_3(onDone),
         onNext: () => checkAssistOffer(3, (a) => showConceptCard('boss3', () => runCh3Boss(a, onDone))),
         onDone: () => { stopTimer(); if (onDone) onDone(); }
@@ -289,7 +294,8 @@ function runStage3_3(onDone) {
 
     openGameShell({
       cardId: '3.3',
-      taskText: `روز ${day + 1} از ۵: با صداقت دو چیپ را بزن (۸ ثانیه)`,
+      taskText: `روز ${day + 1} از ۵: سریع بگو امروز چی شد (۸ ثانیه وقت داری)`,
+      briefText: 'فرقی نمی‌کنه امروز بردی یا باختی؛ توی ۸ ثانیه روراست بگو چقدرش شانس بود و دفعه بعد چی رو بهتر می‌کنی تا ستاره‌ی صداقت بگیری!',
       step: day + 2,
       totalSteps: 6,
       domain: 'cafe',
@@ -368,7 +374,8 @@ function runCh3Boss(assistMode, onDone) {
     const sum = splits.luck + splits.self + splits.others + splits.info;
     openGameShell({
       cardId: 'boss3',
-      taskText: 'سهم هر دلیل رو طوری بذار که جمعش بشه ۱۰۰٪',
+      taskText: 'سهم هر دلیل رو طوری بچین که جمعش بشه ۱۰۰٪',
+      briefText: 'قبلاً می‌گفتی بسته شدن کافه «۱۰۰٪ بدشانسی» بوده! حالا ماجراهای کافه رو بخون و منصفانه بگو چند درصدش شانس بود، چند درصدش تصمیم خودت و چند درصدش بقیه؟',
       step: 1,
       totalSteps: 1,
       domain: 'cafe',
@@ -431,10 +438,10 @@ function runCh3Boss(assistMode, onDone) {
         score,
         passed,
         axis: 'SSI',
-        reflectionText: `دفتر قدیمی می‌گفت: «کاملاً بدشانسی بود!» (۱۰۰٪ شانس). تو سهم شانس را ${splits.luck}٪ و تصمیم خودت را ${splits.self}٪ دیدی.`,
+        reflectionText: `دفتر قدیمی می‌گفت: «همه‌ش بدشانسی بود!» (۱۰۰٪ شانس). تو سهم شانس رو ${splits.luck}٪ و سهم تصمیم خودت رو ${splits.self}٪ دیدی.`,
         revealHtml: passed
-          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۳ آزاد شد!</b> پاسخ در دفترت برای مقایسه‌ی آخر در برج ذخیره شد.</div>`
-          : `<div class="feedback-banner" style="margin:0">بازه واقعی شانس و تصمیم خودت هر کدام بین ۳۰ تا ۵۰٪ است.</div>`,
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۳ باز شد!</b> جوابت توی دفترت ذخیره شد تا آخر بازی تو برج با بقیه مقایسه کنی.</div>`
+          : `<div class="feedback-banner" style="margin:0">واقعیت اینه که هم شانس و هم تصمیم خودت هرکدوم حدود ۳۰ تا ۵۰٪ توی بسته شدن کافه نقش داشتن.</div>`,
         onReplay: () => runCh3Boss(assistMode, onDone),
         onDone
       });

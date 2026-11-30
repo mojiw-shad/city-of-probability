@@ -46,7 +46,7 @@ function runStage6_1(onDone) {
         title: 'یخچال نیمه‌شب',
         score,
         axis: 'HBI',
-        reflectionText: `میانگین رضایت صبحِ تو در ۵ روز ${avg.toFixed(1)} از ۱۰ بود.`,
+        reflectionText: `میانگین حالِ خوبِ صبح‌هات توی ۵ روز شد ${avg.toFixed(1)} از ۱۰ — هر وقت شب هوای خودت رو داشتی، صبحش راحت‌تر بود.`,
         revealHtml,
         onReplay: () => runStage6_1(onDone),
         onNext: () => showConceptCard('6.2', () => runStage6_2(onDone)),
@@ -62,7 +62,8 @@ function runStage6_1(onDone) {
     const draw = () => {
       openGameShell({
         cardId: '6.1',
-        taskText: 'بین گزینه‌های امشب ۳ مورد را برای «صبحِ تو» آماده کن',
+        taskText: 'بین گزینه‌های امشب ۳ تا رو برای «فردا صبح» آماده کن',
+        briefText: 'امشب خسته‌ای، ولی یه کار کوچیکِ الان و یه یادداشتِ «اگه وسوسه شدم...» فردا صبحِ تو رو نجات می‌ده.',
         step: idx + 1,
         totalSteps: nights.length,
         domain: 'clock',
@@ -141,10 +142,10 @@ function runStage6_2(onDone) {
         chapter: 6,
         stage: '6.2',
         cardId: '6.2',
-        title: 'خرید ساعت ۲ شب (10-10-10)',
+        title: 'خرید ساعت ۲ شب (قانون ۱۰-۱۰-۱۰)',
         score,
         axis: 'HBI',
-        reflectionText: `از ۴ سبد، ${right} تصمیم درست گرفتی و ${allClocksBonusCount} بار قبل از انتخاب هر ۳ ساعت را چک کردی.`,
+        reflectionText: `از ۴ سبد خرید، ${right} تصمیم درست گرفتی و ${allClocksBonusCount} بار قبل از خرید هر ۳ تا بازه‌ی زمانی رو چک کردی.`,
         onReplay: () => runStage6_2(onDone),
         onNext: () => showConceptCard('6.3', () => runStage6_3(onDone)),
         onDone
@@ -158,7 +159,8 @@ function runStage6_2(onDone) {
     const draw = () => {
       openGameShell({
         cardId: '6.2',
-        taskText: 'سه ساعت را لمس کن و بعد تصمیم بگیر بخری یا نه',
+        taskText: '۳ تا ساعت رو لمس کن و بعد تصمیم بگیر بخری یا نه',
+        briefText: 'قبل از خریدِ هیجانی، ببین ۱۰ دقیقه، ۱۰ ماه و ۱۰ سال دیگه چه حسی نسبت به این خرید داری.',
         step: idx + 1,
         totalSteps: carts.length,
         domain: 'market',
@@ -256,10 +258,10 @@ function runStage6_3(onDone) {
         chapter: 6,
         stage: '6.3',
         cardId: '6.3',
-        title: 'بازار سهام (زوم زمانی)',
+        title: 'بازار سهام (دید بلندمدت)',
         score,
         axis: 'HBI',
-        reflectionText: `در طول ۱۰۰ هفته ${panicEvents} بار ضربان بالای ۷۰ رفت و فروش هیجانی رخ داد (سرمایه‌ی نهایی: ${Math.round(userPortfolio)}).`,
+        reflectionText: `توی این ۱۰۰ هفته، ${panicEvents} بار ضربان قلبت از افت‌های کوتاه‌مدت بالا رفت و با ترس فروختی (پول آخر: ${Math.round(userPortfolio)}).`,
         revealHtml,
         onReplay: () => runStage6_3(onDone),
         onNext: () => showConceptCard('6.4', () => runStage6_4(onDone)),
@@ -279,7 +281,8 @@ function runStage6_3(onDone) {
 
     openGameShell({
       cardId: '6.3',
-      taskText: `هفته‌ی ${week} از ۱۰۰: بازه‌ی بررسی را انتخاب کن و چک بزن`,
+      taskText: `هفته‌ی ${week} از ۱۰۰: هر چند وقت یه بار بازار رو چک می‌کنی؟`,
+      briefText: 'هرچی تندتندتر نگاه کنی، نوسانای ریز اعصابت رو به هم می‌ریزه و به ضرر می‌فروشی؛ زوم رو باز کن!',
       step: Math.min(10, Math.floor(week / 10) + 1),
       totalSteps: 10,
       domain: 'market',
@@ -360,7 +363,8 @@ function runStage6_4(onDone) {
     if (phase === 'rules') {
       openGameShell({
         cardId: '6.4',
-        taskText: `پیش از هیجان ۳ قانون از ۶ تا را قفل کن (${chosenRules.size}/۳)`,
+        taskText: `قبل از شروع بازی و عصبانیت، ۳ تا قانون برای خودت قفل کن (${chosenRules.size}/۳)`,
+        briefText: 'قراردادِ قبل از هیجان یعنی با کله‌ی آروم برای خودت ترمز بذاری تا وسط باخت کنترل از دستت درنره.',
         step: 1,
         totalSteps: 21,
         domain: 'market',
@@ -399,10 +403,10 @@ function runStage6_4(onDone) {
         chapter: 6,
         stage: '6.4',
         cardId: '6.4',
-        title: 'بازی آنلاین رنکد (اولیس)',
+        title: 'بازی آنلاین و کنترل هیجان',
         score,
         axis: 'HBI',
-        reflectionText: `${validLocked} قانون واقعی قفل کردی؛ سرمایه‌ات ${Math.round(capital)} سکه ماند (در برابر ${Math.round(noRuleCapital)} سکه در حالت بی‌قانون).`,
+        reflectionText: `${validLocked} قانون واقعی و محکم برای خودت قفل کردی؛ سرمایه‌ات آخر بازی ${Math.round(capital)} سکه موند (اگه بی‌قانون بازی می‌کردی می‌شد ${Math.round(noRuleCapital)} سکه).`,
         onReplay: () => runStage6_4(onDone),
         onNext: () => showConceptCard('6.5', () => runStage6_5(onDone)),
         onDone
@@ -418,7 +422,8 @@ function runStage6_4(onDone) {
 
     openGameShell({
       cardId: '6.4',
-      taskText: `دست ${hand} از ۲۰: عدد بعدی از ${h.num} (از ۱ تا ۱۱) بالاتر است یا پایین‌تر؟`,
+      taskText: `دست ${hand} از ۲۰: به نظرت عدد بعدی از ${h.num} بالاتره یا پایین‌تر؟`,
+      briefText: 'اگه پشت‌سرهم باختی و عصبانی شدی (تیلت رفت بالا)، گول هیجانِ «دو برابر کن» رو نخور!',
       step: hand + 1,
       totalSteps: 21,
       domain: 'market',
@@ -497,10 +502,10 @@ function runStage6_5(onDone) {
         chapter: 6,
         stage: '6.5',
         cardId: '6.5',
-        title: 'گزارشگر فوتبال (غلک فحش)',
+        title: 'گزارشگر فوتبال (غلک کلمات قطعی)',
         score,
         axis: 'CAL',
-        reflectionText: `از ۱۲ جمله‌ی قطعی، ${right} تا را درست به زبان درصدی اصلاح کردی.`,
+        reflectionText: `از ۱۲ تا جمله‌ی قطعیِ گزارشگر، ${right} تا رو درست به زبان درصدی و منصفانه برگردوندی.`,
         onReplay: () => runStage6_5(onDone),
         onNext: () => showConceptCard('6.6', () => runStage6_6(onDone)),
         onDone
@@ -512,7 +517,8 @@ function runStage6_5(onDone) {
     const highlighted = r.line.replace(r.risky, `<mark style="background:#ef5753;color:#fff;padding:1px 5px;border-radius:4px">${r.risky}</mark>`);
     openGameShell({
       cardId: '6.5',
-      taskText: 'کلمه‌ی خطرناک را با درصد احتمال جایگزین کن',
+      taskText: 'به جای کلمه‌ی قرمزِ زیادی قطعی، یه درصد منصفانه بذار',
+      briefText: 'کلمه‌هایی مثل «صددرصد» و «عمراً» مغز رو تنبل می‌کنن؛ جاشون درصد بذار!',
       step: idx + 1,
       totalSteps: lines.length,
       domain: 'football',
@@ -558,7 +564,8 @@ function runStage6_6(onDone) {
     if (phase === 'premortem') {
       openGameShell({
         cardId: '6.6',
-        taskText: `اول فکر کن ممکنه چی خراب شه: ۶ دلیل واقعی رو به ترتیب مهم‌ترین بچین (${pickedCauses.length}/۶)`,
+        taskText: `اول فکر کن ممکنه چی خراب شه: ۶ دلیل واقعی رو انتخاب کن (${pickedCauses.length}/۶)`,
+        briefText: 'فرض کن صعود شکست خورده! قبل از راه افتادن، خطرهای واقعی رو پیدا کن تا جلوشون رو بگیری.',
         step: 1,
         totalSteps: 2,
         domain: 'mountain',
@@ -591,7 +598,8 @@ function runStage6_6(onDone) {
 
     openGameShell({
       cardId: '6.6',
-      taskText: 'بخش ب (از آخر به اول): ۶ گام را از قله (۶) تا شروع (۱) مرتب کن',
+      taskText: 'بخش دوم (از ته به اول): ۶ قدم رو از قله تا پای کوه مرتب کن',
+      briefText: 'وقتی از هدفِ نهایی برگردی عقب، راحت‌تر می‌فهمی همین الان باید چی کار کنی.',
       step: 2,
       totalSteps: 2,
       domain: 'mountain',
@@ -670,8 +678,8 @@ function runStage6_7(onDone) {
         score,
         axis: 'HBI',
         reflectionText: seededFallback
-          ? 'با ۳ پیش‌بینی فرض‌شده (seeded) شاخه‌های رخ‌نداده را بازگرداندی و با عدد واقعی دفتر سنجیدی.'
-          : 'با پیش‌بینی‌های واقعی دفترت نشان دادی شاخه‌های رخ‌نداده را نباید فراموش کرد.',
+          ? 'با ۳ پیش‌بینی نمونه دیدی که چیزهایی که اتفاق نیفتادن هم قبلاً واقعاً احتمال داشتن — فقط یادت رفته بود!'
+          : 'با پیش‌بینی‌های دفتر خودت دیدی نباید چیزهایی که اتفاق نیفتادن رو صفر حساب کنی.',
         onReplay: () => runStage6_7(onDone),
         onNext: () => checkAssistOffer(6, (a) => showConceptCard('boss6', () => runCh6Boss(a, onDone))),
         onDone
@@ -685,13 +693,14 @@ function runStage6_7(onDone) {
     if (step === 'prune') {
       openGameShell({
         cardId: '6.7',
-        taskText: 'بخش الف: با اره شاخه‌ی رخ‌نداده را ببر و ببین چقدر حتمی به نظر می‌رسد',
+        taskText: 'بخش اول: شاخه‌ی اتفاق‌نیفتاده رو ببُر و ببین چطور همه‌چیز «معلوم‌بود» می‌شه',
+        briefText: 'بعد از هر نتیجه، مغز یادش می‌ره احتمال‌های دیگه هم وجود داشتن!',
         step: idx + 1,
         totalSteps: bets.length,
         domain: 'clock',
         bodyHtml: `
           <div class="concept-card-view">
-            <div style="font-size:12px;color:#94a3b8">${seededFallback ? '📌 نمونه‌ی فرضی (seeded)' : '📒 از دفتر واقعی خودت'}</div>
+            <div style="font-size:12px;color:#94a3b8">${seededFallback ? '📌 نمونه‌ی آماده' : '📒 از دفتر واقعی خودت'}</div>
             <strong>«${b.text}»</strong>
             <div class="grid-2" style="margin-top:8px">
               <div class="card-box" style="margin:0;border-color:#38c172">🌿 شاخه‌ی رخ‌داده:<br/><b>${b.outcome === 1 ? '✓ درست شد' : '✗ رخ نداد'}</b></div>
@@ -712,7 +721,8 @@ function runStage6_7(onDone) {
 
     openGameShell({
       cardId: '6.7',
-      taskText: 'بخش ب: درخت کامل برگشت! قبلاً دقیقاً چند درصد داده بودی؟',
+      taskText: 'بخش دوم: درخت کامل برگشت! قبلاً دقیقاً چند درصد احتمال داده بودی؟',
+      briefText: 'سعی کن با دیدن نتیجه، عددِ واقعیِ قبل از اتفاق رو تغییر ندی.',
       step: idx + 1,
       totalSteps: bets.length,
       domain: 'clock',
@@ -755,7 +765,8 @@ function runCh6Boss(assistMode, onDone) {
   const render = () => {
     openGameShell({
       cardId: 'boss6',
-      taskText: `۳ قانون خوب (${pickedGears.size}/۳) و چیزهایی که می‌شد از قبل پیش‌بینی کرد رو بچین`,
+      taskText: `۳ قانون خوب (${pickedGears.size}/۳) و خطرهایی که از اول قابل‌حدس بودن رو انتخاب کن`,
+      briefText: 'یه ساعتِ تصمیمِ درست بساز که هم قبل از شروع خطرها رو ببینه، هم موقع ضرر به موقع ترمز بکشه.',
       step: 1,
       totalSteps: 1,
       domain: 'clock',
@@ -814,8 +825,8 @@ function runCh6Boss(assistMode, onDone) {
         axis: 'HBI',
         reflectionText: `${validG} قانون درست و ${covRight} خطر قابل‌پیش‌بینی کافه رو درست تنظیم کردی.`,
         revealHtml: passed
-          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۶ آزاد شد + ساعت جیبی (T) باز شد!</b> حالا تمام ۶ سرنخ پرونده آماده‌اند؛ برو به برج آقای حتماً!</div>`
-          : `<div class="feedback-banner" style="margin:0">چرخ‌دنده‌های خروج، بازبینی و قرارداد پیش از هیجان را انتخاب کن.</div>`,
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۶ باز شد + ساعت جیبی فعال شد!</b> هر ۶ تا سرنخِ کافه حالا آماده‌ن؛ وقتشه بری بالای برج آقای حتماً!</div>`
+          : `<div class="feedback-banner" style="margin:0">قانون‌های خط قرمزِ خروج، بازبینی دوره ای و قرارداد پیش از هیجان رو انتخاب کن.</div>`,
         onReplay: () => runCh6Boss(assistMode, onDone),
         onDone
       });

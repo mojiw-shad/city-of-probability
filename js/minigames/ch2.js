@@ -51,7 +51,7 @@ function runStage2_1(onDone) {
         title: 'گروه واتساپ خانوادگی',
         score,
         axis: 'SBI',
-        reflectionText: `${falseForwarded} شایعه از دستت در رفت و فوروارد شد (${5 - energy} بار دکمه‌ی چک را زدی).`,
+        reflectionText: `${falseForwarded} شایعه از دستت در رفت و فوروارد شد (و ${5 - energy} بار جلوی پیام مشکوک رو گرفتی). مهمه قبل فوروارد یه مکث کنیم!`,
         onReplay: () => runStage2_1(onDone),
         onNext: () => showConceptCard('2.2', () => runStage2_2(onDone)),
         onDone: () => { stopTimer(); if (onDone) onDone(); }
@@ -65,13 +65,14 @@ function runStage2_1(onDone) {
 
     const shell = openGameShell({
       cardId: '2.1',
-      taskText: 'اگر مشکوک است «چک» بزن، وگرنه فوروارد می‌شود',
+      taskText: 'پیام‌های مشکوک رو قبل از فوروارد شدن متوقف کن!',
+      briefText: 'توی گروه واتساپ خانوادگی، پیام‌ها پشت‌سرهم میان و اگه کاری نکنی خودکار برای همه فوروارد می‌شن! فقط ۵ بار می‌تونی دکمه‌ی «چک» رو بزنی؛ پس شایعه‌های دروغ رو شکار کن.',
       step: idx + 1,
       totalSteps: msgs.length,
       domain: 'whatsapp',
       meowMood: `⚡ انرژی چک: ${energy}/5`,
       gestureType: 'timing',
-      gestureHint: 'روی «🛡️ چک و قرنطینه» بزن قبل از اینکه به خط قرمز برسد!',
+      gestureHint: 'قبل از پر شدن زمان روی «🛡️ چک و قرنطینه» بزن!',
       bodyHtml: `
         <div class="wa-chat-feed">
           <div style="display:flex;justify-content:space-between;font-size:12px;color:#86efac">
@@ -174,7 +175,8 @@ function runStage2_2(onDone) {
   const pickTeamScreen = () => {
     openGameShell({
       cardId: '2.2',
-      taskText: 'تیم محبوبت را انتخاب کن',
+      taskText: 'اول تیم محبوبت رو انتخاب کن',
+      briefText: 'می‌خوایم ببینیم طرفداری چطوری دید آدم رو روی صحنه‌های مشکوک عوض می‌کنه! یه تیم بردار و بعد صحنه‌ها رو داوری کن.',
       step: 1,
       totalSteps: 13,
       domain: 'football',
@@ -248,7 +250,7 @@ function runStage2_2(onDone) {
         title: 'داور VAR',
         score,
         axis: 'SBI',
-        reflectionText: `در دور اول علیه رقیب ${r1Rival} بار و علیه تیم خودت ${r1Own} بار خطا گرفتی (شاخص تعصب: ${biasIdx}).`,
+        reflectionText: `توی دور اول که رنگ تیمت مشخص بود، علیه رقیب ${r1Rival} بار و علیه تیم خودت ${r1Own} بار خطا سوت زدی! وقتی رنگ‌ها پاک شدن، داوریت خیلی منصفانه‌تر شد.`,
         revealHtml,
         onReplay: () => runStage2_2(onDone),
         onNext: () => showConceptCard('2.3', () => runStage2_3(onDone)),
@@ -268,7 +270,10 @@ function runStage2_2(onDone) {
 
     openGameShell({
       cardId: '2.2',
-      taskText: isAnon ? 'دور ۲ (بی‌طرف): خطا بود؟' : 'دور ۱ (پخش زنده): خطا بود؟',
+      taskText: isAnon ? 'دور ۲ (بی‌اسم و بی‌رنگ): به نظرت خطا بود؟' : 'دور ۱ (با رنگ تیمت): به نظرت خطا بود؟',
+      briefText: isAnon
+        ? 'حالا همون صحنه‌ها بدون اسم و رنگ تیمت اومدن تا ببینی بدون طرفداری چه تصمیمی می‌گیری.'
+        : 'صحنه‌ی برخورد رو بخون و ببین به نظرت خطا بوده یا نه (می‌تونی یک بار بازپخش ببینی).',
       step: (round - 1) * 6 + idx + 1,
       totalSteps: 12,
       domain: 'football',
@@ -356,7 +361,7 @@ function runStage2_3(onDone) {
         title: 'کارت پیش‌بینی هفته',
         score,
         axis: 'CAL',
-        reflectionText: `تو ۸ مسابقه حدس زدی (نمره‌ی دقت حدس‌هات: ${score} از ۱۰۰).`,
+        reflectionText: `تو ۸ مسابقه حدس زدی و دیدی درصدهایی که گفتی چقدر به بردهای واقعی نزدیک بودن (امتیاز دقت: ${score} از ۱۰۰).`,
         revealHtml,
         onReplay: () => runStage2_3(onDone),
         onNext: () => showConceptCard('2.4', () => runStage2_4(onDone)),
@@ -373,7 +378,8 @@ function runStage2_3(onDone) {
 
     openGameShell({
       cardId: '2.3',
-      taskText: 'برنده‌ی مسابقه را بگو و اطمینانت را تنظیم کن',
+      taskText: 'کی می‌بره و چقدر مطمئنی؟',
+      briefText: 'تیک‌ها (✓) یعنی برد و ضربدرها (✗) یعنی باخت‌های ۵ بازی اخیر هر تیم. تیم برنده رو بزن و با خط‌کش بگو چند درصد مطمئنی!',
       step: idx + 1,
       totalSteps: matches.length,
       domain: 'football',
@@ -461,7 +467,7 @@ function runStage2_4(onDone) {
         title: 'قیمت سبد خرید',
         score,
         axis: 'CAL',
-        reflectionText: `از ۴ سبد، قیمت واقعی ${hits} سبد داخل بازه‌ات افتاد.`,
+        reflectionText: `از ۴ سبد خرید، قیمت واقعی ${hits} تاش دقیقاً داخل بازه‌ای که گفتی افتاد! بازه‌ی منطقی هم صادقه، هم جلوی غافلگیری رو می‌گیره.`,
         revealHtml,
         onReplay: () => runStage2_4(onDone),
         onNext: () => runBlindSpotCard(onDone),
@@ -476,7 +482,8 @@ function runStage2_4(onDone) {
 
     openGameShell({
       cardId: '2.4',
-      taskText: 'بازه‌ای بده که ۹۰٪ مطمئنی قیمت سبد داخلش است',
+      taskText: 'یه بازه‌ی کم و زیاد واسه قیمت سبد بده',
+      briefText: 'جای حدس زدن یه عدد تکی و دقیق، کمترین و بیشترین قیمت رو جوری تنظیم کن که ۹۰٪ مطمئن باشی قیمت واقعی توش جا می‌شه.',
       step: idx + 1,
       totalSteps: baskets.length,
       domain: 'market',
@@ -547,7 +554,8 @@ function runBlindSpotCard(onDone) {
     if (step === 1) {
       openGameShell({
         cardId: '2.card',
-        taskText: 'کارت مفهوم (۲۰ ثانیه): جدول کرم پوستی',
+        taskText: 'بخش اول: یه کرم پوست جدید رو بررسی کن',
+        briefText: 'نتیجه‌ی آزمایش یه کرم پوستی رو می‌بینی. فقط با مقایسه کردن دو خط زیر بگو آیا کرم وضعیت رو بهتر کرده یا بدتر؟',
         step: 1,
         totalSteps: 2,
         domain: 'court',
@@ -574,7 +582,8 @@ function runBlindSpotCard(onDone) {
     if (step === 2) {
       openGameShell({
         cardId: '2.card',
-        taskText: 'حالا دقیقاً همان اعداد درباره‌ی یک قانون بحث‌برانگیز!',
+        taskText: 'بخش دوم: دقیقاً همون عددها توی یه موضوع حساس!',
+        briefText: 'حالا دقیقاً همون عددهای قبلی (۲۰ در برابر ۱۰) رو درباره‌ی یه قانون جنجالی توی ورزشگاه می‌بینی! ببین حست چی می‌گه.',
         step: 2,
         totalSteps: 2,
         domain: 'court',
@@ -612,12 +621,13 @@ function runBlindSpotCard(onDone) {
               </div>
             </div>
             <div class="game-bottom-bar">
-              <button class="btn game-primary-btn" id="bs-go-boss">برو به باس فصل ۲: حراج آقای حتماً ◀</button>
+              <button class="btn game-primary-btn" id="bs-go-boss">پایان کارت و برگشت به سالن ◀</button>
             </div>
           </div>
         `, 'game', { domain: 'court' });
         document.getElementById('bs-go-boss').onclick = () => {
-          checkAssistOffer(2, (a) => showConceptCard('boss2', () => runCh2Boss(a, onDone)));
+          ui.closeModal();
+          if (onDone) onDone();
         };
       };
       document.getElementById('bs-2a').onclick = () => { pick2 = 'better'; finishCard(); };
@@ -653,10 +663,10 @@ function runCh2Boss(assistMode, onDone) {
         score: avg,
         passed,
         axis: 'CAL',
-        reflectionText: results.join(' | '),
+        reflectionText: `توی حراج با آقای حتماً، به ادعاهای صددرصدیِ الکی شرط منصفانه دادی (${results.join(' • ')}).`,
         revealHtml: passed
-          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۲ آزاد شد + دفتر شرط‌ها (J) باز شد!</b> آقای حتماً شرط ۲۰ به ۱ را رد کرد و مجبور شد بگوید «نمی‌دانم!».</div>`
-          : `<div class="feedback-banner" style="margin:0">بهترین شرط منصفانه را نزدیک به نسبت p ÷ (1 - p) انتخاب کن.</div>`,
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۲ کشف شد + دفتر شرط‌ها (J) باز شد!</b> آقای حتماً شرط ۲۰ به ۱ رو رد کرد و مجبور شد اعتراف کنه «۱۰۰٪ مطمئن نیستم!».</div>`
+          : `<div class="feedback-banner" style="margin:0">به آمار واقعی پشت حرف نگاه کن: مثلاً ۵۰٪ یعنی شرط ۱ به ۱، ۷۰٪ یعنی حدود ۲ به ۱ و ۹۰٪ یعنی ۵ تا ۲۰ به ۱.</div>`,
         onReplay: () => runCh2Boss(assistMode, onDone),
         onDone
       });
@@ -674,7 +684,8 @@ function runCh2Boss(assistMode, onDone) {
 
     openGameShell({
       cardId: 'boss2',
-      taskText: 'نسبت شرط منصفانه را از چرخ انتخاب کن',
+      taskText: 'کدوم شرط به آمار واقعی نزدیک‌تره؟',
+      briefText: 'آقای حتماً با هیجان می‌گه «صددرصد مطمئنم!». با توجه به آمار واقعی پشت حرفش، بگو کدوم نسبت شرط منصفانه‌ست (مثلاً شرط ۲ به ۱ یعنی حدود ۶۷٪ شانس).',
       step: idx + 1,
       totalSteps: claims.length,
       domain: 'market',

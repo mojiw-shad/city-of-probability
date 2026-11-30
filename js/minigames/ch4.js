@@ -38,6 +38,7 @@ function runStage4_1(onDone) {
     openGameShell({
       cardId: '4.1',
       taskText: `۳ نفر رو برای تیمت انتخاب کن تا کمکت کنن (${picked.size}/۳)`,
+      briefText: 'تیمی بساز که همه مثل هم فکر نکنن و بتونن ایرادهای نقشه رو بهت بگن.',
       step: 1,
       totalSteps: 1,
       domain: 'football',
@@ -146,7 +147,8 @@ function runStage4_2(onDone) {
       if (step === 'pre') {
         openGameShell({
           cardId: '4.2',
-          taskText: 'احتمال موفقیت نقشه‌ی جدید را اول ثبت کن',
+          taskText: 'احتمال موفقیت نقشه‌ی جدید رو اول خودت حدس بزن',
+          briefText: 'اول خودت نظر بده تا ببینی نظر بقیه چقدر باهات فرق داره.',
           step: idx + 1,
           totalSteps: matches.length,
           domain: 'football',
@@ -173,6 +175,7 @@ function runStage4_2(onDone) {
         openGameShell({
           cardId: '4.2',
           taskText: 'حرفای کادر رو شنیدی؛ حالا حدست و کارتت رو انتخاب کن',
+          briefText: 'ببین کی بهت چاپلوسی می‌کنه و کی واقعاً حواسش به ایراد نقشه هست.',
           step: idx + 1,
           totalSteps: matches.length,
           domain: 'football',
@@ -257,7 +260,7 @@ function runStage4_3(onDone) {
         title: 'ارائه به هیئت مدیره',
         score: avgScore,
         axis: 'SBI',
-        reflectionText: `وقتی مخاطب ناشناس بود ${consPerState.anon || 0} و وقتی هم‌نظر بود ${consPerState.agree || 0} استدلال مخالف آوردی.`,
+        reflectionText: `وقتی نمی‌دونستی شنونده کیه ${consPerState.anon || 0} تا، و وقتی طرف هم‌نظرت بود ${consPerState.agree || 0} تا دلیلِ مخالف هم توی برگه‌ات آوردی.`,
         revealHtml,
         onReplay: () => runStage4_3(onDone),
         onNext: () => showConceptCard('4.4', () => runStage4_4(onDone)),
@@ -273,6 +276,7 @@ function runStage4_3(onDone) {
       openGameShell({
         cardId: '4.3',
         taskText: `حداکثر ۵ کارت به برگه‌ی ارائه اضافه کن (${sheet.size}/۵)`,
+        briefText: 'سعی کن با هر شنونده‌ای که روبه‌رو می‌شی، هم خوبی‌ها رو بگی و هم ریسک‌ها رو پنهان نکنی.',
         step: idx + 1,
         totalSteps: 3,
         domain: 'court',
@@ -343,7 +347,7 @@ function runStage4_4(onDone) {
         title: 'فید شبکه‌ی اجتماعی',
         score,
         axis: 'SBI',
-        reflectionText: `در پایان ۵ روز باور فید تو ${Math.round(belief)}٪ بود (در برابر ${Math.round(noInterventionBelief)}٪ در اتاق پژواک).`,
+        reflectionText: `آخر ۵ روز تصورت روی ${Math.round(belief)}٪ موند (اگه فقط هم‌فکرها رو نگه می‌داشتی، بی‌دلیل می‌رفت رو ${Math.round(noInterventionBelief)}٪).`,
         revealHtml,
         onReplay: () => runStage4_4(onDone),
         onNext: () => checkAssistOffer(4, (a) => showConceptCard('boss4', () => runCh4Boss(a, onDone))),
@@ -359,7 +363,8 @@ function runStage4_4(onDone) {
 
     openGameShell({
       cardId: '4.4',
-      taskText: `روز ${day} از ۵: اکانت‌ها را کم و زیاد کن تا به حقیقت برسی`,
+      taskText: `روز ${day} از ۵: اکانت‌ها رو کم و زیاد کن تا به حقیقت برسی`,
+      briefText: 'یه اکانت مخالفِ منصف رو توی صفحه نگه دار تا فقط حرف کسایی که تاییدت می‌کنن رو نشنوی.',
       step: day,
       totalSteps: 5,
       domain: 'whatsapp',
@@ -437,10 +442,10 @@ function runCh4Boss(assistMode, onDone) {
         score,
         passed,
         axis: 'SBI',
-        reflectionText: `از ۶ قانون خوب ${validKept} مورد را نگه داشتی و ${invalidDropped} قانون بد را دور ریختی.`,
+        reflectionText: `از ۶ تا قانون خوب، ${validKept} مورد رو نگه داشتی و ${invalidDropped} قانون بد رو خط زدی.`,
         revealHtml: passed
-          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۴ آزاد شد + ابزار گروه دوستان (H) باز شد!</b> قهرمان فقط با بهروز هم‌فکر مشورت کرده بود.</div>`
-          : `<div class="feedback-banner" style="margin:0">حداقل ۴ قانون خوب نگه دار و حداکثر ۲ قانون بد اشتباهی بماند.</div>`,
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۴ باز شد + ابزار گروه دوستان فعال شد!</b> قهرمان داستان فقط با دوستِ هم‌نظرش (بهروز) مشورت کرده بود و کسی بهش نه نگفت.</div>`
+          : `<div class="feedback-banner" style="margin:0">حداقل ۴ تا قانونِ خوب نگه دار و نذار بیشتر از ۲ تا قانونِ بد تو منشور بمونه.</div>`,
         onReplay: () => runCh4Boss(assistMode, onDone),
         onDone
       });
@@ -451,6 +456,7 @@ function runCh4Boss(assistMode, onDone) {
     openGameShell({
       cardId: 'boss4',
       taskText: 'این قانون برای یک تیمِ منصف و روراست خوبه یا بریزیمش دور؟',
+      briefText: 'قانون‌هایی رو نگه دار که به بقیه اجازه بدن محترمانه مخالفت کنن و حقیقت رو بگن.',
       step: idx + 1,
       totalSteps: deck.length,
       domain: 'cafe',

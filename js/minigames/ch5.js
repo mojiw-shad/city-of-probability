@@ -34,6 +34,7 @@ function runStage5_1(onDone) {
     openGameShell({
       cardId: '5.1',
       taskText: 'کارت‌های بی‌ربط رو خط بزن و «نتیجه‌ی آخر» رو بفرست پایین',
+      briefText: 'قبل از گفتنِ «مریض خوب شد یا بدتر شد»، واقعیت‌ها رو بگو تا پرستار بعدی گول نتیجه رو نخوره.',
       step: 1,
       totalSteps: 1,
       domain: 'nursing',
@@ -94,17 +95,17 @@ function runStage5_1(onDone) {
 
       const revealHtml = `
         <div class="card-box" style="margin:0;font-size:12.5px">
-          📊 کیفیت تصمیم همکار تحویل‌گیرنده: <b>${colQuality}</b> از ۱۰۰ (${outcomeLast ? 'نتیجه آخر بود' : 'نتیجه اول گفته شد و ۲۰ واحد افت کرد!'}).
+          📊 دقتِ تصمیم پرستارِ شیفت بعدی: <b>${colQuality}</b> از ۱۰۰ (${outcomeLast ? 'چون نتیجه تهِ گزارش بود، واقعیت‌ها رو کامل دید ✓' : 'چون نتیجه همون اول لو رفت، قضاوتش ۲۰ نمره افت کرد!'}).
         </div>
       `;
       finishV2Stage({
         chapter: 5,
         stage: '5.1',
         cardId: '5.1',
-        title: 'تحویل شیفت پرستار (C)',
+        title: 'تحویل شیفت پرستار',
         score: total,
         axis: 'SBI',
-        reflectionText: `${relCount} از ۵ داده‌ی مهم را گذاشتی و نتیجه‌ی نهایی ${outcomeLast ? 'آخر فرم بود ✓' : 'آخر فرم نبود ✗'}.`,
+        reflectionText: `از ۵ تا نکته‌ی مهمِ مریض، ${relCount} مورد رو توی گزارش نگه داشتی و نتیجه‌ی آخر رو ${outcomeLast ? 'ته لیست گذاشتی ✓' : 'ته لیست نذاشتی ✗'}.`,
         revealHtml,
         onReplay: () => runStage5_1(onDone),
         onNext: () => showConceptCard('5.2', () => runStage5_2(onDone)),
@@ -160,10 +161,10 @@ function runStage5_2(onDone) {
         chapter: 5,
         stage: '5.2',
         cardId: '5.2',
-        title: 'تست کور غذا (U)',
+        title: 'تست کور غذا',
         score,
         axis: 'SBI',
-        reflectionText: `به دستور A وقتی برچسب مشهور داشت نمره‌ی ${aFam} و وقتی ناشناس بود نمره‌ی ${aUnk} دادی (اختلاف میانگین: ${avgDiff.toFixed(1)}).`,
+        reflectionText: `به غذای A وقتی اسمِ معروف داشت نمره‌ی ${aFam} و وقتی بی‌نام بود نمره‌ی ${aUnk} دادی — یعنی برچسب باعث ${avgDiff.toFixed(1)} نمره جابه‌جایی شد!`,
         onReplay: () => runStage5_2(onDone),
         onNext: () => showConceptCard('5.3', () => runStage5_3(onDone)),
         onDone
@@ -176,6 +177,9 @@ function runStage5_2(onDone) {
     openGameShell({
       cardId: '5.2',
       taskText: round === 1 ? 'با دیدن برچسب غذا نمره بده' : 'دور ۲ (تست کور): بدون برچسب نمره بده',
+      briefText: round === 1
+        ? 'الان اسم آشپز روی بشقابه؛ ببین طعم غذا رو چقدر مستقل از اسم قضاوت می‌کنی.'
+        : 'الان اسم‌ها پنهان شدن تا معلوم شه وقتی برچسب نیست، طعم واقعی چقدر فرق داره!',
       step: (round - 1) * 6 + idx + 1,
       totalSteps: 12,
       domain: 'cooking',
@@ -228,7 +232,8 @@ function runStage5_3(onDone) {
       let val = 6;
       openGameShell({
         cardId: '5.3',
-        taskText: 'بخش الف — کیفیت روش مربی را (بدون نتیجه) نمره بده',
+        taskText: 'بخش اول — کیفیت کار مربی رو (بدون نتیجه) نمره بده',
+        briefText: 'هنوز نمی‌دونیم بازی رو برده یا باخته؛ فقط منطقِ کارش رو نمره بده.',
         step: idx + 1,
         totalSteps: 13,
         domain: 'football',
@@ -259,7 +264,8 @@ function runStage5_3(onDone) {
       let val = preRatings[p.id] || 6;
       openGameShell({
         cardId: '5.3',
-        taskText: 'نتیجه فاش شد! هنوز به همان تصمیم چه نمره‌ای می‌دهی؟',
+        taskText: 'نتیجه لو رفت! هنوز به همون تصمیم چه نمره‌ای می‌دی؟',
+        briefText: 'اگه کارِ درست باخت آورد یا کارِ غلط شانسکی گل شد، نباید نمره‌ات به منطق مربی عوض شه.',
         step: 6 + idx + 1,
         totalSteps: 13,
         domain: 'football',
@@ -290,7 +296,8 @@ function runStage5_3(onDone) {
     const allChosen = motives.every(m => matches[m.id]);
     openGameShell({
       cardId: '5.3',
-      taskText: 'بخش ب — ببین هر کی دنبال چه نفعیه و انتخابش کن',
+      taskText: 'بخش دوم — ببین هر کی دنبال چه نفعیه و انتخابش کن',
+      briefText: 'قبل از قبول کردن حرف هر مشاور، ببین خودِ اون آدم از این حرف چه سودی می‌بره.',
       step: 13,
       totalSteps: 13,
       domain: 'football',
@@ -329,10 +336,10 @@ function runStage5_3(onDone) {
         chapter: 5,
         stage: '5.3',
         cardId: '5.3',
-        title: 'بازی بدون نتیجه (D)',
+        title: 'داوری بدون دیدن نتیجه',
         score,
         axis: 'RI',
-        reflectionText: `نمره‌ی ${changedCount} تصمیم را بعد از دیدن نتیجه عوض کردی و ${rightMatches} از ۴ انگیزه را درست تشخیص دادی.`,
+        reflectionText: `نمره‌ی ${changedCount} تا از تصمیم‌ها رو بعد از دیدنِ نتیجه عوض کردی و از ۴ مشاور، نیتِ ${rightMatches} نفر رو درست حدس زدی.`,
         onReplay: () => runStage5_3(onDone),
         onNext: () => showConceptCard('5.4', () => runStage5_4(onDone)),
         onDone
@@ -400,6 +407,7 @@ function runStage5_4(onDone) {
     openGameShell({
       cardId: '5.4',
       taskText: `${fr.name} (نوبت ${turn}/۵): گوش شنوا رو بالای ۵۰ نگه دار و تو نوبت ۳ تا ۵ ایراد رو بگو`,
+      briefText: 'با گفتن «و...» به جای «ولی...» دوستت رو توی بحث نگه دار تا بتونی نوبت ۳ به بعد ایرادش رو بگی.',
       step: fIdx * 5 + turn,
       totalSteps: friends.length * 5,
       domain: 'whatsapp',
@@ -455,6 +463,7 @@ function runCh5Boss(assistMode, onDone) {
       openGameShell({
         cardId: 'boss5',
         taskText: `گام ۱ از ۴: همه‌ی ۱۰ سرنخ رو بردار رو تخته (${collected.size}/۱۰)`,
+        briefText: 'اول همه‌ی سرنخ‌ها رو — حتی حرفای آدمی که ازش خوشت نمیاد — جمع کن.',
         step: 1,
         totalSteps: 4,
         domain: 'court',
@@ -487,6 +496,7 @@ function runCh5Boss(assistMode, onDone) {
       openGameShell({
         cardId: 'boss5',
         taskText: 'گام ۲ از ۴: اسم گوینده‌ها مخفی شد تا بی‌طرفانه بخونی',
+        briefText: 'الان دیگه نمی‌بینی کی چی گفته؛ فقط خودِ سرنخ‌ها رو با ذهن باز بخون.',
         step: 2,
         totalSteps: 4,
         domain: 'court',
@@ -510,7 +520,10 @@ function runCh5Boss(assistMode, onDone) {
         : '🎯 گام ۳ (کور): احتمال اولیه‌ی هر ۵ مظنون را تنظیم کن:';
       openGameShell({
         cardId: 'boss5',
-        taskText: step === 3 ? 'گام ۳ از ۴: درصد اولیه را بده' : 'گام ۴ از ۴: با چالش تیم احتمال‌ها را به‌روز کن',
+        taskText: step === 3 ? 'گام ۳ از ۴: درصد اولیه رو بده' : 'گام ۴ از ۴: با چالش تیم احتمال‌ها رو به‌روز کن',
+        briefText: step === 3
+          ? 'بر اساس شواهدِ بدون اسم، حدس بزن کدوم فرضیه واقعی‌تره.'
+          : 'دلیل‌های قوی‌تر تیم رو دیدی؛ درصدت رو با خیال راحت اصلاح کن.',
         step,
         totalSteps: 4,
         domain: 'court',
@@ -554,10 +567,10 @@ function runCh5Boss(assistMode, onDone) {
           score: total,
           passed,
           axis: 'SBI',
-          reflectionText: `هر ${collected.size} سرنخ را جمع کردی و احتمال نهایی‌ات برای H3 حدود ${Math.round(normH3 * 100)}٪ شد.`,
+          reflectionText: `هر ${collected.size} تا سرنخ رو جمع کردی و در آخر احتمال فرضیه‌ی اصلی (H3 — همون حرفِ آقای ترشرو) رو ${Math.round(normH3 * 100)}٪ زدی.`,
           revealHtml: passed
-            ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۵ آزاد شد + ماسک بی‌نام (N) باز شد!</b> هشدار آقای ترشرو هرچند لحن تلخی داشت ۹۰٪ درست بود.</div>`
-            : `<div class="feedback-banner" style="margin:0">همه ۱۰ سرنخ را بردار و بیشترین احتمال را به H3 بده.</div>`,
+            ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۵ باز شد + ماسک بی‌نام فعال شد!</b> هشدار آقای ترشرو با اینکه لحن تلخی داشت، ۹۰٪ درست از آب درومد.</div>`
+            : `<div class="feedback-banner" style="margin:0">همه‌ی ۱۰ سرنخ رو بردار و بالاترین احتمال رو به فرضیه‌ی H3 بده.</div>`,
           onReplay: () => runCh5Boss(assistMode, onDone),
           onDone
         });

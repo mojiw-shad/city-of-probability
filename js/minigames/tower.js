@@ -49,9 +49,9 @@ function runFloor1(items, onDone) {
           <div class="game-task-line">🔍 طبقه‌ی ۱: با خبر تازه حدست رو تنظیم کن (${idx + 1}/${items.length})</div>
           <button type="button" class="game-exit-mini" id="t1-x">خروج</button>
         </div>
+        <div class="game-brief-line">خبر ضعیفه؟ نهایتاً تا ۱۰٪ تکونش بده. معمولیه؟ ۱۰ تا ۲۵٪. خیلی قویه؟ ۱۵ تا ۵۰٪ ببر بالا یا بیار پایین!</div>
         <div class="game-progress-dots">${dots}</div>
         <div class="game-stage-area">
-          ${howtoBox('خبر ضعیفه؟ نهایتاً تا ۱۰٪ تکونش بده. معمولیه؟ ۱۰ تا ۲۵٪. خیلی قویه؟ ۱۵ تا ۵۰٪ ببر بالا یا بیار پایین!')}
           <div class="card-box">
             <div><strong>حدس قبلی:</strong> ${q.belief} (قبلاً گفتی: <b>${q.prevP}٪</b>)</div>
             <div style="margin-top:6px;color:#ffd166"><strong>خبر تازه:</strong> ${q.witness}</div>
@@ -129,9 +129,9 @@ function runFloor2(claims, onDone) {
           <div class="game-task-line">🎙️ طبقه‌ی ۲: مناظره با آقای حتماً (${idx + 1}/${claims.length})</div>
           <button type="button" class="game-exit-mini" id="t2-x">خروج</button>
         </div>
+        <div class="game-brief-line">آقای حتماً باز میگه ۱۰۰٪ مطمئنم! عینک رو بزن واقعیت رو ببین و شرط منصفانه بذار.</div>
         <div class="game-progress-dots">${dots}</div>
         <div class="game-stage-area">
-          ${howtoBox('آقای حتماً باز میگه ۱۰۰٪ مطمئنم! عینک رو بزن واقعیت رو ببین و شرط منصفانه بذار.')}
           <div class="card-box">
             <p style="font-size:14px;font-weight:700">${c.claim}</p>
             ${glassUsed ? `<div class="pill-badge pill-warn" style="margin-top:6px">🔍 واقعاً تو دلش ${c.hidden}٪ مطمئنه، ولی شانس واقعی فقط ${Math.round(c.true_p * 100)}٪ هست!</div>` : ''}
@@ -262,6 +262,7 @@ function runFloor3(f3, onDone) {
           <div class="game-task-line">🏛️ طبقه‌ی ۳: داوری نهایی پرونده‌ی کافه</div>
           <button type="button" class="btn btn-sm btn-danger" id="f3-trap" style="min-height:32px;font-size:11px;padding:2px 8px">«حتماً تقصیر من بود»</button>
         </div>
+        <div class="game-brief-line">۶ تا سرنخِ کل شهر دستته! این بار منصفانه بین شانس، کارِ خودت، بقیه و خبرهای نداشته تقسیم کن و از تله‌ی قطعیت دوری کن.</div>
         <div class="game-stage-area">
           ${s3 ? `<div class="feedback-banner info" style="font-size:11.5px">📒 حدس قبلی‌ات تو کافه: شانس ${s3.luck}٪ | خودت ${s3.self}٪ | بقیه ${s3.others}٪ | بی‌خبری ${s3.info}٪</div>` : ''}
           <div class="card-box" style="font-size:11px;padding:6px 8px">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'city-of-bets-v2.1';
+const CACHE_NAME = 'city-of-bets-v2.2';
 const CORE_SHELL = [
   './',
   './index.html',

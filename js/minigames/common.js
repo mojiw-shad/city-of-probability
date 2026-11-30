@@ -34,64 +34,46 @@ export function getConceptCard(cardId) {
   };
 }
 
-// Pre-Game Concept Card (Sec 5.1: 15-30s, compact, skip allowed after first view)
+// Pre-Game Concept Card: crystal-clear everyday explanation + "what will you do?" briefing
 export function showConceptCard(cardId, onStart) {
   const card = getConceptCard(cardId);
   const seenBefore = store.hasSeenConcept(cardId);
   store.trackEvent('card_view', { cardId });
 
-  if (seenBefore) {
-    // Subsequent plays: one-line summary + immediate start option
-    ui.openModal(`
-      <div class="game-shell">
-        <div class="game-top-bar">
-          <span class="game-task-line">${card.icon} ${card.faName}</span>
-          <div class="game-top-actions">
-            <button type="button" class="game-help-btn" id="cc-help-btn" aria-label="توضیح بیشتر">؟</button>
-            <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
-          </div>
-        </div>
-        <div class="game-stage-area">
-          <div class="concept-card-view">
-            <div class="concept-icon-xl">${card.icon}</div>
-            <strong style="font-size:17px;color:var(--accent-strong)">${card.faName}</strong>
-            <div class="concept-pill-row"><b>💡 یادآوری:</b> ${card.rule}</div>
-          </div>
-        </div>
-        <div class="game-bottom-bar">
-          <button class="btn game-primary-btn" id="cc-go">شروع بازی ◀</button>
+  const plainBody = card.conceptPlain || `${card.rule} مثلاً: ${card.example}`;
+  const playBody = card.howToPlay || card.tool;
+
+  ui.openModal(`
+    <div class="game-shell">
+      <div class="game-top-bar">
+        <span class="game-task-line">${card.icon} ${card.faName}</span>
+        <div class="game-top-actions">
+          ${seenBefore ? `<button type="button" class="game-help-btn" id="cc-help-btn" aria-label="توضیح بیشتر">؟</button>` : ''}
+          <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
         </div>
       </div>
-    `, 'game', { domain: card.domain });
-  } else {
-    ui.openModal(`
-      <div class="game-shell">
-        <div class="game-top-bar">
-          <span class="game-task-line">${card.icon} کارت یادگیری — ${card.faName}</span>
-          <div class="game-top-actions">
-            <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
+      <div class="game-stage-area">
+        <div class="concept-card-view">
+          <div class="concept-icon-xl">${card.icon}</div>
+          <strong style="font-size:17px;color:var(--accent-strong)">${card.faName}</strong>
+          <div class="concept-pill-row">
+            <b>💡 نکته‌ی این مرحله به زبان ساده:</b><br/>${plainBody}
           </div>
-        </div>
-        <div class="game-stage-area">
-          <div class="concept-card-view">
-            <div class="concept-icon-xl">${card.icon}</div>
-            <strong style="font-size:17px;color:var(--accent-strong)">${card.faName}</strong>
-            <div class="concept-pill-row"><b>💡 اصل ماجرا:</b> ${card.rule}</div>
-            <div class="concept-pill-row"><b>📌 یه مثال ساده:</b> ${card.example}</div>
-            <div class="concept-pill-row" style="border-right:3px solid #ef5753"><b>⚠️ حواست باشه:</b> ${card.trap}</div>
-            <div class="concept-pill-row" style="border-right:3px solid #38c172"><b>🛠️ چیکار کنی؟</b> ${card.tool}</div>
+          <div class="concept-pill-row" style="border-right:3px solid var(--dom-accent, #38c172)">
+            <b>🎮 توی این بازی قراره چیکار کنی؟</b><br/>${playBody}
           </div>
-        </div>
-        <div class="game-bottom-bar">
-          <button class="btn game-primary-btn" id="cc-go">بزن بریم بازی ◀</button>
+          ${!seenBefore && card.trap ? `<div class="concept-pill-row" style="border-right:3px solid #ef5753"><b>⚠️ حواست به این تله باشه:</b> ${card.trap}</div>` : ''}
         </div>
       </div>
-    `, 'game', { domain: card.domain });
-  }
+      <div class="game-bottom-bar">
+        <button class="btn game-primary-btn" id="cc-go">فهمیدم، بزن بریم بازی! ◀</button>
+      </div>
+    </div>
+  `, 'game', { domain: card.domain });
 
   document.getElementById('cc-exit').onclick = () => { audio.playSfx('click'); ui.closeModal(); };
   const hBtn = document.getElementById('cc-help-btn');
-  if (hBtn) hBtn.onclick = () => ui.openHelpDrawer(cardId);
+  if (hBtn) hBtn.onclick = () => ui.openHelpDrawer(cardId, !!card.curatedNote);
   document.getElementById('cc-go').onclick = () => {
     store.markConceptSeen(cardId);
     store.trackEvent('game_start', { cardId });
@@ -100,10 +82,11 @@ export function showConceptCard(cardId, onStart) {
   };
 }
 
-// Standardized Full-Screen Game Shell (Sec 7.1)
+// Standardized Full-Screen Game Shell with optional 1-2 line briefText
 export function openGameShell({
   cardId,
   taskText,
+  briefText = '',
   step = 1,
   totalSteps = 1,
   domain = null,
@@ -127,16 +110,17 @@ export function openGameShell({
   ui.openModal(`
     <div class="game-shell" id="v2-game-shell">
       <div class="game-top-bar">
-        <div class="game-task-line">کار تو: ${taskText}</div>
+        <div class="game-task-line">${taskText}</div>
         <div class="game-top-actions">
-          <button type="button" class="game-help-btn" id="gs-help-btn" aria-label="اطلاعات بیشتر">؟</button>
+          <button type="button" class="game-help-btn" id="gs-help-btn" aria-label="توضیح بیشتر">؟</button>
           <button type="button" class="game-exit-mini" id="gs-exit-btn">خروج</button>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0">
         <span class="meow-corner" id="gs-meow">🐱 میو: ${meowMood}</span>
         ${totalSteps > 1 ? `<div class="game-progress-dots">${dots}</div>` : ''}
       </div>
+      ${briefText ? `<div class="game-brief-line">${briefText}</div>` : ''}
       ${showGesture ? `<div class="gesture-hint-toast" id="gs-gesture-hint">👆 ${gestureHint}</div>` : ''}
       <div class="game-stage-area" id="gs-stage-area">${bodyHtml}</div>
       <div class="game-bottom-bar" id="gs-bottom-bar">${footerHtml}</div>
@@ -340,53 +324,48 @@ export function finishV2Stage({
 
   let failGuideHtml = '';
   if (!isPass) {
-    failGuideHtml = `<div class="feedback-banner" style="border-right-color:var(--warn)">نزدیک بود! می‌خوای یه بار دیگه سریع مرور کنیم؟</div>`;
+    failGuideHtml = `<div class="feedback-banner" style="border-right-color:var(--warn)">نزدیک بود! می‌خوای یه بار دیگه نکته‌اش رو بخونی و دوباره امتحان کنی؟</div>`;
     if (sFails >= 2) {
-      failGuideHtml += `<button class="btn btn-sm" id="res-review-concept" style="width:100%">📖 مرور نکته‌ی این مرحله قبل از تلاش بعدی</button>`;
+      failGuideHtml += `<button class="btn btn-sm" id="res-review-concept" style="width:100%">📖 مرور نکته‌ی این مرحله قبل از چالش مجدد</button>`;
     }
   }
 
   ui.openModal(`
     <div class="game-shell">
       <div class="game-top-bar">
-        <div class="game-task-line">${card.icon} ${title || card.faName} — نتیجه</div>
+        <div class="game-task-line">${card.icon} ${title || card.faName} — نتیجه‌ی ماموریت</div>
         <button type="button" class="game-help-btn" id="res-help-btn" aria-label="توضیح بیشتر">؟</button>
       </div>
 
       <div class="game-stage-area">
         <div class="card-box" style="text-align:center;margin-bottom:0">
-          <div style="font-size:22px;letter-spacing:4px;color:#ffd166">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</div>
-          <div style="font-size:12.5px;color:#cbd5e1">نمره‌ی این بازی: <b>${cleanScore} از ۱۰۰</b> | فصل ${chapter}: ${ch.dq}</div>
+          <div style="font-size:24px;letter-spacing:4px;color:#ffd166">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</div>
+          <div style="font-size:13px;color:#cbd5e1">امتیاز تو در این ماموریت: <b>${cleanScore} از ۱۰۰</b></div>
         </div>
 
         <div class="big-sentence-card">
-          <div style="font-size:11.5px;color:#fde68a">${newlyAddedCard ? '✨ این کارت به مجموعه‌ات اضافه شد!' : '🃏 حرف حساب این مرحله'}</div>
+          <div style="font-size:11.5px;color:#fde68a">${newlyAddedCard ? '✨ این کارت یادگیری به مجموعه‌ات اضافه شد!' : '🃏 حرف حساب این ماموریت'}</div>
           <div class="big-sentence-text">«${card.bigSentence}»</div>
         </div>
 
         ${reflectionText ? `
           <div class="feedback-banner info" style="margin:0">
-            <strong>🔎 توی این بازی چیکار کردی؟</strong> ${reflectionText}
+            <strong>🔎 خلاصه‌ی نتیجه‌ی تو:</strong> ${reflectionText}
           </div>
         ` : ''}
 
         ${revealHtml}
 
         <div class="concept-pill-row" style="border-right:3px solid #38c172">
-          <b>📌 همین هفته امتحانش کن:</b> ${card.thisWeek}
+          <b>📌 همین هفته تو زندگی واقعی:</b> ${card.thisWeek}
         </div>
 
         ${failGuideHtml}
-
-        <div class="card-box" style="margin-bottom:0">
-          <strong style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">📊 مهارت‌های واقعی تو:</strong>
-          ${ui.renderSkillBarsHtml()}
-        </div>
       </div>
 
       <div class="game-bottom-bar">
-        ${onNext ? `<button class="btn game-primary-btn" style="flex:2" id="res-next">مرحله‌ی بعد ◀</button>` : `<button class="btn game-primary-btn" style="flex:2" id="res-exit">برگشت به سالن ◀</button>`}
-        ${onReplay ? `<button class="btn" style="flex:1;min-height:44px" id="res-replay">دوباره ↻</button>` : ''}
+        <button class="btn game-primary-btn" style="flex:2" id="res-exit">پایان ماموریت ◀</button>
+        ${onReplay ? `<button class="btn" style="flex:1;min-height:44px" id="res-replay">چالش مجدد ↻</button>` : ''}
       </div>
     </div>
   `, 'game', { domain: card.domain });
@@ -396,8 +375,6 @@ export function finishV2Stage({
   if (revBtn) revBtn.onclick = () => showConceptCard(card.id, () => { if (onReplay) onReplay(); });
   const repBtn = document.getElementById('res-replay');
   if (repBtn && onReplay) repBtn.onclick = () => { store.trackEvent('retry', { cardId: card.id }); onReplay(); };
-  const nextBtn = document.getElementById('res-next');
-  if (nextBtn && onNext) nextBtn.onclick = () => { onNext(); };
   const exitBtn = document.getElementById('res-exit');
   if (exitBtn) exitBtn.onclick = () => { ui.closeModal(); if (onDone) onDone(); };
 }

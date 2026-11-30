@@ -258,9 +258,9 @@
       },
       {
         "day": 2,
-        "rain": true,
-        "mr": 70,
-        "ms": 100
+        "rain": false,
+        "mr": 20,
+        "ms": 0
       },
       {
         "day": 3,
@@ -271,18 +271,18 @@
       {
         "day": 4,
         "rain": true,
-        "mr": 70,
+        "mr": 80,
         "ms": 100
       },
       {
         "day": 5,
         "rain": true,
-        "mr": 70,
-        "ms": 100
+        "mr": 30,
+        "ms": 0
       },
       {
         "day": 6,
-        "rain": false,
+        "rain": true,
         "mr": 70,
         "ms": 100
       },
@@ -294,9 +294,9 @@
       },
       {
         "day": 8,
-        "rain": true,
-        "mr": 70,
-        "ms": 100
+        "rain": false,
+        "mr": 20,
+        "ms": 0
       }
     ]
   },

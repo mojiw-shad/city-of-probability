@@ -9,12 +9,12 @@ import { renderAnimatedBalls, vibrateFeedback } from './common.js';
 export function startPrologueFlow(worldEngine) {
   const s = store.state;
   if (s.prologueStage === 0) {
-    // 0-15s: Default hero at Station, Ms. Coin 1 sentence -> Immediate Poker (no Character Creator, no exam!)
+    // 0-15s: Default hero at Station, Ms. Coin clear story opener -> Immediate Poker
     ui.showDialogue([
       {
         speaker: 'خانم سکه',
         avatar: 'COIN',
-        text: 'کافه‌ات بعد از ۸ ماه بسته شد. ببینیم اشتباه کردی یا بدشانس بودی؟'
+        text: 'چند ماه پیش با کلی ذوق یه کافه تاسیس کردی، ولی بعد از ۸ ماه مجبور شدی کافه رو جمع کنی و تعطیلش کنی! بیا با هم بریم ببینیم واقعاً اشتباه تصمیم گرفتی یا فقط بدشانسی بود...'
       }
     ], () => openProloguePoker(worldEngine));
   } else if (s.prologueStage === 1) {
@@ -24,25 +24,28 @@ export function startPrologueFlow(worldEngine) {
   }
 }
 
-// Instant 15-60s First Interaction + 60-90s First Win & First Big Sentence Card (Sec 3.1)
+// Instant 15-60s First Interaction + 60-90s First Win & First Big Sentence Card
 export function openProloguePoker(worldEngine) {
   store.trackEvent('first_interaction', { stage: 'prologue_poker' });
   ui.openModal(`
     <div class="game-shell">
       <div class="game-top-bar">
-        <div class="game-task-line">کار تو: دو آس داری (۸۵٪ شانس). شرط می‌بندی؟</div>
+        <div class="game-task-line">🃏 چالش شروع — بازی پوکر با دو تا آس</div>
         <button type="button" class="game-exit-mini" id="pk-exit-only">خروج</button>
       </div>
       <div class="game-stage-area">
+        <div class="game-brief-line">
+          فکر کن قراره یه دست پوکر بازی کنی و ۲ تا برگ توی دستت آس هستن (یعنی <b>۸۵٪ شانس برد</b> داری و فقط ۱۵٪ احتمال باخت!). روی میز <b>۲۰ سکه</b> وسطه؛ آیا شرط می‌بندی و پول وسط می‌ذاری یا بی‌خیال می‌شی؟
+        </div>
         <div class="concept-card-view">
-          <div style="font-size:52px;letter-spacing:6px">🂡 🃁</div>
-          <div style="font-size:20px;font-weight:800;color:var(--accent-strong)">شانس برد تو: ۸۵٪</div>
-          <div style="font-size:14px;color:#cbd5e1">روی میز: ۲۰ سکه</div>
+          <div style="font-size:48px;letter-spacing:6px">🂡 🃁</div>
+          <div style="font-size:19px;font-weight:800;color:var(--accent-strong)">شانس برد تو: ۸۵٪</div>
+          <div style="font-size:13px;color:#cbd5e1">مبلغ شرط روی میز: ۲۰ سکه</div>
         </div>
       </div>
       <div class="game-bottom-bar">
-        <button class="btn game-primary-btn" style="flex:2" id="pk-call">شرط ببند (۲۰ سکه) ◀</button>
-        <button class="btn" style="flex:1;min-height:50px" id="pk-fold">نه</button>
+        <button class="btn game-primary-btn" style="flex:2" id="pk-call">آره، شرط می‌بندم (۲۰ سکه) ◀</button>
+        <button class="btn" style="flex:1;min-height:44px" id="pk-fold">نه، بی‌خیال می‌شم</button>
       </div>
     </div>
   `, 'game', { domain: 'court' });
@@ -66,19 +69,22 @@ export function openProloguePoker(worldEngine) {
 
     const msg = choice === 'call'
       ? (win
-        ? 'این دست بردی! ولی از همه مهم‌تر: تصمیم ۸۵٪ در درازمدت برنده است.'
-        : 'این دست افتاد روی ۱۵٪ بدشانسی! ولی آیا تصمیم ۸۵٪ اشتباه بود؟ نه!')
-      : 'انصراف دادی و ۸۵٪ شانس برد را رها کردی.';
+        ? 'تو این دست بردی (+۲۰ سکه)! ولی از اون مهم‌تر: تصمیم ۸۵٪ در درازمدت همیشه به نفعته.'
+        : 'این دست اتفاقاً افتاد روی همون ۱۵٪ بدشانسی! ولی آیا شرط بستن با ۸۵٪ شانس تصمیم غلطی بود؟ نه!')
+      : 'انصراف دادی و شانسِ بالای ۸۵٪ رو رها کردی؛ تو زندگی واقعی هم گاهی از ترس باخت، فرصتِ خیلی خوب رو از دست می‌دیم.';
 
     ui.openModal(`
       <div class="game-shell">
         <div class="game-top-bar">
-          <div class="game-task-line">نتیجه‌ی ۱۰۰ بار تکرار همین دست</div>
+          <div class="game-task-line">🌌 اگه ۱۰۰ بار همین تصمیم رو می‌گرفتی چی می‌شد؟</div>
         </div>
         <div class="game-stage-area">
+          <div class="game-brief-line">
+            فکر کن اگه <b>۱۰۰ نسخه‌ی تو توی ۱۰۰ جهان موازی</b> همین تصمیم رو می‌گرفتن (یا ۱۰۰ بار با همین دو تا آس بازی می‌کردی)، نتیجه‌ها این شکلی می‌شد: یعنی تو تصمیم درست رو گرفتی، فقط تو حدود ۱۵٪ مواقع ممکنه بدشانسی بیاری!
+          </div>
           <div id="pk-balls-host"></div>
           <div class="big-sentence-card">
-            <div style="font-size:12px;color:#fde68a">✨ اولین کارت بزرگ تو!</div>
+            <div style="font-size:11.5px;color:#fde68a">✨ اولین کارت بزرگ تو!</div>
             <div class="big-sentence-text">«نتیجه‌ی بد یعنی تصمیم بد نیست.»</div>
           </div>
           <div class="feedback-banner ${choice === 'call' ? 'good' : 'info'}" style="margin:0">
@@ -86,7 +92,7 @@ export function openProloguePoker(worldEngine) {
           </div>
         </div>
         <div class="game-bottom-bar">
-          <button class="btn game-primary-btn" id="pk-to-street">ادامه و ورود به خیابان ◀</button>
+          <button class="btn game-primary-btn" id="pk-to-street">ادامه ◀</button>
         </div>
       </div>
     `, 'game', { domain: 'court' });
@@ -105,33 +111,96 @@ export function openProloguePoker(worldEngine) {
   document.getElementById('pk-fold').onclick = () => resolve('fold');
 }
 
-// 90s-3m: 3-Item Story Pre-test in Street Context (zero exam vibe, silent RI/CAL/HBI baseline)
+// 90s-3m: Intro screen -> 3 clear everyday situations -> Recap card before entering city
 export function runStoryPretest(worldEngine) {
   const items = window.GAME_DATA?.assessment?.story_pretest || [];
+  let phase = 'intro'; // intro | q | outro
   let idx = 0;
   const answers = [];
+  const ordinalNames = ['اول', 'دوم', 'سوم'];
+
+  const enterCity = () => {
+    const scores = store.computeAssessmentScores(answers, items);
+    store.state.pretest = { answers, scores, done: true };
+    Object.entries(scores).forEach(([ax, val]) => {
+      if (typeof val === 'number') store.recordSkill(ax, val);
+    });
+    store.state.prologueDone = true;
+    store.state.prologueStage = 2;
+    store.state.lastSummary = 'مقدمه‌ی ایستگاه تموم شد و وارد شهر شدی';
+    store.grantGamificationReward({ incrementStreak: true });
+    store.save();
+    ui.closeModal();
+    worldEngine.setMap('overworld', 30, 29);
+    ui.refreshHUD();
+    ui.toast('✨ فلش طلایی روی زمین مسیر دادگاه (فصل ۱) رو نشونت می‌ده!');
+  };
 
   const render = () => {
-    if (idx >= items.length) {
-      const scores = store.computeAssessmentScores(answers, items);
-      store.state.pretest = { answers, scores, done: true };
-      Object.entries(scores).forEach(([ax, val]) => {
-        if (typeof val === 'number') store.recordSkill(ax, val);
-      });
-      store.state.prologueDone = true;
-      store.state.prologueStage = 2;
-      store.state.lastSummary = 'مقدمه‌ی ایستگاه تمام شد و وارد شهر شدی';
-      store.grantGamificationReward({ incrementStreak: true });
-      store.save();
-      ui.closeModal();
-      worldEngine.setMap('overworld', 30, 29);
-      ui.refreshHUD();
-      ui.toast('✨ فلش طلایی روی زمین مسیر دادگاه فصل ۱ را نشان می‌دهد!');
+    if (phase === 'intro') {
+      ui.openModal(`
+        <div class="game-shell">
+          <div class="game-top-bar">
+            <div class="game-task-line">✨ ۳ موقعیت واقعی قبل از ورود به شهر</div>
+          </div>
+          <div class="game-stage-area">
+            <div class="concept-card-view">
+              <div style="font-size:40px">🧭</div>
+              <strong style="font-size:17px;color:var(--accent-strong)">آماده‌ای یه نگاه تازه بندازیم؟</strong>
+              <p style="font-size:14px;line-height:1.75;color:#e2e8f0">
+                حالا توی ۳ تا موقعیت واقعی و روزمره می‌خوایم ببینیم چطوری می‌شه به تصمیم‌ها و اتفاق‌های زندگی از زاویه‌ی درست نگاه کرد.
+              </p>
+              <div class="concept-pill-row" style="text-align:center;color:#fde68a">
+                هیچ نمره‌ی منفی یا امتحانی در کار نیست؛ فقط حست و نظرت رو بگو!
+              </div>
+            </div>
+          </div>
+          <div class="game-bottom-bar">
+            <button class="btn game-primary-btn" id="sp-intro-go">شروع موقعیت اول ◀</button>
+          </div>
+        </div>
+      `, 'game', { domain: 'court' });
+      document.getElementById('sp-intro-go').onclick = () => {
+        audio.playSfx('click');
+        phase = 'q';
+        render();
+      };
+      return;
+    }
+
+    if (phase === 'outro' || idx >= items.length) {
+      ui.openModal(`
+        <div class="game-shell">
+          <div class="game-top-bar">
+            <div class="game-task-line">🏙️ آماده‌ی کشف راز کافه هستی؟</div>
+          </div>
+          <div class="game-stage-area">
+            <div class="big-sentence-card">
+              <div style="font-size:12px;color:#fde68a">🃏 یادگاریِ اولِ راهت در شهر احتمال</div>
+              <div class="big-sentence-text">«لزوماً نتیجه‌ی بد به معنای تصمیم اشتباه نیست!»</div>
+            </div>
+            <div class="feedback-banner info" style="margin:0;font-size:13.5px;line-height:1.7">
+              توی شهر احتمال قراره ۶ ایستگاه واقعی و جذاب رو پشت سر بذاری؛ هم راز بسته شدن کافه‌ات رو کشف کنی، هم یاد بگیری وسط شک و تردید تصمیم‌های هوشمندانه‌تری بگیری!
+            </div>
+            <div class="concept-pill-row" style="text-align:center;color:#fde68a">
+              ✨ الان می‌ریم توی میدان شهر؛ فلش طلایی روی زمین مسیر اولین ایستگاه (دادگاه) رو نشونت می‌ده.
+            </div>
+          </div>
+          <div class="game-bottom-bar">
+            <button class="btn game-primary-btn" id="sp-enter-city">ورود به شهر احتمال ◀</button>
+          </div>
+        </div>
+      `, 'game', { domain: 'court' });
+      document.getElementById('sp-enter-city').onclick = () => {
+        audio.playSfx('star');
+        enterCity();
+      };
       return;
     }
 
     const q = items[idx];
     const dots = items.map((_, i) => `<span class="game-dot ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`).join('');
+    const ord = ordinalNames[idx] || `${idx + 1}`;
 
     let actionHtml = '';
     let footerHtml = '';
@@ -141,12 +210,12 @@ export function runStoryPretest(worldEngine) {
           ${q.options.map((op, oi) => `<button class="btn sp-opt" data-oi="${oi}">${op}</button>`).join('')}
         </div>
         <div class="slider-row">
-          <span>چقدر مطمئنی؟</span>
+          <span>چقدر از جوابت مطمئنی؟</span>
           <input type="range" id="sp-conf" min="50" max="100" value="70" />
           <b id="sp-conf-v">70٪</b>
         </div>
       `;
-      footerHtml = `<button class="btn game-primary-btn" id="sp-next" disabled>ثبت و بعدی ◀</button>`;
+      footerHtml = `<button class="btn game-primary-btn" id="sp-next" disabled>ثبت و موقعیت بعدی ◀</button>`;
     } else {
       actionHtml = `
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -158,12 +227,12 @@ export function runStoryPretest(worldEngine) {
     ui.openModal(`
       <div class="game-shell">
         <div class="game-top-bar">
-          <div class="game-task-line">${q.speaker} (${idx + 1} از ${items.length})</div>
+          <div class="game-task-line">${q.speaker} — موقعیت ${ord} (${idx + 1} از ${items.length})</div>
           <div class="game-progress-dots">${dots}</div>
         </div>
         <div class="game-stage-area">
           <div class="concept-card-view" style="text-align:right">
-            <p style="font-size:14.5px;line-height:1.65">${q.prompt}</p>
+            <p style="font-size:14.5px;line-height:1.7">${q.prompt}</p>
           </div>
           ${actionHtml}
         </div>
@@ -188,6 +257,7 @@ export function runStoryPretest(worldEngine) {
         answers.push({ selected: picked, conf: Number(rng.value) });
         audio.playSfx('click');
         idx++;
+        if (idx >= items.length) phase = 'outro';
         render();
       };
     } else {
@@ -196,6 +266,7 @@ export function runStoryPretest(worldEngine) {
           answers.push({ selected: Number(b.dataset.oi) });
           audio.playSfx('click');
           idx++;
+          if (idx >= items.length) phase = 'outro';
           render();
         };
       });
