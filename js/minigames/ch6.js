@@ -558,24 +558,24 @@ function runStage6_6(onDone) {
     if (phase === 'premortem') {
       openGameShell({
         cardId: '6.6',
-        taskText: `بخش الف (پیش‌مرگ): ۶ علت واقعی شکست را به ترتیب احتمال بچین (${pickedCauses.length}/۶)`,
+        taskText: `اول فکر کن ممکنه چی خراب شه: ۶ دلیل واقعی رو به ترتیب مهم‌ترین بچین (${pickedCauses.length}/۶)`,
         step: 1,
         totalSteps: 2,
         domain: 'mountain',
         bodyHtml: `
-          <div class="grid-2" style="max-height:52vh;overflow-y:auto">
+          <div class="compact-list-grid">
             ${causes.map(c => {
               const rankIdx = pickedCauses.indexOf(c.id);
               const on = rankIdx >= 0;
               return `
-                <button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-mp="${c.id}" style="text-align:right;justify-content:flex-start">
+                <button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-mp="${c.id}" style="text-align:right;justify-content:flex-start;padding:5px 7px;font-size:11.5px;min-height:34px">
                   ${on ? `🎒 #${rankIdx + 1}: ` : '+ '}${c.text}
                 </button>
               `;
             }).join('')}
           </div>
         `,
-        footerHtml: `<button class="btn game-primary-btn" id="mp-next" ${pickedCauses.length === 6 ? '' : 'disabled'}>بخش ب: برنامه از قله به عقب ◀</button>`
+        footerHtml: `<button class="btn game-primary-btn" id="mp-next" ${pickedCauses.length === 6 ? '' : 'disabled'}>قدم بعدی: چیدن مسیر از قله به پایین ◀</button>`
       });
       document.querySelectorAll('[data-mp]').forEach(b => b.onclick = () => {
         const id = b.dataset.mp;
@@ -633,10 +633,10 @@ function runStage6_6(onDone) {
         chapter: 6,
         stage: '6.6',
         cardId: '6.6',
-        title: 'صعود به قله (پیش‌مرگ)',
+        title: 'صعود به قله (فکر به خطرها)',
         score,
         axis: 'HBI',
-        reflectionText: `${realPicked} علت واقعی شکست را قبل از حرکت پیش‌بینی کردی و ${rightSteps} از ۶ گام برگشت را درست چیدی.`,
+        reflectionText: `${realPicked} خطر واقعی رو قبل حرکت حدس زدی و ${rightSteps} از ۶ قدم برگشت رو درست چیدی.`,
         onReplay: () => runStage6_6(onDone),
         onNext: () => showConceptCard('6.7', () => runStage6_7(onDone)),
         onDone
@@ -755,28 +755,28 @@ function runCh6Boss(assistMode, onDone) {
   const render = () => {
     openGameShell({
       cardId: 'boss6',
-      taskText: `۳ چرخ‌دنده‌ی درست (${pickedGears.size}/۳) و علت‌های قابل پیشگیری کافه را بچین`,
+      taskText: `۳ قانون خوب (${pickedGears.size}/۳) و چیزهایی که می‌شد از قبل پیش‌بینی کرد رو بچین`,
       step: 1,
       totalSteps: 1,
       domain: 'clock',
       bodyHtml: `
-        ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: ۴ چرخ‌دنده‌ی اول واقعی و بقیه تله‌های هیجانی هستند.</div>' : ''}
-        <strong style="font-size:12.5px">⚙️ ۱. سه چرخ‌دنده‌ی مکانیزم ساعت را انتخاب کن:</strong>
-        <div class="grid-2" style="max-height:28vh;overflow-y:auto">
+        ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:11.5px">🤝 کمک: ۴ گزینه‌ی اول قانون‌های درست هستن و بقیه تله‌ی هیجانی‌ان.</div>' : ''}
+        <strong style="font-size:12px">⚙️ ۱. ۳ تا قانون درست برای ساعت کافه انتخاب کن:</strong>
+        <div class="compact-list-grid">
           ${gears.map(g => {
             const on = pickedGears.has(g.id);
-            return `<button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-cg="${g.id}" style="text-align:right">${on ? '⚙️ ' : '+ '}${g.text}</button>`;
+            return `<button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-cg="${g.id}" style="text-align:right;padding:4px 7px;font-size:11px;min-height:32px">${on ? '⚙️ ' : '+ '}${g.text}</button>`;
           }).join('')}
         </div>
-        <strong style="font-size:12.5px">☕ ۲. کدام علت‌های شکست کافه با پیش‌مرگ قابل پوشش بودند؟</strong>
-        <div class="grid-2">
+        <strong style="font-size:12px">☕ ۲. کدوم مشکلات کافه رو می‌شد از همون اول پیش‌بینی کرد؟</strong>
+        <div class="compact-list-grid">
           ${causes.map(c => {
             const on = pickedCauses.has(c.id);
-            return `<button type="button" class="btn btn-sm ${on ? 'btn-ok' : ''}" data-cc="${c.id}" style="text-align:right">${on ? '✓ ' : '+ '}${c.text}</button>`;
+            return `<button type="button" class="btn btn-sm ${on ? 'btn-ok' : ''}" data-cc="${c.id}" style="text-align:right;padding:4px 7px;font-size:11px;min-height:32px">${on ? '✓ ' : '+ '}${c.text}</button>`;
           }).join('')}
         </div>
       `,
-      footerHtml: `<button class="btn game-primary-btn" id="b6-go" ${pickedGears.size === 3 && pickedCauses.size >= 2 ? '' : 'disabled'}>راه‌اندازی ساعت کافه 🕰️</button>`
+      footerHtml: `<button class="btn game-primary-btn" id="b6-go" ${pickedGears.size === 3 && pickedCauses.size >= 2 ? '' : 'disabled'}>روشن کردن ساعت کافه 🕰️</button>`
     });
 
     document.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => {
@@ -812,7 +812,7 @@ function runCh6Boss(assistMode, onDone) {
         score: total,
         passed,
         axis: 'HBI',
-        reflectionText: `${validG} چرخ‌دنده‌ی سالم و ${covRight} مورد از پوشش پیش‌مرگ را درست تنظیم کردی.`,
+        reflectionText: `${validG} قانون درست و ${covRight} خطر قابل‌پیش‌بینی کافه رو درست تنظیم کردی.`,
         revealHtml: passed
           ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۶ آزاد شد + ساعت جیبی (T) باز شد!</b> حالا تمام ۶ سرنخ پرونده آماده‌اند؛ برو به برج آقای حتماً!</div>`
           : `<div class="feedback-banner" style="margin:0">چرخ‌دنده‌های خروج، بازبینی و قرارداد پیش از هیجان را انتخاب کن.</div>`,

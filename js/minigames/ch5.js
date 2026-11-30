@@ -33,32 +33,32 @@ function runStage5_1(onDone) {
     const chosen = list.filter(c => includedIds.has(c.id));
     openGameShell({
       cardId: '5.1',
-      taskText: 'کارت‌های بی‌ربط را بردار و «نتیجه‌ی نهایی» را بفرست آخر',
+      taskText: 'کارت‌های بی‌ربط رو خط بزن و «نتیجه‌ی آخر» رو بفرست پایین',
       step: 1,
       totalSteps: 1,
       domain: 'nursing',
       gestureType: 'tap',
-      gestureHint: 'با ▲/▼ ترتیب را عوض کن و کارت بی‌ربط را خط بزن',
+      gestureHint: 'با ▲/▼ جابه‌جا کن و چیزای بی‌ربط رو خط بزن',
       bodyHtml: `
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow-y:auto">
+        <div style="display:flex;flex-direction:column;gap:4px">
           ${list.map((c, i) => {
             const on = includedIds.has(c.id);
             return `
-              <div class="card-box" style="margin:0;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;opacity:${on ? 1 : 0.45};border-color:${c.kind === 'outcome' ? '#f4b942' : ''}">
-                <div style="min-width:0;flex:1;font-size:12.5px">
+              <div class="card-box" style="margin:0;padding:4px 7px;display:flex;align-items:center;justify-content:space-between;gap:5px;opacity:${on ? 1 : 0.42};border-color:${c.kind === 'outcome' ? '#f4b942' : ''}">
+                <div style="min-width:0;flex:1;font-size:11.5px;line-height:1.35">
                   <span style="color:#94a3b8">${i + 1}.</span> ${c.text}
                 </div>
-                <div style="display:flex;gap:4px;flex-shrink:0">
-                  <button type="button" class="btn btn-sm n-up" data-i="${i}" style="min-width:34px;padding:2px 6px" ${i === 0 ? 'disabled' : ''}>▲</button>
-                  <button type="button" class="btn btn-sm n-dn" data-i="${i}" style="min-width:34px;padding:2px 6px" ${i === list.length - 1 ? 'disabled' : ''}>▼</button>
-                  <button type="button" class="btn btn-sm ${on ? 'btn-ok' : 'btn-danger'} n-tg" data-id="${c.id}" style="padding:2px 8px">${on ? '✓' : 'حذف'}</button>
+                <div style="display:flex;gap:3px;flex-shrink:0">
+                  <button type="button" class="btn btn-sm n-up" data-i="${i}" style="min-width:28px;min-height:28px;padding:1px 4px;font-size:11px" ${i === 0 ? 'disabled' : ''}>▲</button>
+                  <button type="button" class="btn btn-sm n-dn" data-i="${i}" style="min-width:28px;min-height:28px;padding:1px 4px;font-size:11px" ${i === list.length - 1 ? 'disabled' : ''}>▼</button>
+                  <button type="button" class="btn btn-sm ${on ? 'btn-ok' : 'btn-danger'} n-tg" data-id="${c.id}" style="min-height:28px;padding:1px 7px;font-size:11px">${on ? '✓' : 'حذف'}</button>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
       `,
-      footerHtml: `<button class="btn game-primary-btn" id="n-send" ${chosen.length >= 2 ? '' : 'disabled'}>تحویل فرم شیفت به همکار ◀</button>`
+      footerHtml: `<button class="btn game-primary-btn" id="n-send" ${chosen.length >= 2 ? '' : 'disabled'}>تحویل گزارش شیفت به همکار ◀</button>`
     });
 
     document.querySelectorAll('.n-up').forEach(b => b.onclick = () => {
@@ -286,29 +286,29 @@ function runStage5_3(onDone) {
     }
 
     // Part B: Match 4 advisors to motives
-    const roles = ['فروشنده', 'کارمزدبگیر', 'دوست', 'ناظر مستقل'];
+    const roles = ['فروشنده', 'پورسانت‌بگیر', 'دوست', 'بی‌طرف'];
     const allChosen = motives.every(m => matches[m.id]);
     openGameShell({
       cardId: '5.3',
-      taskText: 'بخش ب — هر مشاور را به انگیزه‌اش وصل کن',
+      taskText: 'بخش ب — ببین هر کی دنبال چه نفعیه و انتخابش کن',
       step: 13,
       totalSteps: 13,
       domain: 'football',
       bodyHtml: `
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto">
+        <div style="display:flex;flex-direction:column;gap:5px">
           ${motives.map(m => `
-            <div class="card-box" style="margin:0;padding:8px 10px">
-              <div style="font-size:12.5px;margin-bottom:6px">${m.quote}</div>
+            <div class="card-box" style="margin:0;padding:6px 8px">
+              <div style="font-size:11.5px;margin-bottom:4px">${m.quote}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap">
                 ${roles.map(r => `
-                  <button type="button" class="btn btn-sm am-pick ${matches[m.id] === r ? 'btn-primary' : ''}" data-m="${m.id}" data-r="${r}" style="flex:1;min-width:74px">${r}</button>
+                  <button type="button" class="btn btn-sm am-pick ${matches[m.id] === r ? 'btn-primary' : ''}" data-m="${m.id}" data-r="${r}" style="flex:1;min-width:68px;min-height:30px;padding:2px 5px;font-size:11px">${r}</button>
                 `).join('')}
               </div>
             </div>
           `).join('')}
         </div>
       `,
-      footerHtml: `<button class="btn game-primary-btn" id="ob-finish" ${allChosen ? '' : 'disabled'}>ثبت نتیجه ◀</button>`
+      footerHtml: `<button class="btn game-primary-btn" id="ob-finish" ${allChosen ? '' : 'disabled'}>ثبت جواب‌ها ◀</button>`
     });
 
     document.querySelectorAll('.am-pick').forEach(b => b.onclick = () => {
@@ -364,10 +364,10 @@ function runStage5_4(onDone) {
         chapter: 5,
         stage: '5.4',
         cardId: '5.4',
-        title: 'پینگ‌پنگ گفت‌وگو (O)',
+        title: 'پینگ‌پنگ گفت‌وگو',
         score,
         axis: 'SBI',
-        reflectionText: `با ${wins} نفر از ۳ دوستت توانستی هم اشکال را بگویی و هم گشودگی بالای ۵۰ بماند.`,
+        reflectionText: `با ${wins} نفر از ۳ دوستت تونستی هم ایراد رو بگی و هم گوشش رو باز نگه داری.`,
         onReplay: () => runStage5_4(onDone),
         onNext: () => checkAssistOffer(5, (a) => showConceptCard('boss5', () => runCh5Boss(a, onDone))),
         onDone
@@ -380,8 +380,8 @@ function runStage5_4(onDone) {
     const options = [
       {
         label: inFlawWindow
-          ? '«موافقم و می‌خوای نظر من درباره‌ی اشکال ریسکش رو بشنوی؟» (+۱۴ گشودگی، طرح اشکال ✓)'
-          : '«موافقم و چه چیزی نظرت رو عوض می‌کنه؟» (+۱۲ گشودگی)',
+          ? '«موافقم و می‌خوای نظر من رو درباره‌ی ریسکش بشنوی؟» (+۱۴ حوصله، ایراد گفته شد ✓)'
+          : '«موافقم و چی باعث می‌شه نظرت عوض شه؟» (+۱۲ گوش شنوا)',
         delta: inFlawWindow ? 14 : 12,
         isFlaw: inFlawWindow
       },
@@ -391,7 +391,7 @@ function runStage5_4(onDone) {
         isFlaw: false
       },
       {
-        label: '«ولی اشتباه می‌کنی! تو همیشه عجولانه تصمیم می‌گیری.» (−۲۵ گشودگی)',
+        label: '«ولی اشتباه می‌کنی! تو همیشه عجولانه تصمیم می‌گیری.» (−۲۵ گارد بسته)',
         delta: -25,
         isFlaw: false
       }
@@ -399,16 +399,16 @@ function runStage5_4(onDone) {
 
     openGameShell({
       cardId: '5.4',
-      taskText: `${fr.name} (نوبت ${turn}/۵): گشودگی را بالای ۵۰ نگه دار و در نوبت ۳ تا ۵ اشکال را بگو`,
+      taskText: `${fr.name} (نوبت ${turn}/۵): گوش شنوا رو بالای ۵۰ نگه دار و تو نوبت ۳ تا ۵ ایراد رو بگو`,
       step: fIdx * 5 + turn,
       totalSteps: friends.length * 5,
       domain: 'whatsapp',
-      meowMood: `گشودگی: ${openness}/100`,
+      meowMood: `گوش شنوا: ${openness}/100`,
       bodyHtml: `
         <div class="concept-card-view">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
             <strong>🗣️ ${fr.name}</strong>
-            <span class="pill-badge ${openness > 50 ? 'pill-good' : 'pill-bad'}">گشودگی: ${openness}٪ ${flawRaised ? '| اشکال گفته شد ✓' : ''}</span>
+            <span class="pill-badge ${openness > 50 ? 'pill-good' : 'pill-bad'}">گوش شنوا: ${openness}٪ ${flawRaised ? '| ایراد گفته شد ✓' : ''}</span>
           </div>
           <div class="tilt-track" style="width:100%;height:12px">
             <div style="width:${openness}%;height:100%;background:${openness > 50 ? '#38c172' : '#ef5753'}"></div>
@@ -454,23 +454,23 @@ function runCh5Boss(assistMode, onDone) {
     if (step === 1) {
       openGameShell({
         cardId: 'boss5',
-        taskText: `گام ۱ از ۴ (جمع): هر ۱۰ سرنخ را روی تخته بردار (${collected.size}/۱۰)`,
+        taskText: `گام ۱ از ۴: همه‌ی ۱۰ سرنخ رو بردار رو تخته (${collected.size}/۱۰)`,
         step: 1,
         totalSteps: 4,
         domain: 'court',
         bodyHtml: `
-          <div class="grid-2" style="max-height:52vh;overflow-y:auto">
+          <div class="compact-list-grid">
             ${clues.map(c => {
               const on = collected.has(c.id);
               return `
-                <button type="button" class="btn btn-sm ${on ? 'btn-ok' : ''}" data-dc="${c.id}" style="text-align:right;justify-content:flex-start">
+                <button type="button" class="btn btn-sm ${on ? 'btn-ok' : ''}" data-dc="${c.id}" style="text-align:right;justify-content:flex-start;padding:4px 7px;font-size:11px;min-height:32px">
                   ${on ? '✓ ' : '+ '}${c.speaker}: ${c.text}
                 </button>
               `;
             }).join('')}
           </div>
         `,
-        footerHtml: `<button class="btn game-primary-btn" id="b5-s1" ${collected.size >= 8 ? '' : 'disabled'}>گام بعدی: ماسک بی‌نام ◀</button>`
+        footerHtml: `<button class="btn game-primary-btn" id="b5-s1" ${collected.size >= 8 ? '' : 'disabled'}>گام بعدی: پنهان کردن اسم‌ها ◀</button>`
       });
       document.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => {
         const id = b.dataset.dc;
@@ -486,19 +486,19 @@ function runCh5Boss(assistMode, onDone) {
     if (step === 2) {
       openGameShell({
         cardId: 'boss5',
-        taskText: 'گام ۲ از ۴ (ماسک): نام گوینده‌ها پنهان می‌شود',
+        taskText: 'گام ۲ از ۴: اسم گوینده‌ها مخفی شد تا بی‌طرفانه بخونی',
         step: 2,
         totalSteps: 4,
         domain: 'court',
         bodyHtml: `
-          <div class="card-box" style="margin:0;max-height:48vh;overflow-y:auto;font-size:12.5px">
+          <div class="card-box" style="margin:0;padding:7px 9px;font-size:11.5px;line-height:1.45">
             ${[...collected].map(id => {
               const c = clues.find(x => x.id === id);
-              return `<div style="margin-bottom:5px">🎭 <b>گوینده‌ی ناشناس:</b> ${c.text}</div>`;
+              return `<div style="margin-bottom:3px">🎭 <b>ناشناس:</b> ${c.text}</div>`;
             }).join('')}
           </div>
         `,
-        footerHtml: `<button class="btn game-primary-btn" id="b5-s2">ثبت ماسک بی‌نام و رفتن به برآورد اولیه ◀</button>`
+        footerHtml: `<button class="btn game-primary-btn" id="b5-s2">بزن بریم حدس اولیه ◀</button>`
       });
       document.getElementById('b5-s2').onclick = () => { step = 3; render(); };
       return;

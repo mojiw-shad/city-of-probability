@@ -37,7 +37,7 @@ function runStage4_1(onDone) {
   const render = () => {
     openGameShell({
       cardId: '4.1',
-      taskText: `۳ دستیار را برای کادر فنی انتخاب کن (${picked.size}/۳)`,
+      taskText: `۳ نفر رو برای تیمت انتخاب کن تا کمکت کنن (${picked.size}/۳)`,
       step: 1,
       totalSteps: 1,
       domain: 'football',
@@ -46,21 +46,21 @@ function runStage4_1(onDone) {
           ${cands.map(c => {
             const on = picked.has(c.id);
             return `
-              <button type="button" class="card-box c4-cand" data-id="${c.id}" style="margin:0;text-align:right;cursor:pointer;border-color:${on ? '#38c172' : ''};background:${on ? 'rgba(56,193,114,0.12)' : ''}">
-                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-                  <span style="font-size:22px">${c.icon}</span>
+              <button type="button" class="card-box c4-cand" data-id="${c.id}" style="margin:0;padding:6px 8px;text-align:right;cursor:pointer;border-color:${on ? '#38c172' : ''};background:${on ? 'rgba(56,193,114,0.14)' : ''}">
+                <div style="display:flex;align-items:center;gap:5px;margin-bottom:2px">
+                  <span style="font-size:18px">${c.icon}</span>
                   <div>
-                    <strong style="font-size:13.5px">${c.name}</strong>
-                    <div style="font-size:11px;color:#fde68a">${c.role}</div>
+                    <strong style="font-size:12.5px">${c.name}</strong>
+                    <div style="font-size:10.5px;color:#fde68a">${c.role}</div>
                   </div>
                 </div>
-                <div style="font-size:12px;color:#cbd5e1;line-height:1.5">${c.bio}</div>
+                <div style="font-size:11px;color:#cbd5e1;line-height:1.35">${c.bio}</div>
               </button>
             `;
           }).join('')}
         </div>
       `,
-      footerHtml: `<button class="btn game-primary-btn" id="c4-confirm" ${picked.size === 3 ? '' : 'disabled'}>آزمون آزمایشی با این ۳ نفر ◀</button>`
+      footerHtml: `<button class="btn game-primary-btn" id="c4-confirm" ${picked.size === 3 ? '' : 'disabled'}>شروع بازی آزمایشی با این ۳ نفر ◀</button>`
     });
 
     document.querySelectorAll('.c4-cand').forEach(btn => {
@@ -93,7 +93,7 @@ function runStage4_1(onDone) {
         title: 'کادر فنی تیم ملی',
         score: Math.round(q),
         axis: 'SBI',
-        reflectionText: `کیفیت تیم تو: ${Math.round(q)} از ۱۰۰ (${q >= 80 ? 'متنوع و حقیقت‌جو!' : 'هم‌نظر و کم‌تنوع!'}).`,
+        reflectionText: `کیفیت تیم تو: ${Math.round(q)} از ۱۰۰ (${q >= 80 ? 'متنوع و روراست!' : 'هم‌فکر و بی‌مخالفت!'}).`,
         revealHtml,
         onReplay: () => runStage4_1(onDone),
         onNext: () => showConceptCard('4.2', () => runStage4_2(onDone)),
@@ -172,30 +172,30 @@ function runStage4_2(onDone) {
       if (step === 'post') {
         openGameShell({
           cardId: '4.2',
-          taskText: 'با شنیدن نظر کادر، برآوردت و کارت را انتخاب کن',
+          taskText: 'حرفای کادر رو شنیدی؛ حالا حدست و کارتت رو انتخاب کن',
           step: idx + 1,
           totalSteps: matches.length,
           domain: 'football',
           meowMood: `روحیه: ${morale}/10`,
           bodyHtml: `
-            <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;flex-direction:column;gap:5px">
               ${team.map(mem => `
-                <div class="card-box" style="margin:0;padding:8px 12px;font-size:12.5px">
+                <div class="card-box" style="margin:0;padding:6px 10px;font-size:12px">
                   <b>${mem.icon} ${mem.name}:</b> «${getAdvice(mem)}»
                 </div>
               `).join('')}
             </div>
             <div class="card-box" style="margin:0">
               <div class="slider-row">
-                <span>برآورد نهایی:</span>
+                <span>حدس نهایی‌ات:</span>
                 <input type="range" id="v42-post" min="5" max="95" value="${postEst}" />
                 <b id="v42-pv2">${postEst}٪</b>
               </div>
             </div>
           `,
           footerHtml: `
-            <button class="btn game-primary-btn" style="flex:1;background:#ef5753;color:#fff" id="v42-red">🟥 نقد صادقانه (روحیه ۲−)</button>
-            <button class="btn" style="flex:1;min-height:50px;border-color:#3b82f6" id="v42-blue">🟦 فقط تایید (روحیه ۲+)</button>
+            <button class="btn game-primary-btn" style="flex:1;background:#ef5753;color:#fff" id="v42-red">🟥 نقد راست (روحیه ۲−)</button>
+            <button class="btn" style="flex:1;min-height:44px;border-color:#3b82f6" id="v42-blue">🟦 فقط تایید (روحیه ۲+)</button>
           `
         });
         const sl2 = document.getElementById('v42-post');
@@ -450,7 +450,7 @@ function runCh4Boss(assistMode, onDone) {
     const c = deck[idx];
     openGameShell({
       cardId: 'boss4',
-      taskText: 'این قانون برای گروه حقیقت‌جو بماند یا دور بریزیم؟',
+      taskText: 'این قانون برای یک تیمِ منصف و روراست خوبه یا بریزیمش دور؟',
       step: idx + 1,
       totalSteps: deck.length,
       domain: 'cafe',

@@ -1,8 +1,8 @@
-// Endgame: Tower of Mr. Definitely — Beginner How-To Guides + Warm Plain Ending & Post-Test
+// Endgame: Tower of Mr. Definitely — Mobile Zero-Scroll GameShell + Plain Everyday Persian
 import { store, calcFinalTowerScore } from '../store.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { runAssessment } from './common.js';
+import { howtoBox, runAssessment } from './common.js';
 
 export function launchTowerFloor(floorNum, onDone) {
   const tData = window.GAME_DATA.assessment.tower;
@@ -22,13 +22,19 @@ function runFloor1(items, onDone) {
       store.save();
       audio.playSfx(score >= 70 ? 'success' : 'click');
       ui.openModal(`
-        <div class="modal-header"><div class="modal-title">🏛️ پایان طبقه‌ی ۱: اصلاح باور با خبر جدید</div></div>
-        <div class="feedback-banner good">
-          <p>امتیاز تغییر متناسب با قدرت خبر: <b>${score} از ۱۰۰</b> (${validUpdates} از ${items.length} مورد درست).</p>
-          <p style="margin-top:6px">خبر ضعیف درصد را کم تکان می‌دهد و خبر قوی تغییر بزرگ می‌آورد.</p>
+        <div class="game-shell">
+          <div class="game-top-bar"><div class="game-task-line">🏛️ طبقه‌ی ۱ تموم شد!</div></div>
+          <div class="game-stage-area">
+            <div class="feedback-banner good">
+              <p>امتیاز تغییر حدس به اندازه‌ی ارزش خبر: <b>${score} از ۱۰۰</b> (${validUpdates} از ${items.length} درست).</p>
+              <p style="margin-top:6px">خبر الکی درصد رو کم تکون می‌ده، خبر محکم تغییر بزرگ میاره.</p>
+            </div>
+          </div>
+          <div class="game-bottom-bar">
+            <button class="btn game-primary-btn" id="f1-end">برگشت به سالن برج ◀</button>
+          </div>
         </div>
-        <button class="btn btn-primary" id="f1-end">برگشت به برج ◀</button>
-      `);
+      `, 'game', { domain: 'court' });
       store.recordSkill('CAL', score);
       document.getElementById('f1-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
       return;
@@ -36,22 +42,27 @@ function runFloor1(items, onDone) {
 
     const q = items[idx];
     let nextP = q.prevP;
+    const dots = items.map((_, i) => `<span class="game-dot ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`).join('');
     ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🔍 طبقه‌ی ۱: اصلاح باور (${idx + 1}/${items.length})</div>
-          <div class="modal-subtitle">با خط‌کش احتمال را به اندازه‌ی قدرت خبر جابه‌جا کن</div>
+      <div class="game-shell">
+        <div class="game-top-bar">
+          <div class="game-task-line">🔍 طبقه‌ی ۱: با خبر تازه حدست رو تنظیم کن (${idx + 1}/${items.length})</div>
+          <button type="button" class="game-exit-mini" id="t1-x">خروج</button>
         </div>
-        <button class="btn btn-sm" id="t1-x">خروج</button>
+        <div class="game-progress-dots">${dots}</div>
+        <div class="game-stage-area">
+          ${howtoBox('خبر ضعیفه؟ نهایتاً تا ۱۰٪ تکونش بده. معمولیه؟ ۱۰ تا ۲۵٪. خیلی قویه؟ ۱۵ تا ۵۰٪ ببر بالا یا بیار پایین!')}
+          <div class="card-box">
+            <div><strong>حدس قبلی:</strong> ${q.belief} (قبلاً گفتی: <b>${q.prevP}٪</b>)</div>
+            <div style="margin-top:6px;color:#ffd166"><strong>خبر تازه:</strong> ${q.witness}</div>
+          </div>
+          <div class="slider-row"><span>درصد جدید پس از خبر:</span><input type="range" id="f1-sl" min="5" max="95" value="${nextP}" /><b>${nextP}٪</b></div>
+        </div>
+        <div class="game-bottom-bar">
+          <button class="btn game-primary-btn" id="f1-ok">ثبت درصد جدید ◀</button>
+        </div>
       </div>
-      ${howtoBox('خبر جدید می‌تونه <b>ضعیف</b> باشه (حداکثر تا ۱۰٪ جابه‌جا کن)، <b>متوسط</b> (۱۰ تا ۲۵٪) یا <b>خیلی قوی</b> (۱۵ تا ۵۰٪). ببین خبر به نفعِ بالا بردنه یا پایین آوردن، و خط‌کش رو به اندازه‌اش تکون بده!')}
-      <div class="card-box">
-        <div><strong>باور قبلی:</strong> ${q.belief} (قبلاً ثبت کرده بودی: <b>${q.prevP}٪</b>)</div>
-        <div style="margin-top:8px;color:#ffd166"><strong>خبر جدید:</strong> ${q.witness}</div>
-      </div>
-      <div class="slider-row"><span>درصد جدید پس از خبر:</span><input type="range" id="f1-sl" min="5" max="95" value="${nextP}" /><b>${nextP}٪</b></div>
-      <button class="btn btn-primary" id="f1-ok">ثبت درصد جدید ◀</button>
-    `);
+    `, 'game', { domain: 'court' });
     document.getElementById('t1-x').onclick = () => ui.closeModal();
     document.getElementById('f1-sl').oninput = (e) => { nextP = Number(e.target.value); e.target.nextElementSibling.textContent = `${nextP}٪`; };
     document.getElementById('f1-ok').onclick = () => {
@@ -89,14 +100,20 @@ function runFloor2(claims, onDone) {
       store.save();
       audio.playSfx(score >= 60 ? 'star' : 'click');
       ui.openModal(`
-        <div class="modal-header"><div class="modal-title">🎙️ پایان طبقه‌ی ۲: آقای حتماً بالاخره کوتاه اومد!</div></div>
-        <div class="feedback-banner good">
-          <strong>لحظه‌ی تغییر:</strong>
-          <p style="margin-top:6px">توی دور پنجم، آقای حتماً دست از ادعای ۱۰۰٪ برمی‌داره و برای اولین بار با صدای آروم می‌گه: <b>«نمی‌دونم.»</b> او آدم بدی نیست؛ فقط از شک و ندونستن می‌ترسید.</p>
-          <p style="margin-top:4px">امتیاز طبقه‌ی ۲: <b>${score} از ۱۰۰</b></p>
+        <div class="game-shell">
+          <div class="game-top-bar"><div class="game-task-line">🎙️ طبقه‌ی ۲: آقای حتماً بالاخره کوتاه اومد!</div></div>
+          <div class="game-stage-area">
+            <div class="feedback-banner good">
+              <strong>لحظه‌ی تغییر:</strong>
+              <p style="margin-top:6px">توی دور پنجم، آقای حتماً دست از ادعای ۱۰۰٪ برمی‌داره و برای اولین بار آروم می‌گه: <b>«نمی‌دونم.»</b> اون آدم بدی نیست؛ فقط از ندونستن می‌ترسید.</p>
+              <p style="margin-top:4px">امتیاز طبقه‌ی ۲: <b>${score} از ۱۰۰</b></p>
+            </div>
+          </div>
+          <div class="game-bottom-bar">
+            <button class="btn game-primary-btn" id="f2-end">برگشت به برج و طبقه‌ی ۳ ◀</button>
+          </div>
         </div>
-        <button class="btn btn-primary" id="f2-end">برگشت به سالن و رفتن به طبقه‌ی ۳ (داوری نهایی) ◀</button>
-      `);
+      `, 'game', { domain: 'court' });
       document.getElementById('f2-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
       return;
     }
@@ -104,28 +121,31 @@ function runFloor2(claims, onDone) {
     const c = claims[idx];
     const fairOdd = c.true_p >= 0.6 ? '2:1' : c.true_p >= 0.4 ? '1:1' : '5:1';
     const goodOdds = c.true_p >= 0.6 ? ['2:1', '1:1'] : c.true_p >= 0.4 ? ['1:1', '2:1'] : ['5:1', '20:1'];
+    const dots = claims.map((_, i) => `<span class="game-dot ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`).join('');
 
     ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🎙️ طبقه‌ی ۲: مناظره با آقای حتماً (${idx + 1}/${claims.length})</div>
-          <div class="modal-subtitle">شرط منصفانه را انتخاب کن!</div>
+      <div class="game-shell">
+        <div class="game-top-bar">
+          <div class="game-task-line">🎙️ طبقه‌ی ۲: مناظره با آقای حتماً (${idx + 1}/${claims.length})</div>
+          <button type="button" class="game-exit-mini" id="t2-x">خروج</button>
         </div>
-        <button class="btn btn-sm" id="t2-x">خروج</button>
+        <div class="game-progress-dots">${dots}</div>
+        <div class="game-stage-area">
+          ${howtoBox('آقای حتماً باز میگه ۱۰۰٪ مطمئنم! عینک رو بزن واقعیت رو ببین و شرط منصفانه بذار.')}
+          <div class="card-box">
+            <p style="font-size:14px;font-weight:700">${c.claim}</p>
+            ${glassUsed ? `<div class="pill-badge pill-warn" style="margin-top:6px">🔍 واقعاً تو دلش ${c.hidden}٪ مطمئنه، ولی شانس واقعی فقط ${Math.round(c.true_p * 100)}٪ هست!</div>` : ''}
+          </div>
+          <div class="grid-2">
+            <button class="btn btn-sm" id="t2-gl">🔍 عینک احتمال</button>
+            <button class="btn btn-sm" id="t2-gp">👥 مشورت با تیم</button>
+          </div>
+          <div class="grid-2">
+            ${oddsList.map(od => `<button class="btn btn-primary btn-sm" data-od="${od.key}">${od.text}</button>`).join('')}
+          </div>
+        </div>
       </div>
-      ${howtoBox('آقای حتماً باز ادعا کرده ۱۰۰٪ مطمئنه! عینک احتمال رو روشن کن تا ببینی واقعیت چنده، یا از تیمت کمک بگیر، و بعد نسبت شرط منصفانه رو روی میز بذار.')}
-      <div class="card-box">
-        <p style="font-size:15px;font-weight:700">${c.claim}</p>
-        ${glassUsed ? `<div class="pill-badge pill-warn" style="margin-top:6px">🔍 عینک احتمال: واقعاً در دلش ${c.hidden}٪ مطمئنه، ولی شانس واقعی فقط ${Math.round(c.true_p * 100)}٪ هست!</div>` : ''}
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <button class="btn btn-sm" id="t2-gl">🔍 روشن کردن عینک احتمال</button>
-        <button class="btn btn-sm" id="t2-gp">👥 مشورت با گروه دوستان</button>
-      </div>
-      <div class="grid-2">
-        ${oddsList.map(od => `<button class="btn btn-primary" data-od="${od.key}">شرط ببندیم؟ ${od.text}</button>`).join('')}
-      </div>
-    `);
+    `, 'game', { domain: 'court' });
     document.getElementById('t2-x').onclick = () => ui.closeModal();
     document.getElementById('t2-gl').onclick = () => { glassUsed = true; render(); };
     document.getElementById('t2-gp').onclick = () => { ui.toast(`👥 سارا: برای شانس حدود ${Math.round(c.true_p * 100)}٪، شرط ${fairOdd} از همه دقیق‌تره!`); };
@@ -200,14 +220,20 @@ function runFloor3(f3, onDone) {
     };
 
     ui.openModal(`
-      <div class="modal-header"><div class="modal-title">${titleMap[ending]}</div></div>
-      <div class="feedback-banner ${ending === 'golden' ? 'good' : ending === 'dark' ? 'bad' : 'info'}">
-        <p style="font-size:15px;line-height:1.8">${epilogueMap[ending]}</p>
-        ${!acceptCertaintyTrap ? `<div style="margin-top:8px;font-size:13px">نمره‌ی کل برج: <b>${fs} از ۱۰۰</b> (طبقه ۱: ${fl1} | طبقه ۲: ${fl2} | طبقه ۳: ${fl3})</div>` : ''}
+      <div class="game-shell">
+        <div class="game-top-bar"><div class="game-task-line">${titleMap[ending]}</div></div>
+        <div class="game-stage-area">
+          <div class="feedback-banner ${ending === 'golden' ? 'good' : ending === 'dark' ? 'bad' : 'info'}">
+            <p style="font-size:13.5px;line-height:1.6">${epilogueMap[ending]}</p>
+            ${!acceptCertaintyTrap ? `<div style="margin-top:6px;font-size:12px">نمره‌ی کل برج: <b>${fs} از ۱۰۰</b> (طبقه ۱: ${fl1} | طبقه ۲: ${fl2} | طبقه ۳: ${fl3})</div>` : ''}
+          </div>
+          ${ui.getBookCreditShareHtml()}
+        </div>
+        <div class="game-bottom-bar">
+          <button class="btn game-primary-btn" id="to-post">چک آخر و دیدن کارنامه‌ی واقعی ◀</button>
+        </div>
       </div>
-      ${ui.getBookCreditShareHtml()}
-      <button class="btn btn-primary" style="width:100%" id="to-post">ارزیابی پایانی و کارنامه‌ی ۵ مهارت ◀</button>
-    `);
+    `, 'game', { domain: 'court' });
 
     ui.bindShareButtons();
 
@@ -231,51 +257,48 @@ function runFloor3(f3, onDone) {
     const sum = luck + self + others + info;
     const validSum = sum === 100;
     ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🏛️ طبقه‌ی ۳: داوری نهایی پرونده‌ی کافه</div>
-          <div class="modal-subtitle">هر ۶ سرنخ آماده‌اند؛ منصفانه قضاوت کن</div>
+      <div class="game-shell">
+        <div class="game-top-bar">
+          <div class="game-task-line">🏛️ طبقه‌ی ۳: داوری نهایی پرونده‌ی کافه</div>
+          <button type="button" class="btn btn-sm btn-danger" id="f3-trap" style="min-height:32px;font-size:11px;padding:2px 8px">«حتماً تقصیر من بود»</button>
         </div>
-        <button class="btn btn-sm btn-danger" id="f3-trap">«آره، حتماً تقصیر من بود»</button>
-      </div>
-      ${s3 ? `<div class="feedback-banner info" style="margin-bottom:8px;font-size:12.5px">📒 مقایسه‌ی فصل ۳ تو: شانس ${s3.luck}٪ | تصمیم خودت ${s3.self}٪ | دیگران ${s3.others}٪ | اطلاعات ناقص ${s3.info}٪</div>` : ''}
-
-      <div class="card-box" style="font-size:12px">
-        <strong>۶ سرنخ جمع‌آوری‌شده از سفر توی شهر:</strong>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-top:4px;color:#cbd5e1">
-          ${f3.shards.map(s => `<div>• ${s}</div>`).join('')}
+        <div class="game-stage-area">
+          ${s3 ? `<div class="feedback-banner info" style="font-size:11.5px">📒 حدس قبلی‌ات تو کافه: شانس ${s3.luck}٪ | خودت ${s3.self}٪ | بقیه ${s3.others}٪ | بی‌خبری ${s3.info}٪</div>` : ''}
+          <div class="card-box" style="font-size:11px;padding:6px 8px">
+            <strong>۶ سرنخی که تو شهر پیدا کردی:</strong>
+            <div class="compact-list-grid" style="margin-top:3px;color:#cbd5e1">
+              ${f3.shards.map(s => `<div>• ${s}</div>`).join('')}
+            </div>
+          </div>
+          <div class="card-box" style="padding:7px 9px">
+            <strong style="font-size:12px">الف) سهم هر کدوم در بسته شدن کافه (جمع فعلی: ${sum}/۱۰۰):</strong>
+            <div class="slider-row" style="margin:3px 0;font-size:11.5px"><span>🎲 شانس (حفاری):</span><input type="range" id="f3-l" min="0" max="100" value="${luck}" /><b>${luck}</b></div>
+            <div class="slider-row" style="margin:3px 0;font-size:11.5px"><span>🧑 کارهای خودت:</span><input type="range" id="f3-s" min="0" max="100" value="${self}" /><b>${self}</b></div>
+            <div class="slider-row" style="margin:3px 0;font-size:11.5px"><span>👥 بقیه:</span><input type="range" id="f3-o" min="0" max="100" value="${others}" /><b>${others}</b></div>
+            <div class="slider-row" style="margin:3px 0;font-size:11.5px"><span>❓ خبرهای نداشته:</span><input type="range" id="f3-i" min="0" max="100" value="${info}" /><b>${info}</b></div>
+          </div>
+          <div class="card-box" style="padding:7px 9px">
+            <strong style="font-size:12px">ب) با خبرهای همون روز، تصمیمت چطور بود؟</strong>
+            <div class="compact-list-grid" style="margin-top:4px">
+              ${f3.valueOptions.map((op, i) => `<button class="btn btn-sm ${pickedValIdx === i ? 'btn-primary' : ''}" data-fv="${i}" style="font-size:11px;min-height:32px">${op}</button>`).join('')}
+            </div>
+          </div>
+          <div class="card-box" style="padding:7px 9px">
+            <strong style="font-size:12px">ج) ۳ تا درس درست رو انتخاب کن (${pickedLessons.size}/۳):</strong>
+            <div class="compact-list-grid" style="margin-top:4px">
+              ${f3.lessons.map((l, i) => `<button class="btn btn-sm ${pickedLessons.has(i) ? 'btn-primary' : ''}" data-fl="${i}" style="font-size:11px;min-height:32px">${l.text}</button>`).join('')}
+            </div>
+          </div>
+          <div class="card-box" style="padding:7px 9px">
+            <strong style="font-size:12px">د) اگه برگردی عقب، شانس موفقیت کافه چند درصد بود؟ (${finalP}٪)</strong>
+            <div class="slider-row" style="margin:2px 0"><input type="range" id="f3-p" min="5" max="95" value="${finalP}" /><b>${finalP}٪</b></div>
+          </div>
+        </div>
+        <div class="game-bottom-bar">
+          <button class="btn game-primary-btn" id="f3-fin" ${(!validSum || pickedLessons.size !== 3) ? 'disabled' : ''}>اعلام حکم نهایی و پایان بازی ◀</button>
         </div>
       </div>
-
-      <div class="card-box">
-        <strong>الف) سهم هر عامل توی نتیجه‌ی کافه (جمع فعلی: ${sum} از ۱۰۰):</strong>
-        <div class="slider-row"><span>🎲 شانس (کار شهرداری):</span><input type="range" id="f3-l" min="0" max="100" value="${luck}" /><b>${luck}</b></div>
-        <div class="slider-row"><span>🧑 تصمیم‌های خودت:</span><input type="range" id="f3-s" min="0" max="100" value="${self}" /><b>${self}</b></div>
-        <div class="slider-row"><span>👥 تصمیم دیگران:</span><input type="range" id="f3-o" min="0" max="100" value="${others}" /><b>${others}</b></div>
-        <div class="slider-row"><span>❓ اطلاعاتی که اون روز نبود:</span><input type="range" id="f3-i" min="0" max="100" value="${info}" /><b>${info}</b></div>
-      </div>
-
-      <div class="card-box">
-        <strong>ب) با اطلاعات همون روز، تصمیمت چطور بود؟</strong>
-        <div class="grid-2" style="margin-top:6px">
-          ${f3.valueOptions.map((op, i) => `<button class="btn btn-sm ${pickedValIdx === i ? 'btn-primary' : ''}" data-fv="${i}">${op}</button>`).join('')}
-        </div>
-      </div>
-
-      <div class="card-box">
-        <strong>ج) ۳ تا درس خوب و واقعی انتخاب کن (${pickedLessons.size}/3):</strong>
-        <div class="grid-2" style="margin-top:6px">
-          ${f3.lessons.map((l, i) => `<button class="btn btn-sm ${pickedLessons.has(i) ? 'btn-primary' : ''}" data-fl="${i}">${l.text}</button>`).join('')}
-        </div>
-      </div>
-
-      <div class="card-box">
-        <strong>د) اگه فردا دوباره همون تصمیم رو با همون شرایط بگیری، چند درصد احتمال موفقیت داره؟ (${finalP}٪)</strong>
-        <div class="slider-row"><input type="range" id="f3-p" min="5" max="95" value="${finalP}" /><b>${finalP}٪</b></div>
-      </div>
-
-      <button class="btn btn-ok" style="width:100%" id="f3-fin" ${(!validSum || pickedLessons.size !== 3) ? 'disabled' : ''}>اعلام حکم نهایی و دیدن پایان بازی ◀</button>
-    `);
+    `, 'game', { domain: 'court' });
 
     document.getElementById('f3-trap').onclick = () => triggerEnding(true);
     const bind = (id, fn) => { document.getElementById(id).oninput = (e) => { fn(Number(e.target.value)); render(); }; };

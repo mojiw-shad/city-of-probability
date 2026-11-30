@@ -9,11 +9,11 @@ export const COIN_HTML = '<span class="coin-icon" aria-hidden="true"></span>';
 export const GAME_SHARE_URL = 'https://city-of-probability.nova-6b8927.workers.dev/';
 
 export const AXIS_LABELS = [
-  { key: 'RI', short: 'جدا کردن شانس از تصمیم', full: 'نتیجه را با اطلاعات همان روز بسنج' },
-  { key: 'CAL', short: 'حدس درصدی', full: 'اطمینان دقیق و بازه‌ی عددی' },
-  { key: 'SSI', short: 'انصاف با خودم', full: 'شک به بردهای خود و بخش‌پذیری علت' },
-  { key: 'SBI', short: 'جدا کردن پیام از گوینده', full: 'گوش دادن به نقد صادقانه بدون تعصب' },
-  { key: 'HBI', short: 'یادآوری درست قبل از نتیجه', full: 'تصور شکست و قانون خروج پیش از هیجان' }
+  { key: 'RI', short: 'شانس یا تصمیم؟', full: 'نتیجه رو با خبرهای همون روز بسنج، نه آخر ماجرا' },
+  { key: 'CAL', short: 'درصدِ دقیق', full: 'حدس درصدی و بازه‌ی واقعی' },
+  { key: 'SSI', short: 'انصاف با خودت', full: 'توی برد هم دنبال شانس بگرد، همه‌ی تقصیر رو ننداز گردن این و اون' },
+  { key: 'SBI', short: 'حرف، نه گوینده', full: 'حرف حساب رو گوش بده، حتی اگه از گوینده‌اش خوشت نیاد' },
+  { key: 'HBI', short: 'فکر قبلِ هیجان', full: 'قبل از شروع راهِ برگشت و خط قرمز بذار' }
 ];
 
 export const ui = {
@@ -194,15 +194,15 @@ export const ui = {
     backdrop.id = 'help-drawer-backdrop';
     backdrop.className = 'help-drawer-backdrop';
     backdrop.innerHTML = `
-      <div class="help-drawer" role="dialog" aria-label="راهنمای بیشتر">
+      <div class="help-drawer" role="dialog" aria-label="توضیح بیشتر">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <strong style="color:var(--accent-strong);font-size:15px">${card.icon} ${card.faName}</strong>
           <button type="button" class="btn btn-sm" id="hd-close">بستن ✕</button>
         </div>
-        <div class="concept-pill-row"><b>قانون:</b> ${card.help?.rule || card.rule}</div>
-        <div class="concept-pill-row"><b>مثال:</b> ${card.help?.example || card.example}</div>
-        <div class="concept-pill-row"><b>چرا مهم است؟</b> ${card.help?.why || card.tool}</div>
-        ${(curated && card.curatedNote) ? `<div class="feedback-banner info" style="margin:0;font-size:12.5px">🎯 <b>درباره‌ی این نمونه:</b> ${card.curatedNote}</div>` : ''}
+        <div class="concept-pill-row"><b>💡 اصل ماجرا:</b> ${card.help?.rule || card.rule}</div>
+        <div class="concept-pill-row"><b>📌 یه مثال ساده:</b> ${card.help?.example || card.example}</div>
+        <div class="concept-pill-row"><b>❓ چرا به دردت می‌خوره؟</b> ${card.help?.why || card.tool}</div>
+        ${(curated && card.curatedNote) ? `<div class="feedback-banner info" style="margin:0;font-size:12.5px">🎯 <b>درباره‌ی این مثال:</b> ${card.curatedNote}</div>` : ''}
       </div>
     `;
     document.body.appendChild(backdrop);
@@ -538,18 +538,17 @@ export const ui = {
           <div class="modal-header">
             <div>
               <div class="modal-title">${activeCard.icon} ${activeCard.faName}</div>
-              <div class="modal-subtitle concept-en-sub">${activeCard.enName}</div>
             </div>
-            <button class="btn btn-sm" id="cx-back">برگشت به فهرست ◀</button>
+            <button class="btn btn-sm" id="cx-back">برگشت ◀</button>
           </div>
           <div class="big-sentence-card">
-            <div style="font-size:38px">${activeCard.icon}</div>
+            <div style="font-size:34px">${activeCard.icon}</div>
             <div class="big-sentence-text">«${activeCard.bigSentence}»</div>
             <div style="font-size:12.5px;color:#cbd5e1;margin-top:6px">${activeCard.rule}</div>
           </div>
-          <div class="concept-pill-row" style="margin-top:10px"><b>مثال:</b> ${activeCard.example}</div>
-          <div class="concept-pill-row" style="margin-top:6px"><b>دام:</b> ${activeCard.trap}</div>
-          <div class="concept-pill-row" style="margin-top:6px;border-right:3px solid #38c172"><b>همین هفته:</b> ${activeCard.thisWeek}</div>
+          <div class="concept-pill-row" style="margin-top:8px"><b>📌 یه مثال ساده:</b> ${activeCard.example}</div>
+          <div class="concept-pill-row" style="margin-top:6px"><b>⚠️ حواست باشه:</b> ${activeCard.trap}</div>
+          <div class="concept-pill-row" style="margin-top:6px;border-right:3px solid #38c172"><b>✅ همین هفته امتحانش کن:</b> ${activeCard.thisWeek}</div>
         `, 'guides');
         document.getElementById('cx-back').onclick = () => { activeCard = null; render(); };
         return;
@@ -561,8 +560,8 @@ export const ui = {
       this.openModal(`
         <div class="modal-header">
           <div>
-            <div class="modal-title">🃏 مجموعه‌ی کارت‌های کتاب (کدکس)</div>
-            <div class="modal-subtitle">تکمیل شده: <b>${unlockedCards.length} از ${allCards.length}</b></div>
+            <div class="modal-title">🃏 کارت‌های یادگیری</div>
+            <div class="modal-subtitle">باز شده: <b>${unlockedCards.length} از ${allCards.length}</b></div>
           </div>
           <button class="btn btn-sm" id="gc-close">بستن ✕</button>
         </div>
@@ -1008,9 +1007,9 @@ export const ui = {
         <div class="card-box">
           <strong>🛠️ کتاب، ظاهر و گزارش</strong>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-            <button class="btn btn-sm" id="open-codex-now">🃏 مجموعه‌ی کارت‌ها (${(s.codexUnlocked || []).length}/32)</button>
+            <button class="btn btn-sm" id="open-codex-now">🃏 کارت‌های یادگیری (${(s.codexUnlocked || []).length}/32)</button>
             <button class="btn btn-sm" id="open-custom-now" ${canCustomize ? '' : 'disabled'}>${canCustomize ? '🎨 ساخت و تغییر کاراکتر' : '🔒 تغییر کاراکتر (با اولین ستاره ★)'}</button>
-            <button class="btn btn-sm btn-primary" id="open-report-now">📊 کارنامه‌ی واقعی ۵ مهارت</button>
+            <button class="btn btn-sm btn-primary" id="open-report-now">📊 کارنامه‌ی واقعی تو</button>
             <button class="btn btn-sm ${s.settings.qaMode ? 'btn-ok' : ''}" id="set-qa">${s.settings.qaMode ? '✓ حالت تست (QA) روشن' : '🔓 باز کردن همه‌ی درها (QA)'}</button>
             <button class="btn btn-sm btn-ok" id="open-pwa-now">📲 نصب روی گوشی</button>
             <button class="btn btn-sm" id="open-share-now">📤 اشتراک‌گذاری بازی</button>
@@ -1085,7 +1084,7 @@ export const ui = {
     this.openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">📊 کارنامه‌ی واقعی یادگیری (بدون عدد جعلی)</div>
+          <div class="modal-title">📊 کارنامه‌ی واقعی تو</div>
           <div class="modal-subtitle">ستاره‌ها: ${store.getTotalStars()}/18 ★ | کارت‌ها: ${unlockedCount}/${codexCards.length} | غلک میو: ${store.state.jarCount}</div>
         </div>
         <button class="btn btn-sm" id="rep-close">بستن ✕</button>
@@ -1128,7 +1127,7 @@ export const ui = {
               ${this.renderSkillBarsHtml()}
             </div>
             <div style="font-size:11.5px;color:#94a3b8;margin-top:6px">
-              هر محوری که هنوز در بازی سنجیده نشده با علامت «؟» نشان داده می‌شود.
+              تا وقتی بازیِ هر مهارت رو انجام ندی، به جای عددِ الکی «؟» نشون می‌دیم.
             </div>
           </div>
           <div class="card-box">

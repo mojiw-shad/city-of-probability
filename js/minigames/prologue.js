@@ -134,18 +134,19 @@ export function runStoryPretest(worldEngine) {
     const dots = items.map((_, i) => `<span class="game-dot ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`).join('');
 
     let actionHtml = '';
+    let footerHtml = '';
     if (q.type === 'confidence') {
       actionHtml = `
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          ${q.options.map((op, oi) => `<button class="btn sp-opt" style="flex:1" data-oi="${oi}">${op}</button>`).join('')}
+        <div class="grid-2">
+          ${q.options.map((op, oi) => `<button class="btn sp-opt" data-oi="${oi}">${op}</button>`).join('')}
         </div>
         <div class="slider-row">
-          <span>چند درصد مطمئنی؟</span>
+          <span>چقدر مطمئنی؟</span>
           <input type="range" id="sp-conf" min="50" max="100" value="70" />
           <b id="sp-conf-v">70٪</b>
         </div>
-        <button class="btn game-primary-btn" id="sp-next" disabled>ثبت و قدم بعدی ◀</button>
       `;
+      footerHtml = `<button class="btn game-primary-btn" id="sp-next" disabled>ثبت و بعدی ◀</button>`;
     } else {
       actionHtml = `
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -157,15 +158,16 @@ export function runStoryPretest(worldEngine) {
     ui.openModal(`
       <div class="game-shell">
         <div class="game-top-bar">
-          <div class="game-task-line">${q.speaker}</div>
+          <div class="game-task-line">${q.speaker} (${idx + 1} از ${items.length})</div>
           <div class="game-progress-dots">${dots}</div>
         </div>
         <div class="game-stage-area">
           <div class="concept-card-view" style="text-align:right">
-            <p style="font-size:15.5px;line-height:1.7">${q.prompt}</p>
+            <p style="font-size:14.5px;line-height:1.65">${q.prompt}</p>
           </div>
           ${actionHtml}
         </div>
+        ${footerHtml ? `<div class="game-bottom-bar">${footerHtml}</div>` : ''}
       </div>
     `, 'game', { domain: 'football' });
 

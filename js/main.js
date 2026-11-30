@@ -184,7 +184,7 @@ function showTitleScreen() {
     </div>
 
     <div class="card-box" style="font-size:12.5px;line-height:1.9;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div><strong>🎮 کنترل‌ها:</strong> جهت / WASD / لمس • تعامل: <b>E</b> • نقشه: <b>M</b> • کدکس: <b>B</b> • پرونده: <b>C</b></div>
+      <div><strong>🎮 کنترل‌ها:</strong> جهت / WASD / لمس • گفتگو و ورود: <b>E</b> • نقشه: <b>M</b> • کارت‌ها: <b>B</b> • پرونده: <b>C</b></div>
       <button class="btn btn-sm" data-share-game>📤 معرفی بازی به دوستان</button>
     </div>
   `, 'title');

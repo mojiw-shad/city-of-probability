@@ -368,32 +368,32 @@ function runCh3Boss(assistMode, onDone) {
     const sum = splits.luck + splits.self + splits.others + splits.info;
     openGameShell({
       cardId: 'boss3',
-      taskText: 'سهم هر علت را طوری بچین که جمع ۱۰۰٪ شود',
+      taskText: 'سهم هر دلیل رو طوری بذار که جمعش بشه ۱۰۰٪',
       step: 1,
       totalSteps: 1,
       domain: 'cafe',
       bodyHtml: `
-        ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: هیچ علتی صفر یا ۱۰۰ نیست؛ حدود ۴۰٪ شانس و ۴۰٪ تصمیم خودت بوده.</div>' : ''}
-        <div class="card-box" style="margin:0;max-height:24vh;overflow-y:auto;font-size:12.5px;line-height:1.7">
+        ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:11.5px">🤝 کمک: هیچ‌کدوم صفر یا ۱۰۰ نیست؛ تقریباً ۴۰٪ شانس و ۴۰٪ تصمیم خودت بوده.</div>' : ''}
+        <div class="card-box" style="margin:0;padding:6px 8px;font-size:11px;line-height:1.45">
           ${facts.join('<br/>')}
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="compact-list-grid">
           ${rows.map(r => `
-            <div class="card-box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px">
-              <strong style="font-size:13px">${r.label}</strong>
-              <div style="display:flex;align-items:center;gap:8px">
-                <button type="button" class="btn btn-sm sp-m" data-k="${r.key}" style="min-width:38px">−</button>
-                <b style="min-width:42px;text-align:center;color:var(--accent-strong)">${splits[r.key]}٪</b>
-                <button type="button" class="btn btn-sm sp-p" data-k="${r.key}" style="min-width:38px">+</button>
+            <div class="card-box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:6px 8px">
+              <strong style="font-size:11.5px">${r.label}</strong>
+              <div style="display:flex;align-items:center;gap:4px">
+                <button type="button" class="btn btn-sm sp-m" data-k="${r.key}" style="min-width:28px;min-height:28px;padding:0">−</button>
+                <b style="min-width:34px;text-align:center;font-size:12px;color:var(--accent-strong)">${splits[r.key]}٪</b>
+                <button type="button" class="btn btn-sm sp-p" data-k="${r.key}" style="min-width:28px;min-height:28px;padding:0">+</button>
               </div>
             </div>
           `).join('')}
         </div>
-        <div style="text-align:center;font-weight:800;color:${sum === 100 ? '#38c172' : '#f6993f'}">
-          مجموع فعلی: ${sum}٪ ${sum === 100 ? '✓ آماده ثبت' : '(باید ۱۰۰٪ شود)'}
+        <div style="text-align:center;font-size:12.5px;font-weight:800;color:${sum === 100 ? '#38c172' : '#f6993f'}">
+          جمع فعلی: ${sum}٪ ${sum === 100 ? '✓ عالیه، آماده‌ست' : '(باید بشه ۱۰۰٪)'}
         </div>
       `,
-      footerHtml: `<button class="btn game-primary-btn" id="b3-sub" ${sum === 100 ? '' : 'disabled'}>ثبت تقسیم علت‌های کافه ◀</button>`
+      footerHtml: `<button class="btn game-primary-btn" id="b3-sub" ${sum === 100 ? '' : 'disabled'}>ثبت سهم دلیل‌ها ◀</button>`
     });
 
     document.querySelectorAll('.sp-m').forEach(b => b.onclick = () => {

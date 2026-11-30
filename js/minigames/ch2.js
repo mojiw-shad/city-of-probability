@@ -356,7 +356,7 @@ function runStage2_3(onDone) {
         title: 'کارت پیش‌بینی هفته',
         score,
         axis: 'CAL',
-        reflectionText: `در ۸ مسابقه حدس زدی (نمره‌ی کالیبراسیون: ${score} از ۱۰۰).`,
+        reflectionText: `تو ۸ مسابقه حدس زدی (نمره‌ی دقت حدس‌هات: ${score} از ۱۰۰).`,
         revealHtml,
         onReplay: () => runStage2_3(onDone),
         onNext: () => showConceptCard('2.4', () => runStage2_4(onDone)),

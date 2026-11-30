@@ -47,15 +47,15 @@ export function showConceptCard(cardId, onStart) {
         <div class="game-top-bar">
           <span class="game-task-line">${card.icon} ${card.faName}</span>
           <div class="game-top-actions">
-            <button type="button" class="game-help-btn" id="cc-help-btn" aria-label="اطلاعات بیشتر">؟</button>
+            <button type="button" class="game-help-btn" id="cc-help-btn" aria-label="توضیح بیشتر">؟</button>
             <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
           </div>
         </div>
         <div class="game-stage-area">
           <div class="concept-card-view">
             <div class="concept-icon-xl">${card.icon}</div>
-            <strong style="font-size:18px;color:var(--accent-strong)">${card.faName}</strong>
-            <div class="concept-pill-row"><b>یادآوری سریع:</b> ${card.rule}</div>
+            <strong style="font-size:17px;color:var(--accent-strong)">${card.faName}</strong>
+            <div class="concept-pill-row"><b>💡 یادآوری:</b> ${card.rule}</div>
           </div>
         </div>
         <div class="game-bottom-bar">
@@ -67,7 +67,7 @@ export function showConceptCard(cardId, onStart) {
     ui.openModal(`
       <div class="game-shell">
         <div class="game-top-bar">
-          <span class="game-task-line">${card.icon} کارت مفهوم — ${card.faName}</span>
+          <span class="game-task-line">${card.icon} کارت یادگیری — ${card.faName}</span>
           <div class="game-top-actions">
             <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
           </div>
@@ -75,16 +75,15 @@ export function showConceptCard(cardId, onStart) {
         <div class="game-stage-area">
           <div class="concept-card-view">
             <div class="concept-icon-xl">${card.icon}</div>
-            <strong style="font-size:19px;color:var(--accent-strong)">${card.faName}</strong>
-            <div class="concept-en-sub">${card.enName}</div>
-            <div class="concept-pill-row"><b>قانون:</b> ${card.rule}</div>
-            <div class="concept-pill-row"><b>مثال:</b> ${card.example}</div>
-            <div class="concept-pill-row" style="border-right:3px solid #ef5753"><b>تله:</b> ${card.trap}</div>
-            <div class="concept-pill-row" style="border-right:3px solid #38c172"><b>ابزار:</b> ${card.tool}</div>
+            <strong style="font-size:17px;color:var(--accent-strong)">${card.faName}</strong>
+            <div class="concept-pill-row"><b>💡 اصل ماجرا:</b> ${card.rule}</div>
+            <div class="concept-pill-row"><b>📌 یه مثال ساده:</b> ${card.example}</div>
+            <div class="concept-pill-row" style="border-right:3px solid #ef5753"><b>⚠️ حواست باشه:</b> ${card.trap}</div>
+            <div class="concept-pill-row" style="border-right:3px solid #38c172"><b>🛠️ چیکار کنی؟</b> ${card.tool}</div>
           </div>
         </div>
         <div class="game-bottom-bar">
-          <button class="btn game-primary-btn" id="cc-go">شروع بازی ◀</button>
+          <button class="btn game-primary-btn" id="cc-go">بزن بریم بازی ◀</button>
         </div>
       </div>
     `, 'game', { domain: card.domain });
@@ -341,9 +340,9 @@ export function finishV2Stage({
 
   let failGuideHtml = '';
   if (!isPass) {
-    failGuideHtml = `<div class="feedback-banner" style="border-right-color:var(--warn)">نزدیک بود. یک راهنمایی بگیریم؟</div>`;
+    failGuideHtml = `<div class="feedback-banner" style="border-right-color:var(--warn)">نزدیک بود! می‌خوای یه بار دیگه سریع مرور کنیم؟</div>`;
     if (sFails >= 2) {
-      failGuideHtml += `<button class="btn btn-sm" id="res-review-concept" style="width:100%;margin-bottom:6px">📖 مرور کارت مفهوم قبل از تلاش بعدی</button>`;
+      failGuideHtml += `<button class="btn btn-sm" id="res-review-concept" style="width:100%">📖 مرور نکته‌ی این مرحله قبل از تلاش بعدی</button>`;
     }
   }
 
@@ -351,41 +350,43 @@ export function finishV2Stage({
     <div class="game-shell">
       <div class="game-top-bar">
         <div class="game-task-line">${card.icon} ${title || card.faName} — نتیجه</div>
-        <button type="button" class="game-help-btn" id="res-help-btn" aria-label="اطلاعات بیشتر">؟</button>
+        <button type="button" class="game-help-btn" id="res-help-btn" aria-label="توضیح بیشتر">؟</button>
       </div>
 
-      <div class="card-box" style="text-align:center;margin-bottom:0">
-        <div style="font-size:26px;letter-spacing:4px;color:#ffd166">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</div>
-        <div style="font-size:13px;color:#cbd5e1">نمره‌ی این بازی: <b>${cleanScore} از ۱۰۰</b> | فصل ${chapter}: ${ch.dq}</div>
-      </div>
-
-      <div class="big-sentence-card">
-        <div style="font-size:12px;color:#fde68a">${newlyAddedCard ? '✨ کارت تازه به مجموعه اضافه شد!' : '🃏 کارت مفهوم'}</div>
-        <div class="big-sentence-text">«${card.bigSentence}»</div>
-      </div>
-
-      ${reflectionText ? `
-        <div class="feedback-banner info" style="margin:0">
-          <strong>🔎 تو در این بازی:</strong> ${reflectionText}
+      <div class="game-stage-area">
+        <div class="card-box" style="text-align:center;margin-bottom:0">
+          <div style="font-size:22px;letter-spacing:4px;color:#ffd166">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</div>
+          <div style="font-size:12.5px;color:#cbd5e1">نمره‌ی این بازی: <b>${cleanScore} از ۱۰۰</b> | فصل ${chapter}: ${ch.dq}</div>
         </div>
-      ` : ''}
 
-      ${revealHtml}
+        <div class="big-sentence-card">
+          <div style="font-size:11.5px;color:#fde68a">${newlyAddedCard ? '✨ این کارت به مجموعه‌ات اضافه شد!' : '🃏 حرف حساب این مرحله'}</div>
+          <div class="big-sentence-text">«${card.bigSentence}»</div>
+        </div>
 
-      <div class="concept-pill-row" style="border-right:3px solid #38c172">
-        <b>📌 همین هفته:</b> ${card.thisWeek}
+        ${reflectionText ? `
+          <div class="feedback-banner info" style="margin:0">
+            <strong>🔎 توی این بازی چیکار کردی؟</strong> ${reflectionText}
+          </div>
+        ` : ''}
+
+        ${revealHtml}
+
+        <div class="concept-pill-row" style="border-right:3px solid #38c172">
+          <b>📌 همین هفته امتحانش کن:</b> ${card.thisWeek}
+        </div>
+
+        ${failGuideHtml}
+
+        <div class="card-box" style="margin-bottom:0">
+          <strong style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">📊 مهارت‌های واقعی تو:</strong>
+          ${ui.renderSkillBarsHtml()}
+        </div>
       </div>
 
-      ${failGuideHtml}
-
-      <div class="card-box" style="margin-bottom:0">
-        <strong style="font-size:12.5px;color:#94a3b8;display:block;margin-bottom:6px">📊 مهارت‌های واقعی تو:</strong>
-        ${ui.renderSkillBarsHtml()}
-      </div>
-
-      <div class="game-bottom-bar" style="margin-top:4px">
-        ${onNext ? `<button class="btn game-primary-btn" style="flex:2" id="res-next">مرحله‌ی بعد ◀</button>` : `<button class="btn game-primary-btn" style="flex:2" id="res-exit">بازگشت به سالن ◀</button>`}
-        ${onReplay ? `<button class="btn" style="flex:1;min-height:50px" id="res-replay">دوباره ↻</button>` : ''}
+      <div class="game-bottom-bar">
+        ${onNext ? `<button class="btn game-primary-btn" style="flex:2" id="res-next">مرحله‌ی بعد ◀</button>` : `<button class="btn game-primary-btn" style="flex:2" id="res-exit">برگشت به سالن ◀</button>`}
+        ${onReplay ? `<button class="btn" style="flex:1;min-height:44px" id="res-replay">دوباره ↻</button>` : ''}
       </div>
     </div>
   `, 'game', { domain: card.domain });
@@ -460,33 +461,34 @@ export function runAssessment({ mode, items, onComplete }) {
 
     const q = items[idx];
     const headerTitle = isPre
-      ? '☕ گپ داستانی'
-      : '🎓 ارزیابی پایانی مهارت‌ها';
-    const headerSub = `${idx + 1} از ${items.length}`;
+      ? '☕ چند سوال خودمونی'
+      : '🎓 چک آخر: ببین چقدر قوی‌تر شدی!';
+    const dots = items.map((_, i) => `<span class="game-dot ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`).join('');
 
-    let bodyHtml = '';
+    let stageHtml = '';
+    let footerHtml = '';
     if (q.type === 'interval') {
-      bodyHtml = `
+      stageHtml = `
         <div class="grid-2">
-          <div><label>کمینه:</label><input class="input-field" id="ass-low" placeholder="${q.min ?? 100}" /></div>
-          <div><label>بیشینه:</label><input class="input-field" id="ass-high" placeholder="${q.max ?? 900}" /></div>
+          <div><label style="font-size:12.5px">کمترین حدست:</label><input class="input-field" id="ass-low" placeholder="${q.min ?? 100}" /></div>
+          <div><label style="font-size:12.5px">بیشترین حدست:</label><input class="input-field" id="ass-high" placeholder="${q.max ?? 900}" /></div>
         </div>
-        <button class="btn game-primary-btn" style="margin-top:12px" id="ass-next-iv">ثبت بازه ◀</button>
       `;
+      footerHtml = `<button class="btn game-primary-btn" id="ass-next-iv">ثبت بازه و بعدی ◀</button>`;
     } else if (q.type === 'confidence') {
-      bodyHtml = `
-        <div style="display:flex;gap:10px;margin-bottom:12px">
-          ${q.options.map((op, i) => `<button class="btn ass-opt-btn" style="flex:1" data-op="${i}">${op}</button>`).join('')}
+      stageHtml = `
+        <div class="grid-2">
+          ${q.options.map((op, i) => `<button class="btn ass-opt-btn" data-op="${i}">${op}</button>`).join('')}
         </div>
         <div class="slider-row">
-          <span>چند درصد مطمئنی؟</span>
+          <span>چقدر مطمئنی؟</span>
           <input type="range" id="ass-conf" min="50" max="100" value="75" />
           <b id="ass-conf-v">75٪</b>
         </div>
-        <button class="btn game-primary-btn" id="ass-next-cf" disabled>ثبت و بعدی ◀</button>
       `;
+      footerHtml = `<button class="btn game-primary-btn" id="ass-next-cf" disabled>ثبت و بعدی ◀</button>`;
     } else {
-      bodyHtml = `
+      stageHtml = `
         <div style="display:flex;flex-direction:column;gap:8px">
           ${q.options.map((op, i) => `<button class="choice-btn ass-ch-btn" data-op="${i}">${op}</button>`).join('')}
         </div>
@@ -494,15 +496,20 @@ export function runAssessment({ mode, items, onComplete }) {
     }
 
     ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">${headerTitle}</div>
-          <div class="modal-subtitle">${headerSub}</div>
+      <div class="game-shell">
+        <div class="game-top-bar">
+          <div class="game-task-line">${headerTitle} (${idx + 1} از ${items.length})</div>
+          <div class="game-progress-dots">${dots}</div>
         </div>
+        <div class="game-stage-area">
+          <div class="concept-card-view" style="text-align:right">
+            <p style="font-size:14.5px;line-height:1.65">${q.prompt}</p>
+          </div>
+          ${stageHtml}
+        </div>
+        ${footerHtml ? `<div class="game-bottom-bar">${footerHtml}</div>` : ''}
       </div>
-      <div class="card-box" style="font-size:15px;line-height:1.7">${q.prompt}</div>
-      ${bodyHtml}
-    `);
+    `, 'game', { domain: isPre ? 'football' : 'clock' });
 
     if (q.type === 'interval') {
       document.getElementById('ass-next-iv').onclick = () => {

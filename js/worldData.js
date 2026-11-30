@@ -265,7 +265,7 @@ export const MAPS = {
 
   theater: {
     id: 'theater',
-    name: 'فصل ۵: تئاتر جادوگر (گفت‌وگوی حقیقت‌جو)',
+    name: 'فصل ۵: تئاتر جادوگر (حرفِ بی‌تعصب)',
     palette: 'theater',
     music: 'theater',
     grid: buildInterior(22, 16, { x: 11, y: 14 }, [
@@ -313,9 +313,9 @@ export const MAPS = {
       { x: 4, y: 5, type: 'stage', chapter: 6, stage: '6.1', label: '۶.۱ یخچال نیمه‌شب (خودِ امشب و فردا)', icon: '🌙' },
       { x: 11, y: 6, type: 'stage', chapter: 6, stage: '6.2', label: '۶.۲ خرید ساعت ۲ شب (قانون ۱۰-۱۰-۱۰)', icon: '🕙' },
       { x: 17, y: 5, type: 'stage', chapter: 6, stage: '6.3', label: '۶.۳ بازار سهام (زوم زمانی)', icon: '📉' },
-      { x: 4, y: 9, type: 'stage', chapter: 6, stage: '6.4', label: '۶.۴ بازی آنلاین رنکد (تیلت و قرارداد اولیس)', icon: '🎮' },
+      { x: 4, y: 9, type: 'stage', chapter: 6, stage: '6.4', label: '۶.۴ بازی آنلاین رنکد (قانون توقف تو آرامش)', icon: '🎮' },
       { x: 11, y: 9, type: 'stage', chapter: 6, stage: '6.5', label: '۶.۵ گزارشگر فوتبال (غلک کلمات قطعی)', icon: '🐱' },
-      { x: 17, y: 9, type: 'stage', chapter: 6, stage: '6.6', label: '۶.۶ صعود به قله (پیش‌مرگ و نقشه از آخر)', icon: '🏔️' },
+      { x: 17, y: 9, type: 'stage', chapter: 6, stage: '6.6', label: '۶.۶ صعود به قله (فکر خطرها و برنامه از آخر)', icon: '🏔️' },
       { x: 6, y: 12, type: 'stage', chapter: 6, stage: '6.7', label: '۶.۷ دفتر پیش‌بینی لیگ (درخت احتمال)', icon: '🌳' },
       { x: 11, y: 3, type: 'stage', chapter: 6, stage: 'boss', label: 'باس فصل ۶: ساعت‌ساز (برنامه‌ی خروج)', icon: '🕰️' }
     ],

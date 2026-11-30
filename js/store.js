@@ -96,7 +96,7 @@ export const SPECIAL_CARDS = [
   { id: 'bet_scholar', title: 'کارت ویژه: شرط‌نگار دقیق', desc: 'حداقل ۳ پیش‌بینی در دفتر شرط‌ها ثبت کن', icon: '📒', rewardCoins: 20 },
   { id: 'half_mystery', title: 'کارت ویژه: نیمه‌ی راز کافه', desc: '۳ سرنخ از ۶ سرنخ کافه را پیدا کن', icon: '🗝️', rewardCoins: 40 },
   { id: 'star_collector', title: 'کارت ویژه: ۶ ستاره', desc: 'حداقل ۶ ستاره (★) جمع کن', icon: '🌟', rewardCoins: 30 },
-  { id: 'codex_half', title: 'کارت ویژه: نیمی از کتاب', desc: 'حداقل ۱۶ کارت مفهوم را باز کن', icon: '🃏', rewardCoins: 35 },
+  { id: 'codex_half', title: 'کارت ویژه: نصف راه!', desc: 'حداقل ۱۶ کارت یادگیری رو باز کن', icon: '🃏', rewardCoins: 35 },
   { id: 'case_closed', title: 'کارت ویژه: پرونده بسته شد', desc: 'برج آقای حتماً را کامل کن', icon: '🏆', rewardCoins: 75 }
 ];
 
