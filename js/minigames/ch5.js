@@ -1,64 +1,113 @@
-// Chapter 5: Magician's Theater (CUDOS) — Plain Everyday Persian + How-To Guides
+// Chapter 5 v2: 5.1 Nurse Handover (C), 5.2 Blind Food Test (U), 5.3 Outcome-Blind Game (D), 5.4 Ping-Pong Dialogue (O), Boss Detective Board
 import { store } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { howtoBox, finishStageScreen, checkAssistOffer } from './common.js';
+import {
+  showConceptCard,
+  openGameShell,
+  finishV2Stage,
+  vibrateFeedback,
+  checkAssistOffer
+} from './common.js';
 
-export function launchCh5Stage(stageId, onDone) {
-  const data = window.GAME_DATA.ch5;
-  if (stageId === '5.1') runStage5_1(data.sharing_5_1, onDone);
-  else if (stageId === '5.2') runStage5_2(data.universalism_5_2, onDone);
-  else if (stageId === '5.3') runStage5_3(data.disinterested_5_3, onDone);
-  else if (stageId === '5.4') runStage5_4(data.skepticism_5_4, onDone);
-  else if (stageId === 'boss') checkAssistOffer(5, (assist) => runCh5Boss(data.boss_magic, assist, onDone));
+export function launchCh5Stage(stage, onDone) {
+  if (stage === '5.1') showConceptCard('5.1', () => runStage5_1(onDone));
+  else if (stage === '5.2') showConceptCard('5.2', () => runStage5_2(onDone));
+  else if (stage === '5.3') showConceptCard('5.3', () => runStage5_3(onDone));
+  else if (stage === '5.4') showConceptCard('5.4', () => runStage5_4(onDone));
+  else if (stage === 'boss') checkAssistOffer(5, (assist) => showConceptCard('boss5', () => runCh5Boss(assist, onDone)));
 }
 
-function runStage5_1(sh, onDone) {
-  const picked = new Set();
-  let outcomeFirst = false;
+// 5.1 Nurse Handover (C): order 8 cards, keep 5 relevant + outcome last (Sec 15.1)
+function runStage5_1(onDone) {
+  const rng = createRng('nurse_handover');
+  let list = rng.shuffle(window.GAME_DATA.ch5.nursing_cards || []).map(c => ({
+    ...c,
+    included: c.kind !== 'irr'
+  }));
+  // Ensure randomized order where sometimes outcome is near top initially
+  const includedIds = new Set(list.map(c => c.id));
 
   const render = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🗃️ ۵.۱ عادت اول: همه‌ی اطلاعات رو رو کن (اتاق کیانا)</div>
-          <div class="modal-subtitle">پرونده: ${sh.title}</div>
+    const chosen = list.filter(c => includedIds.has(c.id));
+    openGameShell({
+      cardId: '5.1',
+      taskText: 'کارت‌های بی‌ربط را بردار و «نتیجه‌ی نهایی» را بفرست آخر',
+      step: 1,
+      totalSteps: 1,
+      domain: 'nursing',
+      gestureType: 'tap',
+      gestureHint: 'با ▲/▼ ترتیب را عوض کن و کارت بی‌ربط را خط بزن',
+      bodyHtml: `
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow-y:auto">
+          ${list.map((c, i) => {
+            const on = includedIds.has(c.id);
+            return `
+              <div class="card-box" style="margin:0;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;opacity:${on ? 1 : 0.45};border-color:${c.kind === 'outcome' ? '#f4b942' : ''}">
+                <div style="min-width:0;flex:1;font-size:12.5px">
+                  <span style="color:#94a3b8">${i + 1}.</span> ${c.text}
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0">
+                  <button type="button" class="btn btn-sm n-up" data-i="${i}" style="min-width:34px;padding:2px 6px" ${i === 0 ? 'disabled' : ''}>▲</button>
+                  <button type="button" class="btn btn-sm n-dn" data-i="${i}" style="min-width:34px;padding:2px 6px" ${i === list.length - 1 ? 'disabled' : ''}>▼</button>
+                  <button type="button" class="btn btn-sm ${on ? 'btn-ok' : 'btn-danger'} n-tg" data-id="${c.id}" style="padding:2px 8px">${on ? '✓' : 'حذف'}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
-      </div>
-      ${howtoBox('اگه می‌خوای دوستانت درست قضاوت کنن، همه‌ی نکته‌های مهم (حتی چیزهای تلخ و نگران‌کننده) رو بهشون بگو و حواست باشه خبرِ نتیجه‌ی آخر رو همون اول لو ندی (تیکِ پایین رو نزن تا نظرشون خراب نشه!). کارت‌های بی‌ربط رو هم انتخاب نکن.')}
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto">
-        ${sh.cards.map(c => `
-          <button class="choice-btn ${picked.has(c.id) ? 'btn-primary' : ''}" data-sh="${c.id}">
-            ${picked.has(c.id) ? '✓ [به گروه می‌گم] ' : '☐ '} ${c.text}
-          </button>
-        `).join('')}
-      </div>
-      <div class="card-box" style="margin-top:10px">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-          <input type="checkbox" id="sh-ord" ${outcomeFirst ? 'checked' : ''} />
-          <span>نتیجه‌ی آخرش رو همین اول به گروه بگم! (کار خوبیه؟)</span>
-        </label>
-      </div>
-      <button class="btn btn-ok" style="width:100%" id="sh-go">تحویل اطلاعات به گروه ۵ نفره</button>
-    `);
-    document.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => {
-      const id = b.dataset.sh;
-      if (picked.has(id)) picked.delete(id); else picked.add(id);
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="n-send" ${chosen.length >= 2 ? '' : 'disabled'}>تحویل فرم شیفت به همکار ◀</button>`
+    });
+
+    document.querySelectorAll('.n-up').forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.i);
+      [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      audio.playSfx('click');
       render();
     });
-    document.getElementById('sh-ord').onchange = (e) => { outcomeFirst = e.target.checked; };
-    document.getElementById('sh-go').onclick = () => {
-      const relevant = sh.cards.filter(c => c.kind === 'relevant');
-      const relPicked = relevant.filter(c => picked.has(c.id)).length;
-      const irrelPicked = sh.cards.filter(c => c.kind === 'irrelevant' && picked.has(c.id)).length;
-      const compScore = Math.max(0, Math.round((relPicked / relevant.length) * 100) - irrelPicked * 15);
-      const ordScore = outcomeFirst ? 0 : 100;
-      const total = Math.round(0.5 * compScore + 0.5 * ordScore);
-      const panelDelta = outcomeFirst ? -20 : 0;
-      finishStageScreen({
-        chapter: 5, stage: '5.1', title: '۵.۱ عادت اول: روراستی و سانسور نکردن', score: total,
-        revealText: `وقتی نتیجه‌ی بد رو اول بگی، نظر بقیه حدود ${Math.abs(panelDelta)} نمره خراب می‌شه! گفتن همه‌ی حقایقِ مهم (حتی تلخ‌هاش) و نگه داشتن نتیجه برای آخر، کمک می‌کنه بقیه بی‌طرف نظر بدن.`,
+    document.querySelectorAll('.n-dn').forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.i);
+      [list[i + 1], list[i]] = [list[i], list[i + 1]];
+      audio.playSfx('click');
+      render();
+    });
+    document.querySelectorAll('.n-tg').forEach(b => b.onclick = () => {
+      const id = b.dataset.id;
+      if (includedIds.has(id)) includedIds.delete(id);
+      else includedIds.add(id);
+      audio.playSfx('click');
+      render();
+    });
+
+    document.getElementById('n-send').onclick = () => {
+      const activeList = list.filter(c => includedIds.has(c.id));
+      const relCount = activeList.filter(c => c.kind === 'rel').length;
+      const irrCount = activeList.filter(c => c.kind === 'irr').length;
+      const comp = Math.max(0, (relCount / 5) * 100 - irrCount * 15);
+      const outcomeIdx = activeList.findIndex(c => c.kind === 'outcome');
+      const outcomeLast = outcomeIdx === activeList.length - 1;
+      const orderScore = outcomeLast ? 100 : (outcomeIdx === 0 ? 0 : 40);
+      const total = Math.round(0.5 * comp + 0.5 * orderScore);
+      const colQuality = outcomeLast ? 80 : 60;
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0;font-size:12.5px">
+          📊 کیفیت تصمیم همکار تحویل‌گیرنده: <b>${colQuality}</b> از ۱۰۰ (${outcomeLast ? 'نتیجه آخر بود' : 'نتیجه اول گفته شد و ۲۰ واحد افت کرد!'}).
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 5,
+        stage: '5.1',
+        cardId: '5.1',
+        title: 'تحویل شیفت پرستار (C)',
+        score: total,
+        axis: 'SBI',
+        reflectionText: `${relCount} از ۵ داده‌ی مهم را گذاشتی و نتیجه‌ی نهایی ${outcomeLast ? 'آخر فرم بود ✓' : 'آخر فرم نبود ✗'}.`,
+        revealHtml,
+        onReplay: () => runStage5_1(onDone),
+        onNext: () => showConceptCard('5.2', () => runStage5_2(onDone)),
         onDone
       });
     };
@@ -66,277 +115,452 @@ function runStage5_1(sh, onDone) {
   render();
 }
 
-function runStage5_2(ideas, onDone) {
-  let phase = 'named';
-  let idx = 0;
-  const namedRatings = [];
-  const anonRatings = [];
-  const rng = createRng('ch5_univ');
-  const anonOrder = rng.shuffle(ideas.map((_, i) => i));
+// 5.2 Blind Food Test (U): 3 recipes x 2 labels (6 tastings Round 1) + 6 blind tastings Round 2 (Sec 15.2)
+function runStage5_2(onDone) {
+  const dishes = window.GAME_DATA.ch5.cooking_dishes || [];
+  const rng = createRng('cooking_blind');
+  const r1Deck = rng.shuffle([
+    { dish: dishes[0], label: '👨‍🍳 سرآشپز مشهور' },
+    { dish: dishes[0], label: '👤 ناشناس' },
+    { dish: dishes[1], label: '👨‍🍳 سرآشپز مشهور' },
+    { dish: dishes[1], label: '👤 ناشناس' },
+    { dish: dishes[2], label: '👨‍🍳 سرآشپز مشهور' },
+    { dish: dishes[2], label: '👤 ناشناس' }
+  ]);
+  const r2Deck = rng.shuffle(r1Deck.map(x => ({ dish: x.dish, label: '🍽️ بشقاب بی‌برچسب (تست کور)' })));
 
-  const render = () => {
-    if (phase === 'named' && idx >= ideas.length) {
-      phase = 'anon';
+  let round = 1;
+  let idx = 0;
+  const r1Scores = [];
+  const r2Scores = [];
+  let sliderVal = 6;
+
+  const renderTasting = () => {
+    const deck = round === 1 ? r1Deck : r2Deck;
+    if (round === 1 && idx >= deck.length) {
+      round = 2;
       idx = 0;
+      renderTasting();
+      return;
     }
-    if (phase === 'anon' && idx >= ideas.length) {
-      let diffSum = 0;
-      for (let i = 0; i < ideas.length; i++) diffSum += Math.abs(namedRatings[i] - anonRatings[i]);
-      const sbi = diffSum / ideas.length;
-      const score = Math.max(0, Math.round(100 - sbi * 20));
-      finishStageScreen({
-        chapter: 5, stage: '5.2', title: '۵.۲ عادت دوم: حرف رو از گوینده جدا کن', score,
-        revealText: `میانگین تغییر نمره‌هات بین وقتی اسم گوینده رو می‌دیدی و وقتی بی‌نام بود: ${sbi.toFixed(2)} نمره! ایده‌ها کاملاً یکسان بودن — باید خودِ حرف رو بسنجیم، نه قیافه و اخلاق گوینده رو.`,
+    if (round === 2 && idx >= deck.length) {
+      // Compare Round 1 (same dish pairs or overall bias by label)
+      const diffs = [];
+      dishes.forEach(d => {
+        const fam = r1Scores.find(x => x.id === d.id && x.labeledFamous)?.val ?? 5;
+        const unk = r1Scores.find(x => x.id === d.id && !x.labeledFamous)?.val ?? 5;
+        diffs.push(Math.abs(fam - unk));
+      });
+      const avgDiff = diffs.reduce((a, b) => a + b, 0) / Math.max(1, diffs.length);
+      const score = Math.max(0, Math.round(100 - avgDiff * 20));
+      const aFam = r1Scores.find(x => x.id === 'A' && x.labeledFamous)?.val ?? 0;
+      const aUnk = r1Scores.find(x => x.id === 'A' && !x.labeledFamous)?.val ?? 0;
+
+      finishV2Stage({
+        chapter: 5,
+        stage: '5.2',
+        cardId: '5.2',
+        title: 'تست کور غذا (U)',
+        score,
+        axis: 'SBI',
+        reflectionText: `به دستور A وقتی برچسب مشهور داشت نمره‌ی ${aFam} و وقتی ناشناس بود نمره‌ی ${aUnk} دادی (اختلاف میانگین: ${avgDiff.toFixed(1)}).`,
+        onReplay: () => runStage5_2(onDone),
+        onNext: () => showConceptCard('5.3', () => runStage5_3(onDone)),
         onDone
       });
       return;
     }
 
-    const origIdx = phase === 'named' ? idx : anonOrder[idx];
-    const it = ideas[origIdx];
-    const speaker = phase === 'named'
-      ? (it.biasDir < 0 ? it.unlikedSpeaker : it.likedSpeaker)
-      : '🎭 گوینده‌ی ناشناس (نقاب بی‌نام)';
-
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🎭 ۵.۲ اتاق اوریا: ${phase === 'named' ? 'دور اول (با اسم گوینده)' : 'دور دوم (بی‌نام!)'} — ${idx + 1}/8</div>
-          <div class="modal-subtitle">از ۱ تا ۱۰ به این فکر نمره بده</div>
+    const item = deck[idx];
+    sliderVal = 6;
+    openGameShell({
+      cardId: '5.2',
+      taskText: round === 1 ? 'با دیدن برچسب غذا نمره بده' : 'دور ۲ (تست کور): بدون برچسب نمره بده',
+      step: (round - 1) * 6 + idx + 1,
+      totalSteps: 12,
+      domain: 'cooking',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="font-size:38px">🍽️</div>
+          <span class="pill-badge" style="align-self:center">${item.label}</span>
+          <strong style="font-size:17px;color:var(--accent-strong)">${item.dish.name}</strong>
+          <div style="font-size:13px;color:#cbd5e1">${item.dish.desc}</div>
         </div>
-      </div>
-      ${howtoBox('ببین این فکر چقدر خوب و منطقیه و از ۱ تا ۱۰ بهش نمره بده. حواست باشه گول محبوب بودن یا بداخلاق بودن گوینده‌اش رو نخوری!')}
-      <div class="card-box">
-        <div class="pill-badge" style="margin-bottom:6px">${speaker}</div>
-        <p style="font-size:15px">${it.idea}</p>
-      </div>
-      <div class="slider-row"><span>نمره‌ی تو به این ایده:</span><input type="range" id="u-r" min="1" max="10" value="5" oninput="document.getElementById('u-rv').textContent=this.value" /><b id="u-rv">5</b></div>
-      <button class="btn btn-primary" id="u-next">ثبت نمره ◀</button>
-    `);
-    document.getElementById('u-next').onclick = () => {
-      const val = Number(document.getElementById('u-r').value);
-      if (phase === 'named') namedRatings[origIdx] = val;
-      else anonRatings[origIdx] = val;
+        <div class="card-box" style="margin:0">
+          <div class="slider-row">
+            <span>نمره‌ی طعم (۱ تا ۱۰):</span>
+            <input type="range" id="ck-sl" min="1" max="10" value="${sliderVal}" />
+            <b id="ck-v">${sliderVal}</b>
+          </div>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="ck-next">ثبت نمره ◀</button>`
+    });
+    const sl = document.getElementById('ck-sl');
+    sl.oninput = () => { sliderVal = Number(sl.value); document.getElementById('ck-v').textContent = String(sliderVal); };
+    document.getElementById('ck-next').onclick = () => {
+      if (round === 1) {
+        r1Scores.push({ id: item.dish.id, labeledFamous: item.label.includes('مشهور'), val: sliderVal });
+      } else {
+        r2Scores.push({ id: item.dish.id, val: sliderVal });
+      }
+      audio.playSfx('click');
       idx++;
-      render();
+      renderTasting();
     };
   };
-  render();
+  renderTasting();
 }
 
-function runStage5_3(dis, onDone) {
-  let pickedAdv = null;
-  let bIdx = 0;
-  let phase = 'partA';
-  const r1 = [], r2 = [];
+// 5.3 Outcome-Blind Game (D): Part A rate 6 coach processes before & after outcome; Part B match 4 advisors (Sec 15.3)
+function runStage5_3(onDone) {
+  const procs = window.GAME_DATA.ch5.coach_processes || [];
+  const motives = window.GAME_DATA.ch5.advisor_motives || [];
+  const preRatings = {};
+  const postRatings = {};
+  const matches = {};
+  let phase = 'pre'; // pre -> post -> match
+  let idx = 0;
 
   const render = () => {
-    if (phase === 'partA') {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">⚖️ ۵.۳ عادت سوم: کی نفع شخصی داره؟ (اتاق دانیال — بخش ۱)</div></div>
-        ${howtoBox('می‌خوایم یه دستگاه بخریم و ۴ نفر نظر می‌دن. ببین کی پول یا سود شخصی از معامله نداره و راست‌حسینی نظر می‌ده، و همون رو انتخاب کن!')}
-        <div class="grid-2">
-          ${dis.advisors.map(a => `
-            <div class="card-box" style="margin-bottom:0">
-              <strong>${a.name}</strong>
-              <p style="font-size:13px;margin:6px 0">"${a.quote}"</p>
-              <div style="font-size:12px;color:#fde68a;margin-bottom:6px">نفعش چیه؟ ${a.motive}</div>
-              <button class="btn btn-sm btn-primary" data-adv="${a.id}">این بی‌طرفه، با این مشورت می‌کنم</button>
+    if (phase === 'pre' && idx < procs.length) {
+      const p = procs[idx];
+      let val = 6;
+      openGameShell({
+        cardId: '5.3',
+        taskText: 'بخش الف — کیفیت روش مربی را (بدون نتیجه) نمره بده',
+        step: idx + 1,
+        totalSteps: 13,
+        domain: 'football',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <div style="font-size:32px">📋⚽</div>
+            <p style="font-size:15px;font-weight:700">${p.process}</p>
+          </div>
+          <div class="card-box" style="margin:0">
+            <div class="slider-row"><span>نمره (۱ تا ۱۰):</span><input type="range" id="ob-sl" min="1" max="10" value="${val}" /><b id="ob-v">${val}</b></div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="ob-next">ثبت نمره ◀</button>`
+      });
+      const sl = document.getElementById('ob-sl');
+      sl.oninput = () => { val = Number(sl.value); document.getElementById('ob-v').textContent = String(val); };
+      document.getElementById('ob-next').onclick = () => {
+        preRatings[p.id] = val;
+        idx++;
+        if (idx >= procs.length) { phase = 'post'; idx = 0; }
+        render();
+      };
+      return;
+    }
+
+    if (phase === 'post' && idx < procs.length) {
+      const p = procs[idx];
+      let val = preRatings[p.id] || 6;
+      openGameShell({
+        cardId: '5.3',
+        taskText: 'نتیجه فاش شد! هنوز به همان تصمیم چه نمره‌ای می‌دهی؟',
+        step: 6 + idx + 1,
+        totalSteps: 13,
+        domain: 'football',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <p style="font-size:14.5px;font-weight:700">${p.process}</p>
+            <div class="feedback-banner info" style="margin:0">نتیجه: ${p.outcome} (نمره‌ی قبلیت: ${preRatings[p.id]})</div>
+          </div>
+          <div class="card-box" style="margin:0">
+            <div class="slider-row"><span>نمره‌ی الان (۱ تا ۱۰):</span><input type="range" id="ob-sl2" min="1" max="10" value="${val}" /><b id="ob-v2">${val}</b></div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="ob-next2">ثبت نمره‌ی دوم ◀</button>`
+      });
+      const sl2 = document.getElementById('ob-sl2');
+      sl2.oninput = () => { val = Number(sl2.value); document.getElementById('ob-v2').textContent = String(val); };
+      document.getElementById('ob-next2').onclick = () => {
+        postRatings[p.id] = val;
+        idx++;
+        if (idx >= procs.length) { phase = 'match'; }
+        render();
+      };
+      return;
+    }
+
+    // Part B: Match 4 advisors to motives
+    const roles = ['فروشنده', 'کارمزدبگیر', 'دوست', 'ناظر مستقل'];
+    const allChosen = motives.every(m => matches[m.id]);
+    openGameShell({
+      cardId: '5.3',
+      taskText: 'بخش ب — هر مشاور را به انگیزه‌اش وصل کن',
+      step: 13,
+      totalSteps: 13,
+      domain: 'football',
+      bodyHtml: `
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto">
+          ${motives.map(m => `
+            <div class="card-box" style="margin:0;padding:8px 10px">
+              <div style="font-size:12.5px;margin-bottom:6px">${m.quote}</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
+                ${roles.map(r => `
+                  <button type="button" class="btn btn-sm am-pick ${matches[m.id] === r ? 'btn-primary' : ''}" data-m="${m.id}" data-r="${r}" style="flex:1;min-width:74px">${r}</button>
+                `).join('')}
+              </div>
             </div>
           `).join('')}
         </div>
-      `);
-      document.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => {
-        pickedAdv = b.dataset.adv;
-        phase = 'blind1';
-        render();
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="ob-finish" ${allChosen ? '' : 'disabled'}>ثبت نتیجه ◀</button>`
+    });
+
+    document.querySelectorAll('.am-pick').forEach(b => b.onclick = () => {
+      matches[b.dataset.m] = b.dataset.r;
+      audio.playSfx('click');
+      render();
+    });
+
+    document.getElementById('ob-finish').onclick = () => {
+      const meanDelta = procs.reduce((s, p) => s + Math.abs((preRatings[p.id] || 0) - (postRatings[p.id] || 0)), 0) / procs.length;
+      const stability = Math.max(0, 100 - meanDelta * 20);
+      const rightMatches = motives.filter(m => matches[m.id] === m.correct).length;
+      const matchPct = (rightMatches / motives.length) * 100;
+      const score = Math.round(0.5 * stability + 0.5 * matchPct);
+      const changedCount = procs.filter(p => Math.abs((preRatings[p.id] || 0) - (postRatings[p.id] || 0)) >= 2).length;
+
+      finishV2Stage({
+        chapter: 5,
+        stage: '5.3',
+        cardId: '5.3',
+        title: 'بازی بدون نتیجه (D)',
+        score,
+        axis: 'RI',
+        reflectionText: `نمره‌ی ${changedCount} تصمیم را بعد از دیدن نتیجه عوض کردی و ${rightMatches} از ۴ انگیزه را درست تشخیص دادی.`,
+        onReplay: () => runStage5_3(onDone),
+        onNext: () => showConceptCard('5.4', () => runStage5_4(onDone)),
+        onDone
       });
-    } else if (phase === 'blind1') {
-      if (bIdx >= dis.blindDecisions.length) { phase = 'blind2'; bIdx = 0; render(); return; }
-      const d = dis.blindDecisions[bIdx];
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">⚖️ بخش ۲: امتیاز به روش تصمیم (بدون دونستنِ نتیجه‌ی آخر) — ${bIdx + 1}/6</div></div>
-        ${howtoBox('اول فقط ببین روشش چطور بوده و از ۱ تا ۱۰ نمره بده. بعدش می‌بینیم آخرش چی شده تا ببینیم چقدر رو حرفت می‌مونی!')}
-        <div class="card-box"><p>${d.process}</p></div>
-        <div class="slider-row"><span>نمره به روش تصمیم (۱ تا ۱۰):</span><input type="range" id="d1-r" min="1" max="10" value="5" oninput="document.getElementById('d1-v').textContent=this.value" /><b id="d1-v">5</b></div>
-        <button class="btn btn-primary" id="d1-ok">ثبت نمره ◀</button>
-      `);
-      document.getElementById('d1-ok').onclick = () => { r1.push(Number(document.getElementById('d1-r').value)); bIdx++; render(); };
-    } else {
-      if (bIdx >= dis.blindDecisions.length) {
-        const partAScore = pickedAdv === 'adv4' ? 100 : 30;
-        let driftSum = 0;
-        for (let i = 0; i < r1.length; i++) driftSum += Math.abs(r1[i] - r2[i]);
-        const partBScore = Math.max(0, Math.round(100 - (driftSum / r1.length) * 20));
-        const total = Math.round(0.5 * partAScore + 0.5 * partBScore);
-        finishStageScreen({
-          chapter: 5, stage: '5.3', title: '۵.۳ عادت سوم: دیدن نفع شخصی و بی‌طرفی', score: total,
-          revealText: `امتیاز انتخاب مشاور بی‌طرف: ${partAScore}٪ | پایبندی به نمره‌ی روشت بعد از دیدن نتیجه: ${partBScore}٪.`,
-          onDone
-        });
-        return;
-      }
-      const d = dis.blindDecisions[bIdx];
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">⚖️ بخش ۲ (حالا نتیجه‌ی آخرش رو ببین!) — ${bIdx + 1}/6</div></div>
-        <div class="card-box">
-          <p><strong>روش کارش:</strong> ${d.process}</p>
-          <p style="margin-top:6px;color:#ffd166"><strong>آخرش چی شد؟</strong> ${d.outcome}</p>
-        </div>
-        <div class="slider-row"><span>هنوز به کیفیتِ روشی که انتخاب کرده بود چه نمره‌ای می‌دی؟</span><input type="range" id="d2-r" min="1" max="10" value="${r1[bIdx]}" oninput="document.getElementById('d2-v').textContent=this.value" /><b id="d2-v">${r1[bIdx]}</b></div>
-        <button class="btn btn-primary" id="d2-ok">ثبت نمره ◀</button>
-      `);
-      document.getElementById('d2-ok').onclick = () => { r2.push(Number(document.getElementById('d2-r').value)); bIdx++; render(); };
-    }
+    };
   };
   render();
 }
 
-function runStage5_4(sk, onDone) {
-  let idx = 0, wins = 0;
-  const renderDialogue = () => {
-    if (idx >= sk.dialogues.length) {
-      const score = Math.round((wins / sk.dialogues.length) * 100);
-      finishStageScreen({
-        chapter: 5, stage: '5.4', title: '۵.۴ عادت چهارم: مخالفتِ دوستانه', score,
-        revealText: `توی ${wins} از ۳ گفت‌وگو بدون اینکه طرف گارد بگیره و قهر کنه، اشتباهش رو با ادب و کنجکاوی مطرح کردی!`,
+// 5.4 Dialogue Ping-Pong (O): 3 friends, 5 turns, keep openness > 50 AND raise flaw in turns 3-5 (Sec 15.4)
+function runStage5_4(onDone) {
+  const friends = window.GAME_DATA.ch5.pingpong_friends || [];
+  let fIdx = 0;
+  let wins = 0;
+  let turn = 1;
+  let openness = friends[0]?.startOpen || 65;
+  let flawRaised = false;
+
+  const resetFriend = () => {
+    turn = 1;
+    openness = friends[fIdx]?.startOpen || 60;
+    flawRaised = false;
+  };
+
+  const renderTurn = () => {
+    if (fIdx >= friends.length) {
+      const score = Math.round((wins / friends.length) * 100);
+      finishV2Stage({
+        chapter: 5,
+        stage: '5.4',
+        cardId: '5.4',
+        title: 'پینگ‌پنگ گفت‌وگو (O)',
+        score,
+        axis: 'SBI',
+        reflectionText: `با ${wins} نفر از ۳ دوستت توانستی هم اشکال را بگویی و هم گشودگی بالای ۵۰ بماند.`,
+        onReplay: () => runStage5_4(onDone),
+        onNext: () => checkAssistOffer(5, (a) => showConceptCard('boss5', () => runCh5Boss(a, onDone))),
         onDone
       });
       return;
     }
 
-    const dlg = sk.dialogues[idx];
-    let openness = 60, challenged = false, turns = 0;
-
-    const renderTurn = () => {
-      if (turns >= 3 || openness < 50 || challenged) {
-        if (challenged && openness >= 50) wins++;
-        idx++;
-        renderDialogue();
-        return;
+    const fr = friends[fIdx];
+    const inFlawWindow = turn >= 3;
+    const options = [
+      {
+        label: inFlawWindow
+          ? '«موافقم و می‌خوای نظر من درباره‌ی اشکال ریسکش رو بشنوی؟» (+۱۴ گشودگی، طرح اشکال ✓)'
+          : '«موافقم و چه چیزی نظرت رو عوض می‌کنه؟» (+۱۲ گشودگی)',
+        delta: inFlawWindow ? 14 : 12,
+        isFlaw: inFlawWindow
+      },
+      {
+        label: '«درسته، خب خودت چی فکر می‌کنی؟» (خنثی ۰)',
+        delta: 0,
+        isFlaw: false
+      },
+      {
+        label: '«ولی اشتباه می‌کنی! تو همیشه عجولانه تصمیم می‌گیری.» (−۲۵ گشودگی)',
+        delta: -25,
+        isFlaw: false
       }
-      ui.openModal(`
-        <div class="modal-header">
-          <div>
-            <div class="modal-title">🗣️ ۵.۴ اتاق امید: ${dlg.topic} (${idx + 1}/3)</div>
-            <div class="modal-subtitle">حوصله و گشودگیِ مخاطب برای گوش دادن: ${openness} از ۱۰۰ (نذار زیر ۵۰ بیاد!)</div>
+    ];
+
+    openGameShell({
+      cardId: '5.4',
+      taskText: `${fr.name} (نوبت ${turn}/۵): گشودگی را بالای ۵۰ نگه دار و در نوبت ۳ تا ۵ اشکال را بگو`,
+      step: fIdx * 5 + turn,
+      totalSteps: friends.length * 5,
+      domain: 'whatsapp',
+      meowMood: `گشودگی: ${openness}/100`,
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+            <strong>🗣️ ${fr.name}</strong>
+            <span class="pill-badge ${openness > 50 ? 'pill-good' : 'pill-bad'}">گشودگی: ${openness}٪ ${flawRaised ? '| اشکال گفته شد ✓' : ''}</span>
           </div>
+          <div class="tilt-track" style="width:100%;height:12px">
+            <div style="width:${openness}%;height:100%;background:${openness > 50 ? '#38c172' : '#ef5753'}"></div>
+          </div>
+          <p style="font-size:13.5px;color:#cbd5e1">${fr.topic}</p>
         </div>
-        ${howtoBox('می‌خوای به دوستت بگی حرفش یه اشکال داره، ولی اگه تند حرف بزنی گارد می‌گیره و گوش نمی‌ده! یه جمله‌ی محترمانه و کنجکاو انتخاب کن که هم اشتباه رو نشون بده هم حوصله‌اش بالای ۵۰ بمونه.')}
-        <div class="card-box"><p><strong>${dlg.npc}:</strong> «${dlg.flaw}»</p></div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          ${sk.options.map((op, i) => `<button class="choice-btn" data-op="${i}">${op.text}</button>`).join('')}
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${options.map((op, oi) => `<button type="button" class="choice-btn pp-opt" data-oi="${oi}">${op.label}</button>`).join('')}
         </div>
-      `);
-      document.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
-        const op = sk.options[Number(b.dataset.op)];
-        store.checkTextForSwear(op.text);
-        openness = Math.max(0, Math.min(100, openness + op.effect.openness));
-        if (op.challenge && op.effect.openness > 0 && openness >= 50) challenged = true;
-        turns++;
-        renderTurn();
-      });
-    };
-    renderTurn();
+      `
+    });
+
+    document.querySelectorAll('.pp-opt').forEach(b => b.onclick = () => {
+      const op = options[Number(b.dataset.oi)];
+      openness = Math.max(0, Math.min(100, openness + op.delta));
+      if (op.isFlaw) flawRaised = true;
+      vibrateFeedback(op.delta >= 0);
+      audio.playSfx(op.delta >= 0 ? 'success' : 'fail');
+      if (turn >= 5) {
+        const won = openness > 50 && flawRaised;
+        if (won) wins++;
+        ui.toast(won ? `✓ ${fr.name} هم گوش داد هم اشکال را شنید!` : `✗ گفت‌وگو با ${fr.name} به دو شرط نرسید.`);
+        fIdx++;
+        resetFriend();
+      } else {
+        turn++;
+      }
+      renderTurn();
+    });
   };
-  renderDialogue();
+  renderTurn();
 }
 
-function runCh5Boss(bossData, assistMode, onDone) {
-  let step = 1;
-  const collected = new Set(bossData.observations.map(o => o.id));
-  let maskApplied = false;
-  const priors = { H1: 20, H2: 20, H3: 20, H4: 20, H5: 20 };
-  const posts = { H1: 10, H2: 10, H3: 55, H4: 15, H5: 10 };
+// Chapter 5 Boss: Detective Board — 5 suspects H1..H5 (H3 true), 10 clues, 4 CUDOS steps (Sec 15.5)
+function runCh5Boss(assistMode, onDone) {
+  const clues = window.GAME_DATA.ch5.detective_clues || [];
+  const suspects = ['H1', 'H2', 'H3', 'H4', 'H5'];
+  const collected = new Set();
+  let step = 1; // 1: Collect all 10, 2: Mask names, 3: Pre-clue priors, 4: Update after team challenge
+  const probs = { H1: 20, H2: 20, H3: 20, H4: 20, H5: 20 };
 
   const render = () => {
     if (step === 1) {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">👑 آزمون بزرگ فصل ۵ — گام ۱ از ۴: جمع کردن همه‌ی ۱۰ سرنخ</div></div>
-        ${howtoBox('استاد ایما روی صحنه یه نفرو غیب کرد! برای اینکه بفهمی کلک کار چیه، باید همه‌ی ۱۰ گزارش رو (حتی اون‌هایی که از گوینده‌شون خوشت نمیاد) نگه داری و حذف نکنی.')}
-        <div style="display:flex;flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto">
-          ${bossData.observations.map(o => `
-            <button class="choice-btn ${collected.has(o.id) ? 'btn-primary' : ''}" data-ob="${o.id}">
-              ${collected.has(o.id) ? '✓ ' : '☐ '} [${o.speaker} | اعتبار ${o.reliability}٪] ${o.text}
-            </button>
-          `).join('')}
-        </div>
-        <button class="btn btn-ok" style="margin-top:10px;width:100%" id="b5-s1">ادامه به گام ۲ (ماسک بی‌نام) ◀</button>
-      `);
-      document.querySelectorAll('[data-ob]').forEach(b => b.onclick = () => {
-        const id = b.dataset.ob;
-        if (collected.has(id)) collected.delete(id); else collected.add(id);
+      openGameShell({
+        cardId: 'boss5',
+        taskText: `گام ۱ از ۴ (جمع): هر ۱۰ سرنخ را روی تخته بردار (${collected.size}/۱۰)`,
+        step: 1,
+        totalSteps: 4,
+        domain: 'court',
+        bodyHtml: `
+          <div class="grid-2" style="max-height:52vh;overflow-y:auto">
+            ${clues.map(c => {
+              const on = collected.has(c.id);
+              return `
+                <button type="button" class="btn btn-sm ${on ? 'btn-ok' : ''}" data-dc="${c.id}" style="text-align:right;justify-content:flex-start">
+                  ${on ? '✓ ' : '+ '}${c.speaker}: ${c.text}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="b5-s1" ${collected.size >= 8 ? '' : 'disabled'}>گام بعدی: ماسک بی‌نام ◀</button>`
+      });
+      document.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => {
+        const id = b.dataset.dc;
+        if (collected.has(id)) collected.delete(id);
+        else collected.add(id);
+        audio.playSfx('click');
         render();
       });
       document.getElementById('b5-s1').onclick = () => { step = 2; render(); };
-    } else if (step === 2) {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">👑 گام ۲ از ۴: زدن ماسک بی‌نام روی گزارش‌ها</div></div>
-        ${howtoBox('بین شاهدها «آقای ترشرو» (همونی که ازش خوشت نمیومد) و «آقای حتماً» هم هستن! اگه ماسک بی‌نام بزنی، اسم‌ها پنهان می‌شن تا فقط روی شواهد تمرکز کنی.')}
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-primary" style="flex:1" id="b5-mask">🎭 ماسک بی‌نام بزن (همه بشن «گزارشگر ناشناس»)</button>
-          <button class="btn" style="flex:1" id="b5-nomask">بدون ماسک ادامه بده</button>
-        </div>
-      `);
-      document.getElementById('b5-mask').onclick = () => { maskApplied = true; step = 3; render(); };
-      document.getElementById('b5-nomask').onclick = () => { maskApplied = false; step = 3; render(); };
-    } else if (step === 3) {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">👑 گام ۳ از ۴: حدس اولیه‌ات چیه؟</div></div>
-        ${howtoBox('قبل از بررسی دقیقِ سرنخ‌ها، با خط‌کش بگو به هر کدوم از این ۵ توضیح چند درصد شانس می‌دی.')}
-        ${bossData.hypotheses.map(h => `
-          <div class="slider-row"><span>${h.id}: ${h.name}</span><input type="range" class="pr-sl" data-h="${h.id}" min="5" max="90" value="${priors[h.id]}" /><b>${priors[h.id]}٪</b></div>
-        `).join('')}
-        <button class="btn btn-primary" id="b5-s3">ثبت و رفتن به گام آخر ◀</button>
-      `);
-      document.querySelectorAll('.pr-sl').forEach(s => s.oninput = (e) => {
-        priors[s.dataset.h] = Number(e.target.value);
-        s.nextElementSibling.textContent = `${e.target.value}٪`;
-      });
-      document.getElementById('b5-s3').onclick = () => { step = 4; render(); };
-    } else {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">👑 گام ۴ از ۴: نتیجه‌گیری نهایی با ${collected.size} سرنخ</div></div>
-        ${howtoBox('حالا با توجه به سرنخ‌های پایین، امتیاز توضیح درست (احتمالاً توضیح آینه‌ی کج و دریچه‌ی مخفی، H3) رو بالا ببر!')}
-        ${assistMode ? '<div class="feedback-banner info">💡 راهنمای کمکی: شواهد H2، H4 و H5 رو رد کردن؛ H3 توضیح درستیه!</div>' : ''}
-        <div class="card-box" style="max-height:130px;overflow-y:auto;font-size:12px">
-          ${Array.from(collected).map(id => {
-            const o = bossData.observations.find(x => x.id === id);
-            return `<div>• <b>${maskApplied ? o.anonName : o.speaker}:</b> ${o.text}</div>`;
-          }).join('')}
-        </div>
-        ${bossData.hypotheses.map(h => `
-          <div class="slider-row"><span>${h.id}: ${h.name}</span><input type="range" class="po-sl" data-h="${h.id}" min="1" max="95" value="${posts[h.id]}" /><b>${posts[h.id]}٪</b></div>
-        `).join('')}
-        <button class="btn btn-ok" style="width:100%" id="b5-fin">اعلام راز شعبده ◀</button>
-      `);
-      document.querySelectorAll('.po-sl').forEach(s => s.oninput = (e) => {
-        posts[s.dataset.h] = Number(e.target.value);
-        s.nextElementSibling.textContent = `${e.target.value}٪`;
-      });
-      document.getElementById('b5-fin').onclick = () => {
-        const sumPost = Object.values(posts).reduce((a, b) => a + b, 0) || 1;
-        const pH3 = posts.H3 / sumPost;
-        const logBonus = Math.max(0, Math.min(60, Math.round(60 * (1 + Math.log10(Math.max(0.05, pH3))))));
-        const cudosBonus = (collected.size === 10 ? 10 : Math.round(collected.size)) + (maskApplied ? 10 : 0) + 10 + 10;
-        const score = Math.min(100, logBonus + cudosBonus);
-        const passed = score >= 65 && pH3 >= 0.4;
-        store.recordBossResult(5, score, passed);
-        if (passed) store.unlockTool('N');
-        ui.refreshHUD();
-        audio.playSfx(passed ? 'star' : 'fail');
-        ui.openModal(`
-          <div class="modal-header"><div class="modal-title">${passed ? '🎩 مچِ کلک شعبده‌باز رو گرفتی!' : '🎭 هنوز سرنخ‌ها کامل کنار هم چیده نشدن'}</div></div>
-          <div class="feedback-banner ${passed ? 'good' : 'bad'}">
-            <p>سهمی که به راز واقعی (H3) دادی: <b>${Math.round(pH3 * 100)}٪</b> | نمره: <b>${score} از ۱۰۰</b></p>
-            ${passed
-              ? '<p style="margin-top:6px">وقتی ماسک بی‌نام رو زدی، تازه فهمیدی حرف «آقای ترشرو» کاملاً دقیق بوده!<br/>🧩 <strong>سرنخ ۵ از گذشته‌ی کافه:</strong> «اخطارِ مشاور اخمویی که دوستش نداشتی (آقای ترشرو) درباره اجاره سنگین رو گوش ندادی!»<br/>🃏 کارت راهنمای فصل ۵ و ماسک بی‌نام (N) باز شدن!</p>'
-              : '<p style="margin-top:6px">باید همه‌ی ۱۰ گزارش رو نگه داری و از ماسک بی‌نام استفاده کنی.</p>'
-            }
+      return;
+    }
+
+    if (step === 2) {
+      openGameShell({
+        cardId: 'boss5',
+        taskText: 'گام ۲ از ۴ (ماسک): نام گوینده‌ها پنهان می‌شود',
+        step: 2,
+        totalSteps: 4,
+        domain: 'court',
+        bodyHtml: `
+          <div class="card-box" style="margin:0;max-height:48vh;overflow-y:auto;font-size:12.5px">
+            ${[...collected].map(id => {
+              const c = clues.find(x => x.id === id);
+              return `<div style="margin-bottom:5px">🎭 <b>گوینده‌ی ناشناس:</b> ${c.text}</div>`;
+            }).join('')}
           </div>
-          <button class="btn btn-primary" id="b5-end">ادامه ◀</button>
-        `);
-        document.getElementById('b5-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="b5-s2">ثبت ماسک بی‌نام و رفتن به برآورد اولیه ◀</button>`
+      });
+      document.getElementById('b5-s2').onclick = () => { step = 3; render(); };
+      return;
+    }
+
+    if (step === 3 || step === 4) {
+      const challengeMsg = step === 4
+        ? '👥 گام ۴ (مخالفت): داده‌ی H3 (اعتبار ۸۸٪ و ۹۵٪) بسیار سنگین‌تر از بقیه است! درصدهایت را به‌روز کن:'
+        : '🎯 گام ۳ (کور): احتمال اولیه‌ی هر ۵ مظنون را تنظیم کن:';
+      openGameShell({
+        cardId: 'boss5',
+        taskText: step === 3 ? 'گام ۳ از ۴: درصد اولیه را بده' : 'گام ۴ از ۴: با چالش تیم احتمال‌ها را به‌روز کن',
+        step,
+        totalSteps: 4,
+        domain: 'court',
+        bodyHtml: `
+          ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: ۶ سرنخ قوی از H3 حمایت می‌کنند.</div>' : ''}
+          <div class="feedback-banner info" style="margin:0;font-size:12.5px">${challengeMsg}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${suspects.map(h => `
+              <div class="slider-row" style="margin:2px 0">
+                <b style="min-width:34px">${h}</b>
+                <input type="range" class="h-sl" data-h="${h}" min="1" max="95" value="${probs[h]}" />
+                <b id="hv-${h}">${probs[h]}٪</b>
+              </div>
+            `).join('')}
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="b5-s34">${step === 3 ? 'شنیدن چالش گروه دوستان ◀' : 'اعلام مظنون نهایی و پرده‌برداری ◀'}</button>`
+      });
+
+      document.querySelectorAll('.h-sl').forEach(sl => sl.oninput = () => {
+        const h = sl.dataset.h;
+        probs[h] = Number(sl.value);
+        document.getElementById(`hv-${h}`).textContent = `${probs[h]}٪`;
+      });
+
+      document.getElementById('b5-s34').onclick = () => {
+        if (step === 3) { step = 4; render(); return; }
+        const sumP = Math.max(1, Object.values(probs).reduce((a, b) => a + b, 0));
+        const normH3 = probs.H3 / sumP;
+        const logNorm = Math.max(0, Math.min(60, Math.round(normH3 * 75)));
+        const stepBonus = (collected.size === 10 ? 10 : 5) + 30; // +10 per CUDOS step (max 40)
+        const total = Math.min(100, logNorm + stepBonus);
+        const passed = normH3 >= 0.30 && total >= 55;
+
+        store.recordBossResult(5, total, passed);
+        finishV2Stage({
+          chapter: 5,
+          stage: 'boss',
+          cardId: 'boss5',
+          title: 'تخته‌ی کارآگاه',
+          score: total,
+          passed,
+          axis: 'SBI',
+          reflectionText: `هر ${collected.size} سرنخ را جمع کردی و احتمال نهایی‌ات برای H3 حدود ${Math.round(normH3 * 100)}٪ شد.`,
+          revealHtml: passed
+            ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۵ آزاد شد + ماسک بی‌نام (N) باز شد!</b> هشدار آقای ترشرو هرچند لحن تلخی داشت ۹۰٪ درست بود.</div>`
+            : `<div class="feedback-banner" style="margin:0">همه ۱۰ سرنخ را بردار و بیشترین احتمال را به H3 بده.</div>`,
+          onReplay: () => runCh5Boss(assistMode, onDone),
+          onDone
+        });
       };
     }
   };

@@ -508,6 +508,25 @@ export class WorldEngine {
         hint.classList.add('hidden');
       }
     }
+
+    // Contextual single tool prompt (Sec 3.4)
+    const ctxBtn = document.getElementById('ctx-tool-btn');
+    if (ctxBtn) {
+      const s = store.state;
+      const unlocked = s.unlockedTools || [];
+      if (s.tilt >= 40 && (unlocked.includes('T') || s.settings?.qaMode)) {
+        ctxBtn.textContent = '⏳ ساعت جیبی (-۳۰ عصبانیت)';
+        ctxBtn.classList.remove('hidden');
+        ctxBtn.onclick = () => this.activateTool('T');
+      } else if (this.nearestTarget?.kind === 'npc' && (unlocked.includes('Z') || s.settings?.qaMode)) {
+        ctxBtn.textContent = '🔍 عینک احتمال روی این فرد';
+        ctxBtn.classList.remove('hidden');
+        ctxBtn.onclick = () => this.activateTool('Z');
+      } else {
+        ctxBtn.classList.add('hidden');
+        ctxBtn.onclick = null;
+      }
+    }
   }
 
   findEntityAtTile(map, tx, ty) {
@@ -613,19 +632,42 @@ export class WorldEngine {
       }
     }
 
-    // Overworld Pixel-Art Buildings + Completion Checkmarks / Locks
+    // Overworld Pixel-Art Buildings + Dimming & Lock Requirement Pill + Completion Checkmarks (Sec 3.4)
     if (hasBuildings) {
       map.buildings.forEach(b => {
         const bx = b.x * TILE - cam.x;
         const by = b.y * TILE - cam.y;
         const bw = b.w * TILE;
         const bh = b.h * TILE;
-        drawBuildingSprite(ctx, b.sprite, bx, by, bw, bh);
-
         const done = store.isBuildingCompleted(b.id);
         const unlocked = b.chapterLock ? store.isUnlocked(b.chapterLock) : true;
-        const badgeStatus = done ? 'done' : (!unlocked ? 'locked' : 'open');
-        drawStatusBadge(ctx, bx + bw / 2, by + 4, badgeStatus, this.tick);
+
+        ctx.save();
+        if (!unlocked) ctx.globalAlpha = 0.48;
+        drawBuildingSprite(ctx, b.sprite, bx, by, bw, bh);
+        ctx.restore();
+
+        if (!unlocked && b.chapterLock) {
+          const req = store.requiredStarsFor(b.chapterLock);
+          const lbl = `🔒 ${req}★ لازم`;
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1;
+          const pw = 66;
+          const pxBox = bx + bw / 2 - pw / 2;
+          const pyBox = by - 8;
+          ctx.fillRect(pxBox, pyBox, pw, 16);
+          ctx.strokeRect(pxBox, pyBox, pw, 16);
+          ctx.fillStyle = '#fecaca';
+          ctx.font = 'bold 9px Vazirmatn, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, bx + bw / 2, pyBox + 8.5);
+          ctx.restore();
+        } else {
+          drawStatusBadge(ctx, bx + bw / 2, by + 4, done ? 'done' : 'open', this.tick);
+        }
       });
     }
 
@@ -701,6 +743,53 @@ export class WorldEngine {
       tick: this.tick,
       cosmetics: eqCosmetics
     });
+
+    // Glowing Golden Directional Arrow toward Persistent Objective (Overworld outside buildings only, Sec 3.2)
+    if (hasBuildings) {
+      const goal = store.getNextGoalInfo();
+      if (goal && typeof goal.overworldX === 'number' && typeof goal.overworldY === 'number') {
+        const txPx = goal.overworldX * TILE + 16;
+        const tyPx = goal.overworldY * TILE + 16;
+        const dx = txPx - this.px;
+        const dy = tyPx - this.py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 36) {
+          const ang = Math.atan2(dy, dx);
+          const pulse = 0.75 + 0.25 * Math.sin(this.tick * 0.14);
+          const heroScreenX = this.px - cam.x;
+          const heroScreenY = this.py - cam.y;
+          const ax = heroScreenX + Math.cos(ang) * 34;
+          const ay = heroScreenY + Math.sin(ang) * 34;
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.rotate(ang);
+          ctx.globalAlpha = pulse;
+          ctx.fillStyle = '#ffd166';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(9, 0);
+          ctx.lineTo(-5, -6);
+          ctx.lineTo(-2, 0);
+          ctx.lineTo(-5, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Highlight target doorway beacon
+        const bx = txPx - cam.x;
+        const by = tyPx - cam.y;
+        const ringR = 14 + 3 * Math.sin(this.tick * 0.12);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx, by, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     if (glassOn) {
       ctx.save();

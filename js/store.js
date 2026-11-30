@@ -1,16 +1,24 @@
-// Persistent Store, Exact Educational Formulas, Dual Currencies, Journal, Swear Jar & Tilt
+// Persistent Store v2 — Educational Formulas, Real 5-Axis Tracking, Codex Cards & Telemetry
 import { createRng } from './rng.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SLOT_KEYS = ['city_of_prob_slot_1', 'city_of_prob_slot_2', 'city_of_prob_slot_3'];
 
 export const CHAPTER_WEIGHTS = {
-  1: { '1.1': 0.25, '1.2': 0.15, '1.3': 0.15, '1.4': 0.20, 'boss': 0.25 },
-  2: { '2.1': 0.15, '2.2': 0.15, '2.3': 0.20, '2.4': 0.15, '2.5': 0.15, 'boss': 0.20 },
-  3: { '3.1': 0.25, '3.2': 0.20, '3.3': 0.20, '3.4': 0.15, 'boss': 0.20 },
-  4: { '4.1': 0.25, '4.2': 0.20, '4.3': 0.15, '4.4': 0.15, '4.5': 0.10, 'boss': 0.15 },
+  1: { '1.1': 0.30, '1.2': 0.15, '1.3': 0.25, 'boss': 0.30 },
+  2: { '2.1': 0.15, '2.2': 0.15, '2.3': 0.25, '2.4': 0.20, 'boss': 0.25 },
+  3: { '3.1': 0.35, '3.2': 0.20, '3.3': 0.15, 'boss': 0.30 },
+  4: { '4.1': 0.25, '4.2': 0.25, '4.3': 0.15, '4.4': 0.10, 'boss': 0.25 },
   5: { '5.1': 0.15, '5.2': 0.15, '5.3': 0.15, '5.4': 0.20, 'boss': 0.35 },
-  6: { '6.1': 0.15, '6.2': 0.15, '6.3': 0.20, '6.4': 0.10, '6.5': 0.20, '6.6': 0.10, 'boss': 0.10 }
+  6: { '6.1': 0.10, '6.2': 0.10, '6.3': 0.15, '6.4': 0.20, '6.5': 0.10, '6.6': 0.15, '6.7': 0.05, 'boss': 0.15 }
+};
+
+export const CHAPTER_TOOLS = {
+  1: 'Z',
+  2: 'J',
+  4: 'H',
+  5: 'N',
+  6: 'T'
 };
 
 export const SWEAR_PATTERNS = [
@@ -22,6 +30,8 @@ export const SWEAR_PATTERNS = [
   'میدانستم',
   'حتماً',
   'حتما',
+  'قطعاً',
+  'قطعا',
   'نباید می‌کردم',
   'نباید میکردم',
   'بی‌شک',
@@ -29,19 +39,10 @@ export const SWEAR_PATTERNS = [
 ];
 
 export const COSMETICS = [
-  { id: 'hat_blue', name: 'کلاه کارآگاهی سرمه‌ای', price: 25, badge: '🧢', target: 'hero', desc: 'روی سر کاراکتر تو توی شهر و مغازه دیده می‌شه' },
-  { id: 'scarf_gold', name: 'شال‌گردن طلایی بینش', price: 35, badge: '🧣', target: 'hero', desc: 'دور گردن کاراکتر با باد حرکت می‌کنه' },
-  { id: 'cat_bell', name: 'زنگوله نقره‌ای میو', price: 30, badge: '🔔', target: 'cat', desc: 'به قلاده‌ی گربه‌ی سیاه (میو) آویزون می‌شه' },
-  { id: 'coat_teal', name: 'شنل برج ساعت', price: 45, badge: '🧥', target: 'hero', desc: 'شنل فیروزه‌ای شیک پشت کاراکترت' }
-];
-
-export const RANKS = [
-  { level: 1, minXp: 0, title: 'مسافر تازه‌وارد', icon: '🎒' },
-  { level: 2, minXp: 80, title: 'جست‌وجوگر سرنخ', icon: '🧭' },
-  { level: 3, minXp: 200, title: 'کارآگاه شهر احتمال', icon: '🔍' },
-  { level: 4, minXp: 380, title: 'داور منصف', icon: '⚖️' },
-  { level: 5, minXp: 600, title: 'استاد پیش‌بینی', icon: '⏳' },
-  { level: 6, minXp: 850, title: 'شوالیه بی‌حسرت', icon: '👑' }
+  { id: 'hat_blue', name: 'کلاه کارآگاهی سرمه‌ای', price: 25, badge: '🧢', target: 'hero', desc: 'روی سر کاراکتر توی شهر دیده می‌شه' },
+  { id: 'scarf_gold', name: 'شال‌گردن طلایی بینش', price: 35, badge: '🧣', target: 'hero', desc: 'شال طلایی همراه کاراکتر' },
+  { id: 'cat_bell', name: 'زنگوله نقره‌ای میو', price: 30, badge: '🔔', target: 'cat', desc: 'روی قلاده‌ی گربه‌ی سیاه (میو)' },
+  { id: 'coat_teal', name: 'شنل برج ساعت', price: 45, badge: '🧥', target: 'hero', desc: 'شنل فیروزه‌ای شیک' }
 ];
 
 export const MYSTERY_CLUES = [
@@ -49,66 +50,75 @@ export const MYSTERY_CLUES = [
     chapter: 1,
     title: 'سرنخ ۱: پرونده‌ی روز امضا',
     source: 'فصل ۱ — دادگاه نتیجه‌ها',
-    hook: 'همه می‌گن «از اول معلوم بود کافه می‌بنده!» — واقعاً همین‌طور بود؟',
-    reveal: 'در روزِ افتتاح کافه، طبق اطلاعات همون روز تصمیم تو منطقی بود (شانس شکست غیرعادی فقط ۳۵٪ بود). قاضی و بقیه دارن تصمیمِ دیروزت رو با نتیجه‌ی امروز قضاوت می‌کنن!'
+    hook: 'بفهم تصمیم افتتاح کافه دیوانگی بود یا بدشانسی!',
+    reveal: 'روز امضا با اطلاعات همان روز شانس کافه منطقی بود (احتمال شکست غیرعادی ۳۵٪). قاضی تصمیم دیروز را با نتیجه‌ی امروز قضاوت کرد.'
   },
   {
     chapter: 2,
-    title: 'سرنخ ۲: دفترچه‌ی حدس مشتری‌ها',
-    source: 'فصل ۲ — رادیو یقین',
-    hook: 'چرا فکر می‌کردی حتماً هر روز صف طولانی جلوی کافه می‌بندن؟',
-    reveal: 'به جای اینکه بازه‌ی واقعی «بین ۴۰ تا ۱۱۰ مشتری» رو در نظر بگیری، روی عددِ خوش‌بینانه ۱۰۰٪ قفل کرده بودی و شایعه‌های خوب رو سریع باور کردی.'
+    title: 'سرنخ ۲: دفترچه‌ی مشتری‌ها',
+    source: 'فصل ۲ — رادیو و ورزشگاه',
+    hook: 'چرا روی صف طولانی کافه «حتماً» بسته بودی؟',
+    reveal: 'به‌جای بازه‌ی «۴۰ تا ۱۱۰ مشتری»، روی خوش‌بینی ۱۰۰٪ قفل کرده بودی و شایعه‌ها را بی‌پرسش باور کردی.'
   },
   {
     chapter: 3,
     title: 'سرنخ ۳: فاکتورهای سه ماه اول',
     source: 'فصل ۳ — کافه‌ی بلورین',
-    hook: 'بسته شدن کافه فقط بدشانسی بود یا خودمون هم جایی کم گذاشتیم؟',
-    reveal: 'تقریباً ۶۰٪ ماجرا بدشانسی بود (تعمیر خیابانِ جلوی مغازه)، اما ۴۰٪ سهمِ انتخابِ خودت بود که صبحانه و منوی ارزون اضافه نکردی!'
+    hook: 'بسته شدن کافه شانس بود یا تصمیم خودت؟',
+    reveal: 'حدود ۴۰٪ بدشانسی بود (حفاری خیابان) و حدود ۴۰٪ انتخاب خودت که منوی صبحانه اضافه نکردی!'
   },
   {
     chapter: 4,
     title: 'سرنخ ۴: پیام‌های گروه دوستان',
     source: 'فصل ۴ — خانه‌ی دوستان',
-    hook: 'چرا هیچ‌کدوم از دوستات قبل از ضرر جلوت رو نگرفتن؟',
-    reveal: 'اطرافیانت فقط باهات تعارف داشتن و می‌گفتن «خیلی هم عالیه!»؛ هیچ‌کس جرات مخالفت دوستانه و گفتن عیب‌های واقعی رو نداشت.'
+    hook: 'چرا دوست‌هات قبل از ضرر جلوت رو نگرفتن؟',
+    reveal: 'هم‌تیمی‌ات فقط تعارف می‌کرد و می‌گفت «عالیه»؛ کسی مخالفت منصفانه نداشت.'
   },
   {
     chapter: 5,
-    title: 'سرنخ ۵: برگه‌ی هشدار مچاله‌شده',
+    title: 'سرنخ ۵: برگه‌ی هشدار مچاله',
     source: 'فصل ۵ — تئاتر جادوگر',
-    hook: 'کدوم آدمِ روراست بهت اخطار داد ولی چون از لحنش خوشت نیومد گوش ندادی؟',
-    reveal: 'آقای ترشرو ۴ ماه قبل گفته بود اجاره و برق این کوچه به ریسکش نمی‌ارزه؛ ولی تو حرفِ درستش رو به خاطر اخلاق تندش نادیده گرفتی!'
+    hook: 'کی بهت اخطار داد ولی از قیافه‌اش خوشت نیومد؟',
+    reveal: 'آقای ترشرو ۴ ماه قبل هشدار اجاره‌ی سنگین داد، اما چون از لحنش بدت آمد گوش ندادی!'
   },
   {
     chapter: 6,
-    title: 'سرنخ ۶: برگه‌ی قانونِ خط قرمز',
+    title: 'سرنخ ۶: قانون خط قرمز خروج',
     source: 'فصل ۶ — برج ساعت',
-    hook: 'چرا تا ماه هشتم صبر کردی و زودتر جلوی ضرر رو نگرفتی؟',
-    reveal: 'قبل از شروع شرط نگذاشته بودی که «اگه تا ماه پنجم فروش زیر فلان حد بود جمع می‌کنیم»؛ سرِ لجبازی و ترس از شکست، ۳ ماه بیشتر ضرر دادی.'
+    hook: 'چرا ۳ ماه دیرتر جلوی ضرر رو گرفتی؟',
+    reveal: 'قبل از شروع قاعده‌ی خروج ننوشته بودی؛ بعد از اولین ضرر از روی هیجان ماندی.'
   }
 ];
 
-export const ACHIEVEMENTS = [
-  { id: 'first_clue', title: 'اولین قدم کارآگاهی', desc: 'مقدمه یا اولین مرحله‌ی بازی رو تموم کن', icon: '🔎', rewardCoins: 15 },
-  { id: 'streak_3', title: 'روی دور موفقیت!', desc: '۳ مرحله رو پشت سر هم با نمره‌ی ۷۰ به بالا بگذرون', icon: '🔥', rewardCoins: 20 },
-  { id: 'streak_5', title: 'توقف‌ناپذیر', desc: '۵ مرحله‌ی متوالی رو با نمره‌ی ۷۰ به بالا رد کن', icon: '⚡', rewardCoins: 35 },
-  { id: 'fashion_meow', title: 'تیپ کارآگاهی و میو', desc: 'یه لباس یا زنگوله بخر و بپوشش', icon: '🎩', rewardCoins: 15 },
-  { id: 'bet_scholar', title: 'پژوهشگر شرط‌ها', desc: 'حداقل ۳ پیش‌بینی درصدی توی دفتر ثبت کن', icon: '📒', rewardCoins: 20 },
-  { id: 'half_mystery', title: 'نیمه‌ی راز کافه', desc: '۳ سرنخ از گذشته‌ی کافه رو کشف کن', icon: '🗝️', rewardCoins: 40 },
-  { id: 'star_collector', title: 'شکارچی ستاره‌ها', desc: 'حداقل ۶ ستاره (★) جمع کن', icon: '🌟', rewardCoins: 30 },
-  { id: 'case_closed', title: 'پرونده بسته شد!', desc: 'برج آقای حتماً رو با موفقیت تموم کن', icon: '🏆', rewardCoins: 75 }
+export const SPECIAL_CARDS = [
+  { id: 'first_clue', title: 'کارت ویژه: اولین قدم', desc: 'اولین بازی یا مرحله را کامل کن', icon: '🔎', rewardCoins: 15 },
+  { id: 'fashion_meow', title: 'کارت ویژه: استایل میو', desc: 'یک لباس یا زنگوله بخر و بپوش', icon: '🎩', rewardCoins: 15 },
+  { id: 'bet_scholar', title: 'کارت ویژه: شرط‌نگار دقیق', desc: 'حداقل ۳ پیش‌بینی در دفتر شرط‌ها ثبت کن', icon: '📒', rewardCoins: 20 },
+  { id: 'half_mystery', title: 'کارت ویژه: نیمه‌ی راز کافه', desc: '۳ سرنخ از ۶ سرنخ کافه را پیدا کن', icon: '🗝️', rewardCoins: 40 },
+  { id: 'star_collector', title: 'کارت ویژه: ۶ ستاره', desc: 'حداقل ۶ ستاره (★) جمع کن', icon: '🌟', rewardCoins: 30 },
+  { id: 'codex_half', title: 'کارت ویژه: نیمی از کتاب', desc: 'حداقل ۱۶ کارت مفهوم را باز کن', icon: '🃏', rewardCoins: 35 },
+  { id: 'case_closed', title: 'کارت ویژه: پرونده بسته شد', desc: 'برج آقای حتماً را کامل کن', icon: '🏆', rewardCoins: 75 }
 ];
 
+// Backward-compatible alias
+export const ACHIEVEMENTS = SPECIAL_CARDS;
+
+// Sec 9.4: convert Persian/Arabic digits, map Persian decimal separator '٫' -> '.', strip ',' / '٬' ONLY before exact 3 digits
 export function normalizeNum(val) {
   if (typeof val === 'number') return val;
   if (!val && val !== 0) return NaN;
-  const s = String(val)
+  let s = String(val)
     .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[,٬\s]/g, '')
-    .trim();
+    .trim()
+    .replace(/\s+/g, '');
   if (!s) return NaN;
+  // Convert Persian decimal separator to dot
+  s = s.replace(/٫/g, '.');
+  // Strip thousand separators (comma or Arabic thousands sep followed by exact 3 digits)
+  s = s.replace(/[,٬](?=\d{3}(?!\d))/g, '');
+  // If user still typed a single comma as decimal (e.g. "12,5"), treat it as decimal dot
+  if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
   return Number(s);
 }
 
@@ -148,7 +158,9 @@ export function calcGroupQ(picked) {
   const avgD = picked.reduce((s, m) => s + m.D, 0) / 3;
   const avgA = picked.reduce((s, m) => s + m.A, 0) / 3;
   const avgO = picked.reduce((s, m) => s + m.O, 0) / 3;
-  const raw = 100 * (0.3 * diversity + 0.3 * (avgD / 10) + 0.3 * (avgA / 10) + 0.1 * (1 - avgO / 10));
+  const sameAsHero = picked.filter(m => m.background === 'A').length;
+  const echoPenalty = sameAsHero >= 2 ? 0.06 : 0;
+  const raw = 100 * Math.max(0, 0.3 * diversity + 0.3 * (avgD / 10) + 0.3 * (avgA / 10) + 0.1 * (1 - avgO / 10) - echoPenalty);
   return Math.round(raw * 10) / 10;
 }
 
@@ -176,55 +188,53 @@ export function defaultState(slotIdx = 0) {
     slot: slotIdx,
     updatedAt: new Date().toISOString(),
     playerName: 'مسافر',
+    heroStyleIdx: 0,
+    heroColorIdx: 7,
+    characterCustomized: false,
     prologueDone: false,
-    tourDone: false,
-    prologueStage: 0, // 0: start/pretest, 1: 0.1 train, 2: 0.2 plaza trap, 3: 0.3 coin flip, 4: 0.4 station unlock
+    prologueStage: 0, // 0: station poker -> 1: story pretest -> 2: overworld
     coins: 100,
     tilt: 0,
     jarCount: 0,
-    unlockedTools: ['Z', 'J', 'B'], // H unlocked Ch3, N unlocked Ch4, T unlocked Ch6
+    unlockedTools: [], // Unlocked progressively by chapters (B Codex on first card; Ch1->Z, Ch2->J, Ch4->H, Ch5->N, Ch6->T)
     activeTool: null,
     cosmeticsOwned: [],
     equippedCosmetic: null,
     equippedCosmetics: [],
-    xp: 0,
     streak: 0,
-    achievements: [],
-    worldPos: { map: 'station', x: 7, y: 8 },
-    // Per chapter progress
+    achievements: [], // unlocked SPECIAL_CARDS ids
+    codexUnlocked: [], // unlocked concept card IDs (up to 32)
+    seenConcepts: [], // concept IDs whose pre-game card was already read once
+    seenGestures: [], // gesture types already demonstrated ('swipe', 'drag', 'slider', 'timing', 'tap')
+    lastSummary: 'سفر تازه شروع شد.',
+    analyticsConsent: false,
+    analytics: [],
+    worldPos: { map: 'station', x: 9, y: 8 },
     chapters: {
-      1: { stars: 0, dq: 0, stages: {}, fails: 0, assistMode: false, bossDone: false },
-      2: { stars: 0, dq: 0, stages: {}, fails: 0, assistMode: false, bossDone: false },
-      3: { stars: 0, dq: 0, stages: {}, fails: 0, assistMode: false, bossDone: false },
-      4: { stars: 0, dq: 0, stages: {}, fails: 0, assistMode: false, bossDone: false },
-      5: { stars: 0, dq: 0, stages: {}, fails: 0, assistMode: false, bossDone: false },
-      6: { stars: 0, dq: 0, stages: {}, fails: 0, assistMode: false, bossDone: false }
+      1: { stars: 0, dq: 0, stages: {}, fails: 0, streakFails: 0, assistMode: false, bossDone: false },
+      2: { stars: 0, dq: 0, stages: {}, fails: 0, streakFails: 0, assistMode: false, bossDone: false },
+      3: { stars: 0, dq: 0, stages: {}, fails: 0, streakFails: 0, assistMode: false, bossDone: false },
+      4: { stars: 0, dq: 0, stages: {}, fails: 0, streakFails: 0, assistMode: false, bossDone: false },
+      5: { stars: 0, dq: 0, stages: {}, fails: 0, streakFails: 0, assistMode: false, bossDone: false },
+      6: { stars: 0, dq: 0, stages: {}, fails: 0, streakFails: 0, assistMode: false, bossDone: false }
     },
     memoryShards: [], // 1..6
-    guideCards: [], // 1..6
     sideQuestsDone: [],
     inspectedClaims: [],
-    bets: [], // {id, text, p, stake, outcome(null|0|1), chapter, dueStep, reviewed, feedback}
+    bets: [],
     stepCounter: 0,
-    pretest: null, // { answers: [], scores: {RI,CAL,SSI,SBI,HBI}, done: false }
+    skillHistory: { RI: [], CAL: [], SSI: [], SBI: [], HBI: [] },
+    pretest: null,
     posttest: null,
     tower: { done: false, ending: null, fs: 0, fl1: 0, fl2: 0, fl3: 0 },
+    ch3CafeSplits: null,
+    ch4PickedGroup: null,
     settings: {
       musicMute: false,
       sfxMute: false,
       reducedMotion: false,
-      textSpeed: 'normal', // slow | normal | fast
+      largeText: false,
       qaMode: false
-    },
-    metricsLog: {
-      resultingCount: 0,
-      resultingTotal: 0,
-      intervalHits: 0,
-      intervalTotal: 0,
-      sbCorrect: 0,
-      sbTotal: 0,
-      habitCorrect: 0,
-      habitTotal: 0
     }
   };
 }
@@ -244,6 +254,16 @@ class GameStore {
     for (const fn of this.listeners) fn(this.state, event, payload);
   }
 
+  trackEvent(name, data = {}) {
+    if (!Array.isArray(this.state.analytics)) this.state.analytics = [];
+    this.state.analytics.push({
+      name,
+      t: new Date().toISOString(),
+      ...data
+    });
+    if (this.state.analytics.length > 250) this.state.analytics.shift();
+  }
+
   listSlots() {
     return SLOT_KEYS.map((key, idx) => {
       try {
@@ -256,6 +276,7 @@ class GameStore {
           empty: false,
           stars: Object.values(parsed.chapters || {}).reduce((s, c) => s + (c.stars || 0), 0),
           coins: parsed.coins ?? 100,
+          cards: (parsed.codexUnlocked || []).length,
           updatedAt: parsed.updatedAt,
           prologueDone: parsed.prologueDone,
           ending: parsed.tower?.ending || null
@@ -272,17 +293,17 @@ class GameStore {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.save_version === SAVE_VERSION) {
-          this.state = { ...defaultState(slotIdx), ...parsed, slot: slotIdx };
+          const base = defaultState(slotIdx);
+          this.state = { ...base, ...parsed, slot: slotIdx };
           if (!Array.isArray(this.state.equippedCosmetics)) this.state.equippedCosmetics = [];
-          if (this.state.equippedCosmetic && !this.state.equippedCosmetics.length) {
-            this.state.equippedCosmetics.push(this.state.equippedCosmetic);
-          }
           if (!Array.isArray(this.state.achievements)) this.state.achievements = [];
-          if (typeof this.state.xp !== 'number') this.state.xp = 0;
-          if (typeof this.state.streak !== 'number') this.state.streak = 0;
+          if (!Array.isArray(this.state.codexUnlocked)) this.state.codexUnlocked = [];
+          if (!Array.isArray(this.state.seenConcepts)) this.state.seenConcepts = [];
+          if (!Array.isArray(this.state.seenGestures)) this.state.seenGestures = [];
+          if (!this.state.skillHistory) this.state.skillHistory = { RI: [], CAL: [], SSI: [], SBI: [], HBI: [] };
           this.applySettingsToDOM();
           this.emit('loaded');
-          return true;
+          return { loaded: true, isExisting: true };
         }
       }
     } catch { /* fallback below */ }
@@ -290,7 +311,7 @@ class GameStore {
     this.applySettingsToDOM();
     this.save();
     this.emit('loaded');
-    return false;
+    return { loaded: false, isExisting: false };
   }
 
   resetSlot(slotIdx) {
@@ -313,11 +334,12 @@ class GameStore {
     this.state.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(SLOT_KEYS[this.state.slot], JSON.stringify(this.state));
-    } catch { /* ignore quota issues */ }
+    } catch { /* ignore */ }
   }
 
   applySettingsToDOM() {
     document.body.classList.toggle('reduced-motion', !!this.state.settings.reducedMotion);
+    document.body.classList.toggle('large-text', !!this.state.settings.largeText);
     const app = document.getElementById('app');
     if (app) {
       const t = this.state.tilt;
@@ -393,66 +415,106 @@ class GameStore {
     return nowOn;
   }
 
-  getRankInfo(xpVal = this.state.xp || 0) {
-    let cur = RANKS[0];
-    let next = RANKS[1];
-    for (let i = 0; i < RANKS.length; i++) {
-      if (xpVal >= RANKS[i].minXp) {
-        cur = RANKS[i];
-        next = RANKS[i + 1] || null;
-      }
-    }
-    const isMax = !next;
-    const span = next ? (next.minXp - cur.minXp) : 1;
-    const pct = isMax ? 100 : Math.max(0, Math.min(100, Math.round(((xpVal - cur.minXp) / span) * 100)));
+  // Real 5-axis moving average (last 5 measurements), null when unmeasured (Sec 6.1)
+  recordSkill(axis, score) {
+    if (!axis || !this.state.skillHistory?.[axis]) return;
+    const clamped = Math.max(0, Math.min(100, Math.round(score)));
+    const arr = this.state.skillHistory[axis];
+    arr.push(clamped);
+    if (arr.length > 5) arr.shift();
+    this.save();
+  }
+
+  getSkillScore(axis) {
+    const arr = this.state.skillHistory?.[axis];
+    if (!arr || !arr.length) return null;
+    return Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+  }
+
+  getAllRealSkills() {
     return {
-      level: cur.level,
-      title: cur.title,
-      icon: cur.icon,
-      xp: xpVal,
-      nextMinXp: next ? next.minXp : cur.minXp,
-      pct,
-      isMax
+      RI: this.getSkillScore('RI'),
+      CAL: this.getSkillScore('CAL'),
+      SSI: this.getSkillScore('SSI'),
+      SBI: this.getSkillScore('SBI'),
+      HBI: this.getSkillScore('HBI')
     };
   }
 
-  grantGamificationReward({ xp = 0, incrementStreak = false, resetStreak = false } = {}) {
-    const prevRank = this.getRankInfo();
-    if (xp > 0) this.state.xp = (this.state.xp || 0) + Math.round(xp);
-    if (resetStreak) this.state.streak = 0;
-    else if (incrementStreak) this.state.streak = (this.state.streak || 0) + 1;
+  unlockCard(cardId) {
+    if (!cardId) return false;
+    if (!Array.isArray(this.state.codexUnlocked)) this.state.codexUnlocked = [];
+    const isNew = !this.state.codexUnlocked.includes(cardId);
+    if (isNew) {
+      this.state.codexUnlocked.push(cardId);
+      // Unlock Codex tool button 'B' on first earned card
+      this.unlockTool('B');
+      this.checkSpecialCards();
+      this.save();
+      this.emit('cardUnlocked', cardId);
+    }
+    return isNew;
+  }
 
-    const newRank = this.getRankInfo();
-    const rankUp = newRank.level > prevRank.level;
+  markConceptSeen(cardId) {
+    if (!cardId) return;
+    if (!Array.isArray(this.state.seenConcepts)) this.state.seenConcepts = [];
+    if (!this.state.seenConcepts.includes(cardId)) {
+      this.state.seenConcepts.push(cardId);
+      this.save();
+    }
+  }
 
+  hasSeenConcept(cardId) {
+    return (this.state.seenConcepts || []).includes(cardId);
+  }
+
+  markGestureSeen(kind) {
+    if (!kind) return;
+    if (!Array.isArray(this.state.seenGestures)) this.state.seenGestures = [];
+    if (!this.state.seenGestures.includes(kind)) {
+      this.state.seenGestures.push(kind);
+      this.save();
+    }
+  }
+
+  hasSeenGesture(kind) {
+    return (this.state.seenGestures || []).includes(kind);
+  }
+
+  checkSpecialCards() {
     if (!Array.isArray(this.state.achievements)) this.state.achievements = [];
-    const completedStagesCount = Object.values(this.state.chapters || {}).reduce((s, ch) => {
+    const completedCount = Object.values(this.state.chapters || {}).reduce((s, ch) => {
       return s + Object.keys(ch.stages || {}).length;
     }, 0) + (this.state.sideQuestsDone || []).length;
 
     const checks = {
-      first_clue: !!this.state.prologueDone || completedStagesCount >= 1,
-      streak_3: (this.state.streak || 0) >= 3,
-      streak_5: (this.state.streak || 0) >= 5,
+      first_clue: !!this.state.prologueDone || completedCount >= 1,
       fashion_meow: (this.state.cosmeticsOwned || []).length >= 1 && (this.state.equippedCosmetics || []).length >= 1,
       bet_scholar: (this.state.bets || []).length >= 3,
       half_mystery: (this.state.memoryShards || []).length >= 3,
       star_collector: this.getTotalStars() >= 6,
+      codex_half: (this.state.codexUnlocked || []).length >= 16,
       case_closed: !!this.state.tower?.done
     };
 
-    const newAchievements = [];
-    for (const ach of ACHIEVEMENTS) {
-      if (!this.state.achievements.includes(ach.id) && checks[ach.id]) {
-        this.state.achievements.push(ach.id);
-        this.state.coins = Math.max(0, Math.round((this.state.coins || 0) + ach.rewardCoins));
-        newAchievements.push(ach);
+    const newlyUnlocked = [];
+    for (const sc of SPECIAL_CARDS) {
+      if (!this.state.achievements.includes(sc.id) && checks[sc.id]) {
+        this.state.achievements.push(sc.id);
+        this.state.coins = Math.max(0, Math.round((this.state.coins || 0) + sc.rewardCoins));
+        newlyUnlocked.push(sc);
       }
     }
+    return newlyUnlocked;
+  }
 
+  grantGamificationReward({ incrementStreak = false } = {}) {
+    if (incrementStreak) this.state.streak = (this.state.streak || 0) + 1;
+    const newAchievements = this.checkSpecialCards();
     this.save();
-    this.emit('gamification', { xpGained: xp, rankUp, newRank, newAchievements, streak: this.state.streak });
-    return { xpGained: xp, rankUp, newRank, newAchievements, streak: this.state.streak };
+    this.emit('gamification', { newAchievements, streak: this.state.streak });
+    return { newAchievements, streak: this.state.streak };
   }
 
   getNextGoalInfo() {
@@ -460,45 +522,54 @@ class GameStore {
     const totalStars = this.getTotalStars();
     if (!s.prologueDone) {
       return {
-        text: 'مقدمه‌ی کتاب‌فروشی خانم سکه رو کامل کن تا درِ شهر باز شه',
-        hook: 'بفهم سرمایه‌گذاری کافه بدشانسی بود یا تصمیم غلط!',
+        text: 'هدف: بازی شروع روی میز',
+        fullText: 'بازی کارت شروع در کتاب‌فروشی را انجام بده',
         mapId: 'station',
         spawnX: 9,
-        spawnY: 11,
+        spawnY: 8,
+        targetX: 9,
+        targetY: 6,
+        overworldX: 30,
+        overworldY: 34,
         progressPct: 5
       };
     }
 
     const targets = [
-      { ch: 1, mapId: 'court', spawnX: 11, spawnY: 13, name: 'دادگاه نتیجه‌ها (فصل ۱)' },
-      { ch: 2, mapId: 'radio', spawnX: 9, spawnY: 11, name: 'رادیو یقین (فصل ۲)' },
-      { ch: 3, mapId: 'cafe', spawnX: 11, spawnY: 13, name: 'کافه‌ی بلورین (فصل ۳)' },
-      { ch: 4, mapId: 'house', spawnX: 11, spawnY: 13, name: 'خانه‌ی دوستان (فصل ۴)' },
-      { ch: 5, mapId: 'theater', spawnX: 11, spawnY: 13, name: 'تئاتر جادوگر (فصل ۵)' },
-      { ch: 6, mapId: 'clock', spawnX: 9, spawnY: 11, name: 'برج ساعت (فصل ۶)' }
+      { ch: 1, mapId: 'court', spawnX: 11, spawnY: 13, owX: 11, owY: 17, short: 'هدف: برو دادگاه', name: 'فصل ۱ — دادگاه نتیجه‌ها' },
+      { ch: 2, mapId: 'radio', spawnX: 9, spawnY: 11, owX: 11, owY: 25, short: 'هدف: برو رادیو و ورزشگاه', name: 'فصل ۲ — رادیو یقین' },
+      { ch: 3, mapId: 'cafe', spawnX: 11, spawnY: 13, owX: 48, owY: 17, short: 'هدف: برو کافه‌ی بلورین', name: 'فصل ۳ — کافه‌ی بلورین' },
+      { ch: 4, mapId: 'house', spawnX: 11, spawnY: 13, owX: 49, owY: 25, short: 'هدف: برو خانه‌ی دوستان', name: 'فصل ۴ — خانه‌ی دوستان' },
+      { ch: 5, mapId: 'theater', spawnX: 11, spawnY: 13, owX: 21, owY: 11, short: 'هدف: برو تئاتر جادوگر', name: 'فصل ۵ — تئاتر جادوگر' },
+      { ch: 6, mapId: 'clock', spawnX: 9, spawnY: 11, owX: 38, owY: 11, short: 'هدف: برو برج ساعت', name: 'فصل ۶ — برج ساعت' }
     ];
 
     for (const t of targets) {
       const chData = s.chapters?.[t.ch];
       if (!chData?.bossDone) {
         const req = this.requiredStarsFor(t.ch);
-        const clue = MYSTERY_CLUES[t.ch - 1];
         if (!this.isUnlocked(t.ch)) {
+          const prev = targets[t.ch - 2] || targets[0];
+          const need = req - totalStars;
           return {
-            text: `برای باز کردن ${t.name}، ${req - totalStars} ستاره (★) دیگه جمع کن`,
-            hook: clue.hook,
-            mapId: targets[t.ch - 2]?.mapId || 'court',
-            spawnX: targets[t.ch - 2]?.spawnX || 11,
-            spawnY: targets[t.ch - 2]?.spawnY || 13,
+            text: `هدف: ${need}★ بیشتر بگیر (${prev.short.replace('هدف: ', '')})`,
+            fullText: `برای باز کردن ${t.name}، ${need} ستاره‌ی دیگر بگیر`,
+            mapId: prev.mapId,
+            spawnX: prev.spawnX,
+            spawnY: prev.spawnY,
+            overworldX: prev.owX,
+            overworldY: prev.owY,
             progressPct: Math.min(95, Math.round(((t.ch - 1) / 7) * 100))
           };
         }
         return {
-          text: `برو سراغ ${t.name} و سرنخِ ${t.ch} از ۶ رو آزاد کن`,
-          hook: clue.hook,
+          text: t.short,
+          fullText: `${t.name} — سرنخ ${t.ch} از ۶`,
           mapId: t.mapId,
           spawnX: t.spawnX,
           spawnY: t.spawnY,
+          overworldX: t.owX,
+          overworldY: t.owY,
           progressPct: Math.min(95, Math.round(((t.ch - 1) / 7) * 100))
         };
       }
@@ -508,30 +579,36 @@ class GameStore {
       const req = this.requiredStarsFor('tower');
       if (!this.isUnlocked('tower')) {
         return {
-          text: `برای باز کردن برج آقای حتماً، ${req - totalStars} ستاره‌ی دیگه لازم داری`,
-          hook: 'مناظره‌ی نهایی با آقای حتماً منتظرته!',
+          text: `هدف: ${req - totalStars}★ تا برج نهایی`,
+          fullText: `برای باز کردن برج آقای حتماً ${req - totalStars} ستاره‌ی دیگر لازم داری`,
           mapId: 'overworld',
           spawnX: 30,
-          spawnY: 22,
+          spawnY: 10,
+          overworldX: 30,
+          overworldY: 5,
           progressPct: 86
         };
       }
       return {
-        text: 'دروازه‌ی برج آقای حتماً بازه! طبقه‌ی ۳ منتظر داوری نهایی توئه',
-        hook: 'آماده‌ای پروندی کافه رو یه بار برای همیشه ببندی؟',
+        text: 'هدف: برو برج آقای حتماً',
+        fullText: 'برج آقای حتماً باز است — داوری نهایی کافه',
         mapId: 'tower',
         spawnX: 11,
         spawnY: 13,
+        overworldX: 30,
+        overworldY: 5,
         progressPct: 92
       };
     }
 
     return {
-      text: 'همه‌ی ۶ سرنخ و برج آقای حتماً رو با افتخار فتح کردی! 🎉',
-      hook: 'می‌تونی امتیاز مراحل یا دفتر پیش‌بینی‌هات رو هنوز هم بالاتر ببری',
+      text: 'هدف: مرور کارت‌ها و رکوردها',
+      fullText: 'تمام ۶ سرنخ و برج نهایی کامل شدند!',
       mapId: 'overworld',
       spawnX: 30,
       spawnY: 22,
+      overworldX: 30,
+      overworldY: 22,
       progressPct: 100
     };
   }
@@ -577,37 +654,51 @@ class GameStore {
   unlockTool(code) {
     if (!this.state.unlockedTools.includes(code)) {
       this.state.unlockedTools.push(code);
+      this.trackEvent('tool_unlock', { tool: code });
       this.save();
       this.emit('toolUnlocked', code);
     }
   }
 
-  recordStageScore(chapter, stageKey, score) {
+  recordStageScore(chapter, stageKey, score, passed = true) {
     const ch = this.state.chapters[chapter];
     const clamped = Math.max(0, Math.min(100, Math.round(score)));
     ch.stages[stageKey] = Math.max(ch.stages[stageKey] || 0, clamped);
     ch.dq = calcWeightedDQ(chapter, ch.stages);
     const earned = starsFromDQ(ch.dq, ch.assistMode);
     if (earned > ch.stars) ch.stars = earned;
+
+    if (passed && clamped >= 50) {
+      ch.streakFails = 0;
+    } else {
+      ch.fails += 1;
+      ch.streakFails = (ch.streakFails || 0) + 1;
+      if (ch.streakFails >= 3) ch.assistMode = true;
+    }
+
     this.state.stepCounter += 1;
     this.save();
     this.emit('progress', { chapter, stageKey, score: clamped, ch });
   }
 
+  // Sec 8.2 & 9.3: boss failure MUST NOT reset streak; boss stars strictly come from DQ (no forced 1-star floor)
   recordBossResult(chapter, bossScore, passed) {
     const ch = this.state.chapters[chapter];
     ch.stages.boss = Math.max(ch.stages.boss || 0, Math.round(bossScore));
     ch.dq = calcWeightedDQ(chapter, ch.stages);
     if (passed) {
       ch.bossDone = true;
-      ch.stars = Math.max(ch.stars, starsFromDQ(ch.dq, ch.assistMode), 1);
+      ch.streakFails = 0;
+      ch.stars = Math.max(ch.stars, starsFromDQ(ch.dq, ch.assistMode));
       if (!this.state.memoryShards.includes(chapter)) this.state.memoryShards.push(chapter);
-      if (!this.state.guideCards.includes(chapter)) this.state.guideCards.push(chapter);
-      this.grantGamificationReward({ xp: 60, incrementStreak: true });
+      if (CHAPTER_TOOLS[chapter]) this.unlockTool(CHAPTER_TOOLS[chapter]);
+      this.grantGamificationReward({ incrementStreak: true });
     } else {
       ch.fails += 1;
-      if (ch.fails >= 3) ch.assistMode = true;
-      this.grantGamificationReward({ xp: 15, resetStreak: true });
+      ch.streakFails = (ch.streakFails || 0) + 1;
+      if (ch.streakFails >= 3) ch.assistMode = true;
+      // Do NOT reset win streak on boss loss (Sec 8.2)
+      this.grantGamificationReward({ incrementStreak: false });
     }
     this.state.stepCounter += 1;
     this.save();
@@ -622,7 +713,7 @@ class GameStore {
       text,
       p: cleanP,
       stake,
-      outcome, // null pending, 0 or 1 resolved
+      outcome,
       chapter,
       createdStep: this.state.stepCounter,
       dueStep: this.state.stepCounter + 3,
@@ -659,11 +750,12 @@ class GameStore {
     return this.state.bets.filter(b => b.outcome !== null && !b.reviewed);
   }
 
+  // Sec 9.1: Unmeasured axes MUST return null (never default to 50)
   computeAssessmentScores(answers, items) {
     const buckets = { RI: [], CAL: [], SSI: [], SBI: [], HBI: [] };
     answers.forEach((ans, idx) => {
       const item = items[idx];
-      if (!item) return;
+      if (!item || !ans) return;
       if (item.type === 'interval') {
         const sc = calcIntervalScore(ans.low, ans.high, item.trueVal, item.span);
         buckets[item.axis].push(sc);
@@ -679,21 +771,26 @@ class GameStore {
     const out = {};
     for (const axis of Object.keys(buckets)) {
       const arr = buckets[axis];
-      out[axis] = arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 50;
+      out[axis] = arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
     }
     return out;
   }
 
   getThreeTips() {
-    const post = this.state.posttest?.scores || this.state.pretest?.scores || { RI: 50, CAL: 50, SSI: 50, SBI: 50, HBI: 50 };
+    const real = this.getAllRealSkills();
+    const post = this.state.posttest?.scores || {};
+    const combined = ['RI', 'CAL', 'SSI', 'SBI', 'HBI'].map(axis => {
+      const val = real[axis] ?? post[axis] ?? this.state.pretest?.scores?.[axis];
+      return [axis, val === null || val === undefined ? 999 : val];
+    });
     const tipMap = {
-      RI: 'گولِ آخر ماجرا رو نخور: هر وقت یه کاری خوب یا بد تموم شد، اول ببین قبلش چقدر اطلاعات داشتی و شانس چقدر دخیل بود، بعد قضاوت کن.',
-      CAL: 'به عددها دقیق‌تر شو: به جای اینکه بگی «صددرصد مطمئنم» یا «هیچی نمی‌دونم»، با درصد بگو و بازه‌ی حدست رو نه خیلی تنگ بگیر و نه خیلی گشاد.',
-      SSI: 'با خودت و بقیه منصف باش: وقتی می‌بری حواست به شانس هم باشه، و وقتی بقیه می‌بازن فوراً تقصیر رو گردنشون ننداز.',
-      SBI: 'حرف رو از گوینده جدا کن: حتی اگه از یه نفر خوشت نمیاد، بازم بررسی کن ببین حرفش منطقی هست یا نه — و از آدمِ خوش‌برخورد هم چشم‌بسته قبول نکن.',
-      HBI: 'قبل از شروع نقشه بکش: قبل از یه کار مهم بنویس «اگه خراب شد احتمالاً چرا بوده؟» و بذار چه وقت باید جلوی ضرر رو بگیری و بیرون بیای.'
+      RI: 'نتیجه‌ی بد یعنی تصمیم بد نیست؛ تصمیم را با اطلاعات همان لحظه بسنج.',
+      CAL: 'به‌جای «مطمئنم»، درصد یا بازه‌ی عددی بده و با شرط میزانش را بسنج.',
+      SSI: 'به بردهای خودت بیشتر شک کن و نتیجه را بین شانس و انتخاب تقسیم کن.',
+      SBI: 'ایده را از گوینده‌اش جدا کن و نقد صادقانه را از آدم‌های متنوع بشنو.',
+      HBI: 'قبل از شروع شکست را تصور کن و قبل از هیجان قاعده‌ی خروج بنویس.'
     };
-    return Object.entries(post)
+    return combined
       .sort((a, b) => a[1] - b[1])
       .slice(0, 3)
       .map(([axis]) => tipMap[axis]);

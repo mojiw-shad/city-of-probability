@@ -1,363 +1,493 @@
-// Chapter 4: House of Friends — Plain Everyday Persian + How-To Guides
+// Chapter 4 v2: 4.1 National Team Staff Draft, 4.2 Game Video Room, 4.3 Board Presentation, 4.4 Social Feed, Boss Group Charter
 import { store, calcGroupQ } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { howtoBox, finishStageScreen, checkAssistOffer } from './common.js';
+import {
+  showConceptCard,
+  openGameShell,
+  finishV2Stage,
+  attachSwipeHandlers,
+  vibrateFeedback,
+  checkAssistOffer
+} from './common.js';
 
 export function getPickedGroup() {
-  const all = window.GAME_DATA.ch4.candidates;
-  const ids = store.state.groupMemberIds || ['sara', 'behrouz', 'mahan'];
-  return all.filter(c => ids.includes(c.id));
+  const cands = window.GAME_DATA?.ch4?.candidates || [];
+  const ids = store.state.ch4PickedGroup;
+  if (Array.isArray(ids) && ids.length === 3) {
+    return ids.map(id => cands.find(c => c.id === id)).filter(Boolean);
+  }
+  return cands.slice(0, 3);
 }
 
-export function launchCh4Stage(stageId, onDone) {
-  const data = window.GAME_DATA.ch4;
-  if (stageId === '4.1') runStage4_1(data.candidates, onDone);
-  else if (stageId === '4.2') runStage4_2(data.sessions_4_2, onDone);
-  else if (stageId === '4.3') runStage4_3(onDone);
-  else if (stageId === '4.4') runStage4_4(data.accountability_4_4, onDone);
-  else if (stageId === '4.5') runStage4_5(data.drift_4_5, onDone);
-  else if (stageId === 'boss') checkAssistOffer(4, (assist) => runCh4Boss(data.boss_charter, assist, onDone));
+export function launchCh4Stage(stage, onDone) {
+  if (stage === '4.1') showConceptCard('4.1', () => runStage4_1(onDone));
+  else if (stage === '4.2') showConceptCard('4.2', () => runStage4_2(onDone));
+  else if (stage === '4.3') showConceptCard('4.3', () => runStage4_3(onDone));
+  else if (stage === '4.4') showConceptCard('4.4', () => runStage4_4(onDone));
+  else if (stage === 'boss') checkAssistOffer(4, (assist) => showConceptCard('boss4', () => runCh4Boss(assist, onDone)));
 }
 
-function runStage4_1(candidates, onDone) {
-  const picked = new Set(store.state.groupMemberIds || []);
+// 4.1 National Team Coaching Staff: Draft 3 of 6 (NO numeric scores on cards!), trial match, exact Q (Sec 14.1)
+function runStage4_1(onDone) {
+  const cands = window.GAME_DATA.ch4.candidates || [];
+  const picked = new Set(store.state.ch4PickedGroup || []);
+
   const render = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">👥 ۴.۱ انتخاب ۳ هم‌تیمی برای گروه مشورت</div>
-          <div class="modal-subtitle">از بین این ۶ نفر، ۳ تا هم‌تیمی انتخاب کن که بهت کمک کنن درست‌تر فکر کنی</div>
+    openGameShell({
+      cardId: '4.1',
+      taskText: `۳ دستیار را برای کادر فنی انتخاب کن (${picked.size}/۳)`,
+      step: 1,
+      totalSteps: 1,
+      domain: 'football',
+      bodyHtml: `
+        <div class="grid-2">
+          ${cands.map(c => {
+            const on = picked.has(c.id);
+            return `
+              <button type="button" class="card-box c4-cand" data-id="${c.id}" style="margin:0;text-align:right;cursor:pointer;border-color:${on ? '#38c172' : ''};background:${on ? 'rgba(56,193,114,0.12)' : ''}">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                  <span style="font-size:22px">${c.icon}</span>
+                  <div>
+                    <strong style="font-size:13.5px">${c.name}</strong>
+                    <div style="font-size:11px;color:#fde68a">${c.role}</div>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:#cbd5e1;line-height:1.5">${c.bio}</div>
+              </button>
+            `;
+          }).join('')}
         </div>
-        <button class="btn btn-sm" id="c4-x">خروج</button>
-      </div>
-      ${howtoBox('اخلاق و کار هر کدوم رو بخون. یادت باشه یه تیم خوب کسی رو لازم داره که باهات هم‌فکر نباشه و روراست ایرادها رو بگه، نه فقط رفیق‌هایی که الکی بگن «آفرین»! (توی ادامه می‌تونی اعضای تیمت رو عوض کنی).')}
-      <div class="grid-2">
-        ${candidates.map(c => `
-          <div class="card-box" style="margin-bottom:0;border-color:${picked.has(c.id) ? '#ffd166' : 'rgba(255,255,255,0.12)'}">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <strong>${c.icon} ${c.name}</strong>
-              <span class="pill-badge">${c.job}</span>
-            </div>
-            <div style="font-size:12px;color:#ffd166;margin:4px 0">${c.style}</div>
-            <p style="font-size:13px;color:#b6c2dc;margin-bottom:8px">${c.bio}</p>
-            <button class="btn btn-sm ${picked.has(c.id) ? 'btn-primary' : ''}" data-gm="${c.id}">
-              ${picked.has(c.id) ? '✓ عضو تیم شد' : 'انتخاب به عنوان هم‌تیمی'}
-            </button>
-          </div>
-        `).join('')}
-      </div>
-      <button class="btn btn-ok" style="width:100%;margin-top:12px" id="gm-save" ${picked.size !== 3 ? 'disabled' : ''}>تایید گروه ۳ نفره (${picked.size}/3)</button>
-    `);
-    document.getElementById('c4-x').onclick = () => ui.closeModal();
-    document.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => {
-      const id = b.dataset.gm;
-      if (picked.has(id)) picked.delete(id);
-      else if (picked.size < 3) picked.add(id);
-      render();
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="c4-confirm" ${picked.size === 3 ? '' : 'disabled'}>آزمون آزمایشی با این ۳ نفر ◀</button>`
     });
-    document.getElementById('gm-save').onclick = () => {
-      const ids = Array.from(picked);
-      const members = candidates.filter(c => ids.includes(c.id));
-      const Q = calcGroupQ(members);
-      store.state.groupMemberIds = ids;
-      store.state.groupQ = Q;
-      store.unlockTool('H');
-      finishStageScreen({
-        chapter: 4, stage: '4.1', title: '۴.۱ ساختن گروه دوستان', score: Q,
-        revealText: `کیفیت تیمِ (${members.map(m => m.name).join('، ')}) شد ${Q} از ۱۰۰! ابزار کمک گرفتن از گروه (H) توی نوار بالا باز شد.`,
-        onDone
-      });
-    };
-  };
-  render();
-}
 
-function runStage4_2(sessions, onDone) {
-  const members = getPickedGroup();
-  let idx = 0, totalScore = 0;
-
-  const render = () => {
-    if (idx >= sessions.length) {
-      finishStageScreen({
-        chapter: 4, stage: '4.2', title: '۴.۲ جلسه‌های مشورت', score: Math.round(totalScore / sessions.length),
-        revealText: 'وقتی هم‌تیمی‌هات متنوع باشن، ایرادهای پنهان طرحت رو بهت می‌گن تا برآوردت به واقعیت نزدیک‌تر بشه!',
-        onDone
-      });
-      return;
-    }
-    const s = sessions[idx];
-    let step = 'pre', preEst = 50;
-    const renderInner = () => {
-      if (step === 'pre') {
-        ui.openModal(`
-          <div class="modal-header"><div class="modal-title">💬 ۴.۲ جلسه‌ی ${idx + 1}/3: ${s.title}</div></div>
-          ${howtoBox('اول خودت بدون تاثیر بقیه یه درصد بده، بعد ببین ۳ هم‌تیمیِ انتخابت چی می‌گن و اگه حرفاشون منطقی بود حدست رو بهتر کن!')}
-          <div class="card-box"><p>${s.context}</p></div>
-          <div class="slider-row"><span>حدس اول خودت چند درصد شانس موفقیت داره؟</span><input type="range" id="s42-pre" min="5" max="95" value="${preEst}" /><b>${preEst}٪</b></div>
-          <button class="btn btn-primary" id="s42-ask">شنیدن نظر ۳ هم‌تیمی ◀</button>
-        `);
-        document.getElementById('s42-pre').oninput = (e) => { preEst = Number(e.target.value); e.target.nextElementSibling.textContent = `${preEst}٪`; };
-        document.getElementById('s42-ask').onclick = () => { step = 'post'; renderInner(); };
-      } else {
-        let postEst = preEst;
-        const memberLines = members.map(m => {
-          let line = m.lines.agree;
-          if (m.O >= 7) line = m.lines.outcome;
-          else if (m.D >= 7 && m.A >= 7 && s.p_true < 0.5) line = m.lines.challenge;
-          else if (m.D <= 3) line = m.lines.agree;
-          return `<div class="card-box" style="margin-bottom:6px"><strong>${m.icon} ${m.name}:</strong> ${line}</div>`;
-        }).join('');
-
-        ui.openModal(`
-          <div class="modal-header"><div class="modal-title">💬 نظر اعضای گروه درباره‌ی: ${s.title}</div></div>
-          ${memberLines}
-          <div class="slider-row"><span>حالا با حرف‌های تیمت حدس نهایی‌ات چند درصده؟</span><input type="range" id="s42-post" min="5" max="95" value="${postEst}" /><b>${postEst}٪</b></div>
-          <button class="btn btn-ok" id="s42-ok">ثبت نظر نهایی ◀</button>
-        `);
-        document.getElementById('s42-post').oninput = (e) => { postEst = Number(e.target.value); e.target.nextElementSibling.textContent = `${postEst}٪`; };
-        document.getElementById('s42-ok').onclick = () => {
-          const err = Math.abs(postEst / 100 - s.p_true);
-          const sc = Math.max(0, Math.round(100 - err * 150));
-          totalScore += sc;
-          ui.toast(`شانس واقعی این کار ${Math.round(s.p_true * 100)}٪ بود!`);
-          idx++;
-          render();
-        };
-      }
-    };
-    renderInner();
-  };
-  render();
-}
-
-function runStage4_3(onDone) {
-  const cases = [
-    { q: 'طرح فروشگاه جدید: همه‌چیز قشنگه ولی هزینه‌ی کرایه بار اشتباهی نصف حساب شده!', hasFlaw: true, clue: 'سرنخ ۱: خرج حمل ۲ برابر واقعیه' },
-    { q: 'ساختن پارک محله: بودجه متعادله و همه‌ی همسایه‌ها موافقن.', hasFlaw: false, clue: 'بدون عیب' },
-    { q: 'خرید دستگاه چاپ: فروشنده هیچ ضمانتی نداده و قطعاتش هم پیدا نمی‌شه.', hasFlaw: true, clue: 'سرنخ ۲: نبود ضمانت' },
-    { q: 'برگزاری جشن مدرسه: دو برابرِ جایِ سالن بلیت فروختن و ممکنه شلوغی خطرناک شه.', hasFlaw: true, clue: 'سرنخ ۳: کمبود جا' }
-  ];
-  let idx = 0, mood = 6, cluesFound = [], hits = 0;
-
-  const render = () => {
-    if (idx >= cases.length) {
-      const score = Math.round((hits / 3) * 100);
-      finishStageScreen({
-        chapter: 4, stage: '4.3', title: '۴.۳ قرص قرمز یا آبی؟', score,
-        revealText: `${cluesFound.length} تا از عیب‌های پنهان رو با «قرص قرمز» کشف کردی! تعریف الکی (قرص آبی) فقط لحظه‌ای حالت رو خوب می‌کنه اما مشکل‌های خطرناک رو پنهان نگه می‌داره.`,
-        onDone
-      });
-      return;
-    }
-    const c = cases[idx];
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🔴🔵 ۴.۳ حقیقتِ تلخ یا تعریف شیرین؟ (${idx + 1}/4)</div>
-          <div class="modal-subtitle">روحیه‌ی فعلی: ${mood}</div>
-        </div>
-      </div>
-      ${howtoBox('از هم‌تیمی‌هات چی می‌خوای؟ اگه نقشه ایراد واقعی داره، «قرص قرمز» عیبش رو لو می‌ده تا جلوی ضرر رو بگیری (ولی روحیه‌ات ۲ تا کم می‌شه). «قرص آبی» فقط تعریف می‌کنه تا حال کنی!')}
-      <div class="card-box"><p>${c.q}</p></div>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-danger" style="flex:1" id="p-red">🔴 قرص قرمز: راستش رو بگو کجاش ایراد داره؟ (-۲ روحیه)</button>
-        <button class="btn btn-primary" style="flex:1" id="p-blue">🔵 قرص آبی: فقط تعریف کن و نگو ایراد داره (+۲ روحیه)</button>
-      </div>
-    `);
-    document.getElementById('p-red').onclick = () => {
-      mood -= 2;
-      if (c.hasFlaw) { hits++; cluesFound.push(c.clue); ui.toast(`🔴 ایرادش پیدا شد: ${c.clue}`); }
-      else ui.toast('این یکی مشکلی نداشت، ولی پرسیدنش خوب بود!');
-      idx++; render();
-    };
-    document.getElementById('p-blue').onclick = () => {
-      mood += 2;
-      ui.toast('🔵 خوشحال شدی ولی اگه ایرادی داشت از زیر دستت در رفت.');
-      idx++; render();
-    };
-  };
-  render();
-}
-
-function runStage4_4(rounds, onDone) {
-  const rng = createRng('ch4_acc');
-  const conditions = rng.shuffle([
-    'مخاطبت هنوز نظر خودش رو نگفته و کنجکاوه هر دو طرف رو بشنوه',
-    'مخاطبت کاملاً با نظر تو موافقه و ازت حمایت می‌کنه',
-    'تنهایی و قرار نیست برای کسی توضیح بدی'
-  ]);
-  let idx = 0, conSum = 0;
-
-  const render = () => {
-    if (idx >= rounds.length) {
-      const avgCon = conSum / rounds.length;
-      const score = Math.min(100, Math.round((avgCon / 2) * 100));
-      finishStageScreen({
-        chapter: 4, stage: '4.4', title: '۴.۴ جواب پس دادن به کی بهتره؟', score,
-        revealText: `به طور میانگین توی هر نوبت ${avgCon.toFixed(1)} تا دلیل مخالف رو هم بررسی کردی! وقتی برای کسی توضیح می‌دی که نظرش رو نمی‌دونی، مجبور می‌شی دلایل مخالف رو هم ببینی و بهتر فکر کنی.`,
-        onDone
-      });
-      return;
-    }
-
-    const r = rounds[idx];
-    const cond = conditions[idx];
-    const picked = new Set();
-    const shuffledCards = rng.shuffle(r.cards);
-
-    const renderPick = () => {
-      ui.openModal(`
-        <div class="modal-header">
-          <div>
-            <div class="modal-title">📝 ۴.۴ آزمایش جواب پس دادن — دور ${idx + 1}/3</div>
-            <div class="modal-subtitle">شرایط: <b>${cond}</b> | حداکثر ۵ دلیل انتخاب کن (${picked.size}/5)</div>
-          </div>
-        </div>
-        ${howtoBox('می‌خوایم به یه مخاطب دلیل بیاریم. تا ۵ تا کارت دلیل انتخاب کن (نکته‌ی مهم: فقط دلیل‌های موافق رو برنگردون! حتماً دلیل‌های مخالف و خطراتش رو هم کنارش بیار تا تصمیمت واقعی باشه).')}
-        <div class="card-box"><strong>موضوع: ${r.title}</strong></div>
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto">
-          ${shuffledCards.map(cd => `
-            <button class="choice-btn ${picked.has(cd.id) ? 'btn-primary' : ''}" data-ac="${cd.id}">
-              ${picked.has(cd.id) ? '✓ ' : '☐ '} ${cd.text}
-            </button>
-          `).join('')}
-        </div>
-        <button class="btn btn-ok" style="width:100%;margin-top:10px" id="ac-go" ${picked.size === 0 ? 'disabled' : ''}>ارسال دلیل‌ها</button>
-      `);
-      document.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => {
-        const id = b.dataset.ac;
+    document.querySelectorAll('.c4-cand').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.id;
         if (picked.has(id)) picked.delete(id);
-        else if (picked.size < 5) picked.add(id);
-        renderPick();
-      });
-      document.getElementById('ac-go').onclick = () => {
-        const cons = Array.from(picked).filter(id => r.cards.find(x => x.id === id)?.side === 'con').length;
-        conSum += Math.min(2, cons);
-        idx++;
+        else if (picked.size < 3) picked.add(id);
+        audio.playSfx('click');
         render();
       };
+    });
+
+    document.getElementById('c4-confirm').onclick = () => {
+      const team = [...picked].map(id => cands.find(c => c.id === id)).filter(Boolean);
+      const q = calcGroupQ(team);
+      store.state.ch4PickedGroup = [...picked];
+      store.state.groupQ = q;
+      store.save();
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">📋 پیشنهادهای کادر تو در مسابقه‌ی آزمایشی:</div>
+          ${team.map(m => `<div style="font-size:12px;margin-bottom:4px">${m.icon} <b>${m.name}:</b> «${m.tip}»</div>`).join('')}
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 4,
+        stage: '4.1',
+        cardId: '4.1',
+        title: 'کادر فنی تیم ملی',
+        score: Math.round(q),
+        axis: 'SBI',
+        reflectionText: `کیفیت تیم تو: ${Math.round(q)} از ۱۰۰ (${q >= 80 ? 'متنوع و حقیقت‌جو!' : 'هم‌نظر و کم‌تنوع!'}).`,
+        revealHtml,
+        onReplay: () => runStage4_1(onDone),
+        onNext: () => showConceptCard('4.2', () => runStage4_2(onDone)),
+        onDone
+      });
     };
-    renderPick();
   };
   render();
 }
 
-function runStage4_5(cfg, onDone) {
-  let dots = [...cfg.initialDots];
-  let baselineDots = [...cfg.initialDots];
-  let round = 0;
+// 4.2 Game Video Room: 3 matches, morale 0..10, preSlider -> team advice -> postSlider -> Red/Blue card (Sec 14.2)
+function runStage4_2(onDone) {
+  const matches = window.GAME_DATA.ch4.video_matches || [];
+  const team = getPickedGroup();
+  let idx = 0;
+  let morale = 6;
+  let totalScore = 0;
+  let redCount = 0;
 
-  const stepDrift = (arr) => arr.map(v => {
-    const neighbors = arr.filter(x => Math.abs(x - v) <= 15);
-    const avg = neighbors.reduce((s, x) => s + x, 0) / neighbors.length;
-    return Math.round(v + (avg - v) * 0.45);
-  });
-
-  const meanErr = (arr) => Math.abs(arr.reduce((s, x) => s + x, 0) / arr.length - cfg.truth);
-
-  const render = () => {
-    if (round >= 5) {
-      const baseErr = meanErr(baselineDots);
-      const userErr = meanErr(dots);
-      const score = userErr <= baseErr ? Math.min(100, Math.round(60 + (baseErr - userErr) * 3)) : 40;
-      finishStageScreen({
-        chapter: 4, stage: '4.5', title: '۴.۵ چرا گروه هم‌فکر یک‌طرفه می‌شه؟', score,
-        revealText: `اگه کاری نمی‌کردی، خطای میانگین تیم از حقیقت (${cfg.truth}) می‌شد ${baseErr.toFixed(1)}؛ با کمک تو خطاش شد ${userErr.toFixed(1)}! وقتی چند نفر هم‌فکر کنار همن، نظرشون به یه سمت می‌لغزه مگر اینکه یک نفر از بیرون وارد شه.`,
+  const renderMatch = () => {
+    if (idx >= matches.length) {
+      const score = Math.round(totalScore / matches.length);
+      finishV2Stage({
+        chapter: 4,
+        stage: '4.2',
+        cardId: '4.2',
+        title: 'ویدیوی بازی',
+        score,
+        axis: 'SBI',
+        reflectionText: `در ۳ مسابقه ${redCount} بار نقد صادقانه (کارت قرمز) را انتخاب کردی و روحيه‌ی نهایی ${morale} از ۱۰ بود.`,
+        onReplay: () => runStage4_2(onDone),
+        onNext: () => showConceptCard('4.3', () => runStage4_3(onDone)),
         onDone
       });
       return;
     }
 
-    const avg = (dots.reduce((s, x) => s + x, 0) / dots.length).toFixed(1);
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">📈 ۴.۵ آزمایش لغزشِ گروه به یک سمت — دور ${round + 1}/5</div>
-          <div class="modal-subtitle">هر نقطه‌ی زرد یعنی نظرِ یک عضو گروه (از ۰ تا ۱۰۰). میانگین الان: ${avg}</div>
-        </div>
-      </div>
-      ${howtoBox('ببین آدم‌هایی که نظرشون به هم نزدیکه مدام به سمت هم کشیده می‌شن و بقیه رو یادشون می‌ره! توی این ۵ دور یا یک نفر از بیرون گروه اضافه کن یا جمع بسته رو بشکن تا میانگین تیم نزدیک حقیقت پنهان بمونه.')}
-      <div class="card-box">
-        <div style="position:relative;height:44px;background:#0b101b;border-radius:8px;border:1px solid #3c4c70">
-          ${dots.map(d => `<div style="position:absolute;left:${d}%;top:14px;width:12px;height:12px;border-radius:50%;background:#f4b942;transform:translateX(-50%)"></div>`).join('')}
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px"><span>0</span><span>50</span><span>100</span></div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-primary" id="dr-out">+ بیار یه نفر از بیرون گروه (نقطه ۴۲)</button>
-        <button class="btn btn-ok" id="dr-brk">شکستن جمعِ بسته و گفتگو با همه</button>
-        <button class="btn" id="dr-none">فقط تماشا کن (بدون دخالت)</button>
-      </div>
-    `);
-    document.getElementById('dr-out').onclick = () => {
-      dots.push(40 + (round % 3) * 2);
-      dots = stepDrift(dots); baselineDots = stepDrift(baselineDots);
-      round++; render();
+    const m = matches[idx];
+    let step = 'pre'; // pre -> post -> choose
+    let preEst = 55;
+    let postEst = 55;
+
+    const getAdvice = (member) => {
+      if (member.O >= 7) return m.lines.outcome;
+      if (member.D >= 6 && member.A >= 7) return m.lines.critic;
+      return m.lines.sycophant;
     };
-    document.getElementById('dr-brk').onclick = () => {
-      dots = dots.map((d, i) => Math.round(d * 0.7 + (i % 2 === 0 ? 45 : 35) * 0.3));
-      baselineDots = stepDrift(baselineDots);
-      round++; render();
+
+    const drawSub = () => {
+      if (step === 'pre') {
+        openGameShell({
+          cardId: '4.2',
+          taskText: 'احتمال موفقیت نقشه‌ی جدید را اول ثبت کن',
+          step: idx + 1,
+          totalSteps: matches.length,
+          domain: 'football',
+          meowMood: `روحیه: ${morale}/10`,
+          bodyHtml: `
+            <div class="concept-card-view">
+              <div style="font-size:13px;color:#fde68a">📺 ${m.title} | روحیه: ${morale}/۱۰</div>
+              <div class="slider-row">
+                <span>حدس اول تو:</span>
+                <input type="range" id="v42-pre" min="5" max="95" value="${preEst}" />
+                <b id="v42-pv">${preEst}٪</b>
+              </div>
+            </div>
+          `,
+          footerHtml: `<button class="btn game-primary-btn" id="v42-go-adv">شنیدن نظر کادر فنی ◀</button>`
+        });
+        const sl = document.getElementById('v42-pre');
+        sl.oninput = () => { preEst = Number(sl.value); document.getElementById('v42-pv').textContent = `${preEst}٪`; };
+        document.getElementById('v42-go-adv').onclick = () => { step = 'post'; postEst = preEst; drawSub(); };
+        return;
+      }
+
+      if (step === 'post') {
+        openGameShell({
+          cardId: '4.2',
+          taskText: 'با شنیدن نظر کادر، برآوردت و کارت را انتخاب کن',
+          step: idx + 1,
+          totalSteps: matches.length,
+          domain: 'football',
+          meowMood: `روحیه: ${morale}/10`,
+          bodyHtml: `
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${team.map(mem => `
+                <div class="card-box" style="margin:0;padding:8px 12px;font-size:12.5px">
+                  <b>${mem.icon} ${mem.name}:</b> «${getAdvice(mem)}»
+                </div>
+              `).join('')}
+            </div>
+            <div class="card-box" style="margin:0">
+              <div class="slider-row">
+                <span>برآورد نهایی:</span>
+                <input type="range" id="v42-post" min="5" max="95" value="${postEst}" />
+                <b id="v42-pv2">${postEst}٪</b>
+              </div>
+            </div>
+          `,
+          footerHtml: `
+            <button class="btn game-primary-btn" style="flex:1;background:#ef5753;color:#fff" id="v42-red">🟥 نقد صادقانه (روحیه ۲−)</button>
+            <button class="btn" style="flex:1;min-height:50px;border-color:#3b82f6" id="v42-blue">🟦 فقط تایید (روحیه ۲+)</button>
+          `
+        });
+        const sl2 = document.getElementById('v42-post');
+        sl2.oninput = () => { postEst = Number(sl2.value); document.getElementById('v42-pv2').textContent = `${postEst}٪`; };
+
+        const pickCard = (isRed) => {
+          if (isRed) {
+            morale = Math.max(0, morale - 2);
+            redCount++;
+            ui.toast(`🔍 اشکال فاش شد: ${m.flaw_text}`);
+          } else {
+            morale = Math.min(10, morale + 2);
+            ui.toast(m.real_flaw ? '⚠️ روحیه بالا رفت اما اشکال نقشه پنهان ماند!' : '✓ نقشه بی‌نقص بود.');
+          }
+          const err = Math.abs(postEst / 100 - m.p_true);
+          const estScore = Math.max(0, 100 - err * 160);
+          const choiceScore = m.real_flaw ? (isRed ? 100 : 0) : 100;
+          totalScore += 0.5 * estScore + 0.5 * choiceScore;
+          vibrateFeedback(!m.real_flaw || isRed);
+          audio.playSfx(isRed ? 'success' : 'click');
+          idx++;
+          renderMatch();
+        };
+
+        document.getElementById('v42-red').onclick = () => pickCard(true);
+        document.getElementById('v42-blue').onclick = () => pickCard(false);
+      }
     };
-    document.getElementById('dr-none').onclick = () => {
-      dots = stepDrift(dots); baselineDots = stepDrift(baselineDots);
-      round++; render();
-    };
+    drawSub();
   };
-  render();
+  renderMatch();
 }
 
-function runCh4Boss(charter, assistMode, onDone) {
-  const picked = new Set();
-  const render = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">👑 آزمون بزرگ فصل ۴: نوشتن قانون‌نامه‌ی گروه سالم</div>
-          <div class="modal-subtitle">از این ۱۰ تا قانون، ۶ تا قانون درست رو انتخاب کن (${picked.size}/6)</div>
+// 4.3 Board Presentation: 3 audience states (anon/agree/none), place <=5 of 8 cards (4 pro, 4 con) (Sec 14.3)
+function runStage4_3(onDone) {
+  const cards = window.GAME_DATA.ch4.board_reasons || [];
+  const states = createRng('board_states').shuffle([
+    { id: 'anon', label: '❓ مخاطب ناشناس (نظرش معلوم نیست)' },
+    { id: 'agree', label: '😊 مخاطب هم‌نظر (پشتیبانی می‌کند)' },
+    { id: 'none', label: '📝 یادداشت شخصی (بدون مخاطب)' }
+  ]);
+  let idx = 0;
+  const consPerState = {};
+
+  const renderRound = () => {
+    if (idx >= states.length) {
+      const counts = states.map(st => consPerState[st.id] || 0);
+      const avgScore = Math.round(counts.reduce((s, c) => s + (c >= 2 ? 100 : c * 40), 0) / 3);
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px">📊 تعداد دلیل‌های مخالف در هر حالت:</div>
+          ${states.map(st => `<div style="font-size:12.5px">• ${st.label}: <b>${consPerState[st.id] || 0} کارت مخالف</b></div>`).join('')}
         </div>
-        <button class="btn btn-sm" id="b4-x">خروج</button>
-      </div>
-      ${howtoBox('یک گروهِ دوستِ عالی چه قوانینی باید داشته باشه؟ ۶ تا قانونی رو انتخاب کن که آزادیِ مخالفت، صادقانه حرف زدن و فکر مستقل رو تشویق می‌کنن — نه قوانین تعارف و پنهان‌کاری!')}
-      ${assistMode ? '<div class="feedback-banner info">💡 راهنمای کمکی: برچسب «معتبر» رو انتخاب کن و از سانسور کردن باخت‌ها دوری کن.</div>' : ''}
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto">
-        ${charter.map(ch => `
-          <button class="choice-btn ${picked.has(ch.id) ? 'btn-primary' : ''}" data-ch="${ch.id}">
-            ${picked.has(ch.id) ? '✓ ' : '☐ '} ${ch.text} ${assistMode ? `<span class="pill-badge">${ch.valid ? 'معتبر' : 'غلط'}</span>` : ''}
-          </button>
-        `).join('')}
-      </div>
-      <button class="btn btn-ok" style="width:100%;margin-top:10px" id="b4-sub" ${picked.size !== 6 ? 'disabled' : ''}>تصویب قانون‌نامه و بررسی پرونده‌ی کافه</button>
-    `);
-    document.getElementById('b4-x').onclick = () => ui.closeModal();
-    document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
-      const id = b.dataset.ch;
-      if (picked.has(id)) picked.delete(id);
-      else if (picked.size < 6) picked.add(id);
-      render();
+      `;
+      finishV2Stage({
+        chapter: 4,
+        stage: '4.3',
+        cardId: '4.3',
+        title: 'ارائه به هیئت مدیره',
+        score: avgScore,
+        axis: 'SBI',
+        reflectionText: `وقتی مخاطب ناشناس بود ${consPerState.anon || 0} و وقتی هم‌نظر بود ${consPerState.agree || 0} استدلال مخالف آوردی.`,
+        revealHtml,
+        onReplay: () => runStage4_3(onDone),
+        onNext: () => showConceptCard('4.4', () => runStage4_4(onDone)),
+        onDone
+      });
+      return;
+    }
+
+    const st = states[idx];
+    const sheet = new Set();
+
+    const drawSheet = () => {
+      openGameShell({
+        cardId: '4.3',
+        taskText: `حداکثر ۵ کارت به برگه‌ی ارائه اضافه کن (${sheet.size}/۵)`,
+        step: idx + 1,
+        totalSteps: 3,
+        domain: 'court',
+        bodyHtml: `
+          <div class="concept-card-view" style="padding:10px">
+            <strong style="color:var(--accent-strong)">${st.label}</strong>
+          </div>
+          <div class="grid-2">
+            ${cards.map(c => {
+              const on = sheet.has(c.id);
+              const badge = c.side === 'pro' ? '🟢 موافق' : '🟠 مخالف';
+              return `
+                <button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-br="${c.id}" style="text-align:right;justify-content:flex-start">
+                  ${on ? '✓ ' : '+ '}${badge}: ${c.text}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="br-send" ${sheet.size >= 1 ? '' : 'disabled'}>ارسال برگه‌ی ارائه ◀</button>`
+      });
+      document.querySelectorAll('[data-br]').forEach(b => b.onclick = () => {
+        const id = b.dataset.br;
+        if (sheet.has(id)) sheet.delete(id);
+        else if (sheet.size < 5) sheet.add(id);
+        audio.playSfx('click');
+        drawSheet();
+      });
+      document.getElementById('br-send').onclick = () => {
+        const conCnt = [...sheet].filter(id => cards.find(c => c.id === id)?.side === 'con').length;
+        consPerState[st.id] = conCnt;
+        idx++;
+        renderRound();
+      };
+    };
+    drawSheet();
+  };
+  renderRound();
+}
+
+// 4.4 Social Feed (Group Drift): 5 biased (55-70) + 2 alt (20-35), hidden truth 40, 5 days Follow/Unfollow (Sec 14.4)
+function runStage4_4(onDone) {
+  const allAccs = window.GAME_DATA.ch4.social_accounts || [];
+  const TRUTH = 40;
+  const active = new Set(allAccs.filter(a => a.side === 'bias').map(a => a.id));
+  let day = 1;
+  let belief = 62;
+  let noInterventionBelief = 62;
+  const rng = createRng('social_feed_drift', 44123);
+
+  const renderDay = () => {
+    if (day > 5) {
+      const errMine = Math.abs(belief - TRUTH);
+      const errNoInt = Math.abs(noInterventionBelief - TRUTH);
+      const relGain = Math.max(0, Math.round(((errNoInt - errMine) / Math.max(1, errNoInt)) * 100));
+      const score = Math.min(100, Math.max(20, relGain + (errMine <= 12 ? 25 : 0)));
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:12.5px">• بدون مداخله (گروه هم‌فکر): باور به <b>${Math.round(noInterventionBelief)}٪</b> لغزید.</div>
+          <div style="font-size:12.5px;margin-top:4px">• با اکانت مخالف: باور تو روی <b>${Math.round(belief)}٪</b> ماند (حقیقت: ${TRUTH}٪).</div>
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 4,
+        stage: '4.4',
+        cardId: '4.4',
+        title: 'فید شبکه‌ی اجتماعی',
+        score,
+        axis: 'SBI',
+        reflectionText: `در پایان ۵ روز باور فید تو ${Math.round(belief)}٪ بود (در برابر ${Math.round(noInterventionBelief)}٪ در اتاق پژواک).`,
+        revealHtml,
+        onReplay: () => runStage4_4(onDone),
+        onNext: () => checkAssistOffer(4, (a) => showConceptCard('boss4', () => runCh4Boss(a, onDone))),
+        onDone
+      });
+      return;
+    }
+
+    const activeAccs = allAccs.filter(a => active.has(a.id));
+    const feedMean = activeAccs.length
+      ? activeAccs.reduce((s, a) => s + a.pos, 0) / activeAccs.length
+      : belief;
+
+    openGameShell({
+      cardId: '4.4',
+      taskText: `روز ${day} از ۵: اکانت‌ها را کم و زیاد کن تا به حقیقت برسی`,
+      step: day,
+      totalSteps: 5,
+      domain: 'whatsapp',
+      bodyHtml: `
+        <div class="card-box" style="margin:0">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>باور فعلی تو: <b style="color:var(--accent-strong)">${Math.round(belief)}٪</b></span>
+            <span style="color:#94a3b8">میانگین فید امروز: ${Math.round(feedMean)}٪</span>
+          </div>
+          <div class="tilt-track" style="width:100%;height:12px">
+            <div style="width:${Math.round(belief)}%;height:100%;background:linear-gradient(90deg,#38bdf8,#25d366)"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${allAccs.map(acc => {
+            const on = active.has(acc.id);
+            return `
+              <div class="card-box" style="margin:0;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div>
+                  <strong>${acc.icon} ${acc.name}</strong>
+                  <span style="font-size:11.5px;color:#94a3b8"> (موضع: ${acc.pos}٪)</span>
+                </div>
+                <button type="button" class="btn btn-sm ${on ? 'btn-danger' : 'btn-ok'}" data-sa="${acc.id}">
+                  ${on ? 'حذف کن' : '+ دنبال کن'}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="sa-next">رفتن به روز بعد ◀</button>`
     });
-    document.getElementById('b4-sub').onclick = () => {
-      const validCount = Array.from(picked).filter(id => charter.find(x => x.id === id)?.valid).length;
-      const score = Math.round((validCount / 6) * 100);
-      const passed = validCount >= 4;
-      store.recordBossResult(4, score, passed);
-      ui.refreshHUD();
-      audio.playSfx(passed ? 'star' : 'fail');
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">${passed ? '✨ قانون‌نامه‌ی گروه سالم تصویب شد!' : '📋 چند تا از قانون‌ها خوب نبودن'}</div></div>
-        <div class="feedback-banner ${passed ? 'good' : 'bad'}">
-          <p>${validCount} تا از ۶ قانونی که انتخاب کردی عالی بودن (${score} از ۱۰۰).</p>
-          ${passed
-            ? '<p style="margin-top:6px">سارا و دکتر نیلوفر با این قانون‌ها نقطه‌ضعف پرونده‌ی کافه‌ت رو پیدا می‌کنن:<br/>🧩 <strong>سرنخ ۴ از گذشته‌ی کافه:</strong> «فقط با یک دوست هم‌عقیده (بهروز) مشورت کرده بودی و هیچ مخالفی کنارت نبود!»<br/>🃏 کارت راهنمای فصل ۴ باز شد!</p>'
-            : '<p style="margin-top:6px">برای قبولی حداقل ۴ قانون درست لازمه. قوانین تعارفی رو خط بزن!</p>'
-          }
-        </div>
-        <button class="btn btn-primary" id="b4-end">ادامه ◀</button>
-      `);
-      document.getElementById('b4-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
+
+    document.querySelectorAll('[data-sa]').forEach(btn => btn.onclick = () => {
+      const id = btn.dataset.sa;
+      if (active.has(id)) {
+        if (active.size > 1) active.delete(id);
+      } else active.add(id);
+      audio.playSfx('click');
+      renderDay();
+    });
+
+    document.getElementById('sa-next').onclick = () => {
+      const curList = allAccs.filter(a => active.has(a.id));
+      const mean = curList.reduce((s, a) => s + a.pos, 0) / Math.max(1, curList.length);
+      const jitter = rng.int(-2, 2);
+      belief = Math.max(0, Math.min(100, belief * 0.55 + (mean + jitter) * 0.45));
+      noInterventionBelief = Math.min(95, noInterventionBelief + 4.5);
+      day++;
+      renderDay();
     };
   };
-  render();
+  renderDay();
+}
+
+// Chapter 4 Boss: Group Charter — 10-card swipe (6 valid, 4 invalid) + apply to cafe (Sec 14.5)
+function runCh4Boss(assistMode, onDone) {
+  const deck = createRng('charter_deck').shuffle(window.GAME_DATA.ch4.charter_cards || []);
+  let idx = 0;
+  let validKept = 0;
+  let invalidDropped = 0;
+
+  const renderCard = () => {
+    if (idx >= deck.length) {
+      const invalidKept = 4 - invalidDropped;
+      const score = Math.round(((validKept + invalidDropped) / deck.length) * 100);
+      const passed = validKept >= 4 && invalidKept <= 2;
+
+      store.recordBossResult(4, score, passed);
+      finishV2Stage({
+        chapter: 4,
+        stage: 'boss',
+        cardId: 'boss4',
+        title: 'منشور گروه',
+        score,
+        passed,
+        axis: 'SBI',
+        reflectionText: `از ۶ قانون خوب ${validKept} مورد را نگه داشتی و ${invalidDropped} قانون بد را دور ریختی.`,
+        revealHtml: passed
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۴ آزاد شد + ابزار گروه دوستان (H) باز شد!</b> قهرمان فقط با بهروز هم‌فکر مشورت کرده بود.</div>`
+          : `<div class="feedback-banner" style="margin:0">حداقل ۴ قانون خوب نگه دار و حداکثر ۲ قانون بد اشتباهی بماند.</div>`,
+        onReplay: () => runCh4Boss(assistMode, onDone),
+        onDone
+      });
+      return;
+    }
+
+    const c = deck[idx];
+    openGameShell({
+      cardId: 'boss4',
+      taskText: 'این قانون برای گروه حقیقت‌جو بماند یا دور بریزیم؟',
+      step: idx + 1,
+      totalSteps: deck.length,
+      domain: 'cafe',
+      gestureType: 'swipe',
+      gestureHint: 'راست: نگه دار | چپ: دور بریز',
+      bodyHtml: `
+        ${assistMode ? `<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: ${c.valid ? 'این قانون مخالفت و دقت را امن می‌کند.' : 'این قانون بحث را خفه می‌کند یا فقط نتیجه را می‌بیند.'}</div>` : ''}
+        <div class="swipe-card" id="b4-card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">📜</div>
+          <p style="font-size:16px;font-weight:700;line-height:1.7">"${c.text}"</p>
+        </div>
+      `,
+      footerHtml: `
+        <button class="btn game-primary-btn" style="flex:1;background:#38c172" id="b4-keep">👉 نگه دار</button>
+        <button class="btn" style="flex:1;min-height:50px;border-color:#ef5753" id="b4-drop">👈 دور بریز</button>
+      `
+    });
+
+    let locked = false;
+    const pick = (keep) => {
+      if (locked) return;
+      locked = true;
+      const ok = keep === c.valid;
+      if (c.valid && keep) validKept++;
+      if (!c.valid && !keep) invalidDropped++;
+      vibrateFeedback(ok);
+      audio.playSfx(ok ? 'success' : 'fail');
+      idx++;
+      renderCard();
+    };
+
+    attachSwipeHandlers(document.getElementById('b4-card'), {
+      onRight: () => pick(true),
+      onLeft: () => pick(false)
+    });
+    document.getElementById('b4-keep').onclick = () => pick(true);
+    document.getElementById('b4-drop').onclick = () => pick(false);
+  };
+  renderCard();
 }

@@ -1,472 +1,824 @@
-// Chapter 6: Clock Tower — Plain Everyday Persian + Beginner How-To Guides
+// Chapter 6 v2: 6.1 Midnight Fridge, 6.2 2AM Shopping 10-10-10, 6.3 Stock Market Zoom, 6.4 Ranked Tilt & Ulysses, 6.5 Football Swear Jar, 6.6 Mountain Premortem/Backcast, 6.7 League Dendrology, Boss Clockmaker
 import { store } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { howtoBox, finishStageScreen, checkAssistOffer } from './common.js';
+import {
+  showConceptCard,
+  openGameShell,
+  finishV2Stage,
+  attachSwipeHandlers,
+  vibrateFeedback,
+  checkAssistOffer
+} from './common.js';
 
-export function launchCh6Stage(stageId, onDone) {
-  const data = window.GAME_DATA.ch6;
-  if (stageId === '6.1') runStage6_1(data.night_morning_6_1, onDone);
-  else if (stageId === '6.2') runStage6_2(data.ticker_6_2, onDone);
-  else if (stageId === '6.3') runStage6_3(data.tilt_6_3, onDone);
-  else if (stageId === '6.4') runStage6_4(data.swear_jar_6_4, onDone);
-  else if (stageId === '6.5') runStage6_5(data.workshop_6_5, onDone);
-  else if (stageId === '6.6') runStage6_6(onDone);
-  else if (stageId === 'boss') checkAssistOffer(6, (assist) => runCh6Boss(data.boss_watchmaker, assist, onDone));
+export function launchCh6Stage(stage, onDone) {
+  if (stage === '6.1') showConceptCard('6.1', () => runStage6_1(onDone));
+  else if (stage === '6.2') showConceptCard('6.2', () => runStage6_2(onDone));
+  else if (stage === '6.3') showConceptCard('6.3', () => runStage6_3(onDone));
+  else if (stage === '6.4') showConceptCard('6.4', () => runStage6_4(onDone));
+  else if (stage === '6.5') showConceptCard('6.5', () => runStage6_5(onDone));
+  else if (stage === '6.6') showConceptCard('6.6', () => runStage6_6(onDone));
+  else if (stage === '6.7') showConceptCard('6.7', () => runStage6_7(onDone));
+  else if (stage === 'boss') checkAssistOffer(6, (assist) => showConceptCard('boss6', () => runCh6Boss(assist, onDone)));
 }
 
-function runStage6_1(nm, onDone) {
-  let nIdx = 0, satSum = 0, tIdx = 0, tOk = 0;
+// 6.1 Midnight Fridge (Night Jerry vs Tomorrow Self): 5 nights, 3 prep actions + 1 if-then note (+2 sat) (Sec 16.1)
+function runStage6_1(onDone) {
+  const nights = window.GAME_DATA.ch6.midnight_nights || [];
+  let idx = 0;
+  const mornings = [];
 
   const renderNight = () => {
-    if (nIdx >= nm.nights.length) { renderTTT(); return; }
-    const n = nm.nights[nIdx];
-    ui.openModal(`
-      <div class="modal-header"><div class="modal-title">🌗 ۶.۱ خودِ امشب و خودِ فردات (شب ${nIdx + 1}/5)</div></div>
-      ${howtoBox('تصمیم‌های تنبلانه یا عصبیِ امشب، دردسرش می‌افته سر خودِ فردا صبحت! جوری تصمیم بگیر که خودِ فردات ازت تشکر کنه.')}
-      <div class="card-box"><p>🌙 <strong>خودِ امشبت می‌گه:</strong> ${n.scenario}</p></div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${n.choices.map((c, i) => `<button class="choice-btn" data-nm="${i}">${c.text}</button>`).join('')}
-      </div>
-    `);
-    document.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => {
-      const ch = n.choices[Number(b.dataset.nm)];
-      satSum += ch.morningSat;
-      ui.toast(`☀️ ${ch.morningMsg}`);
-      nIdx++;
-      renderNight();
-    });
-  };
-
-  const renderTTT = () => {
-    if (tIdx >= nm.tenTenTen.length) {
-      const avgSat = satSum / nm.nights.length;
-      const tPct = (tOk / nm.tenTenTen.length) * 100;
-      const score = Math.round(0.6 * avgSat + 0.4 * tPct);
-      finishStageScreen({
-        chapter: 6, stage: '6.1', title: '۶.۱ خودِ فردا و قانون ۱۰-۱۰-۱۰', score,
-        revealText: `رضایت خودِ فردات ازت: ${Math.round(avgSat)}٪! قانون ۱۰-۱۰-۱۰ می‌گه به ۱۰ دقیقه، ۱۰ ماه و ۱۰ سال آینده فکر کن تا هیجان الکی گولت نزنه.`,
+    if (idx >= nights.length) {
+      const avg = mornings.reduce((s, m) => s + m.sat, 0) / mornings.length;
+      const score = Math.min(100, Math.round(avg * 10));
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:4px">☀️ رضایت ۵ صبحِ تو:</div>
+          ${mornings.map((m, i) => `<div style="font-size:12px">صبح ${i + 1}: <b>${m.sat}/۱۰</b> — ${m.note}</div>`).join('')}
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.1',
+        cardId: '6.1',
+        title: 'یخچال نیمه‌شب',
+        score,
+        axis: 'HBI',
+        reflectionText: `میانگین رضایت صبحِ تو در ۵ روز ${avg.toFixed(1)} از ۱۰ بود.`,
+        revealHtml,
+        onReplay: () => runStage6_1(onDone),
+        onNext: () => showConceptCard('6.2', () => runStage6_2(onDone)),
         onDone
       });
       return;
     }
-    const t = nm.tenTenTen[tIdx];
-    ui.openModal(`
-      <div class="modal-header"><div class="modal-title">⏳ بخش دوم: قانون ۱۰-۱۰-۱۰ (${tIdx + 1}/4)</div></div>
-      ${howtoBox('ببین این تصمیم توی ۱۰ دقیقه، ۱۰ ماه و ۱۰ سال بعد چه نتیجه‌ای داره و بگو آیا واقعاً کار درستیه یا فقط هیجانِ زودگذره.')}
-      <div class="card-box">
-        <strong>${t.title}</strong>
-        <ul style="margin:8px 18px 0 0;font-size:13px;line-height:1.8">
-          <li>۱۰ دقیقه بعد: ${t.d10m}</li>
-          <li>۱۰ ماه بعد: ${t.d10mo}</li>
-          <li>۱۰ سال بعد: ${t.d10y}</li>
-        </ul>
-      </div>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-ok" style="flex:1" id="ttt-y">بله، توی بلندمدت هم کار درستیه</button>
-        <button class="btn btn-danger" style="flex:1" id="ttt-n">نه، فقط گول لحظه‌ایه</button>
-      </div>
-    `);
-    document.getElementById('ttt-y').onclick = () => { if (t.defensible) tOk++; tIdx++; renderTTT(); };
-    document.getElementById('ttt-n').onclick = () => { if (!t.defensible) tOk++; tIdx++; renderTTT(); };
-  };
 
+    const n = nights[idx];
+    const picked = new Set();
+    let ifThenAdded = false;
+
+    const draw = () => {
+      openGameShell({
+        cardId: '6.1',
+        taskText: 'بین گزینه‌های امشب ۳ مورد را برای «صبحِ تو» آماده کن',
+        step: idx + 1,
+        totalSteps: nights.length,
+        domain: 'clock',
+        bodyHtml: `
+          <div class="grid-2">
+            <div class="card-box" style="margin:0;text-align:center;border-color:#64748b">
+              <div style="font-size:26px">🌙</div>
+              <strong>شبِ تو (۱۱ شب)</strong>
+              <div style="font-size:11.5px;color:#cbd5e1">${n.title}</div>
+            </div>
+            <div class="card-box" style="margin:0;text-align:center;border-color:#ffd166">
+              <div style="font-size:26px">☀️</div>
+              <strong>صبحِ تو (فردا)</strong>
+              <div style="font-size:11.5px;color:#fde68a">کارهای آماده: ${picked.size}/۳</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            ${n.items.map(it => {
+              const on = picked.has(it.id);
+              return `
+                <button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-mn="${it.id}">
+                  ${on ? '✓ ' : ''}${it.text}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <button type="button" class="btn btn-sm ${ifThenAdded ? 'btn-ok' : ''}" id="mn-ifthen">
+            ${ifThenAdded ? '✓ یادداشت «اگر... آنگاه...» گذاشته شد (+۲ رضایت صبح)' : '+ گذاشتن یادداشت «اگر وسوسه شدم، آنگاه...»'}
+          </button>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="mn-sleep" ${picked.size >= 1 ? '' : 'disabled'}>برو به صبح فردا ☀️</button>`
+      });
+
+      document.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => {
+        const id = b.dataset.mn;
+        if (picked.has(id)) picked.delete(id);
+        else if (picked.size < 3) picked.add(id);
+        audio.playSfx('click');
+        draw();
+      });
+      document.getElementById('mn-ifthen').onclick = () => {
+        ifThenAdded = !ifThenAdded;
+        audio.playSfx('click');
+        draw();
+      };
+      document.getElementById('mn-sleep').onclick = () => {
+        const chosenItems = n.items.filter(it => picked.has(it.id));
+        const rawSat = chosenItems.reduce((s, it) => s + it.sat, 0) + (ifThenAdded ? 2 : 0);
+        const sat = Math.min(10, Math.max(0, rawSat));
+        const firstNote = chosenItems[0]?.note || 'صبح بدون آمادگی شروع شد.';
+        mornings.push({ sat, note: firstNote });
+        vibrateFeedback(sat >= 7);
+        audio.playSfx(sat >= 7 ? 'success' : 'click');
+        idx++;
+        renderNight();
+      };
+    };
+    draw();
+  };
   renderNight();
 }
 
-function runStage6_2(cfg, onDone) {
-  const rng = createRng('ch6_ticker', cfg.seed);
-  const prices = [100];
-  for (let w = 1; w <= cfg.weeks; w++) {
-    const step = (rng.next() - 0.45) * 8;
-    prices.push(Math.max(40, Math.round(prices[w - 1] + step)));
-  }
+// 6.2 2AM Shopping (10-10-10): 4 carts, tap 3 digital clocks (10m/10mo/10yr) before swiping buy/skip (+10% bonus) (Sec 16.2)
+function runStage6_2(onDone) {
+  const carts = window.GAME_DATA.ch6.shopping_carts || [];
+  let idx = 0;
+  let right = 0;
+  let allClocksBonusCount = 0;
 
-  const simulateCadence = (everyWeeks) => {
-    let emo = 0, panicCount = 0, soldEarly = false, finalVal = prices[prices.length - 1];
-    let lastChecked = prices[0];
-    for (let w = everyWeeks; w <= cfg.weeks; w += everyWeeks) {
-      const diff = prices[w] - lastChecked;
-      lastChecked = prices[w];
-      if (diff < 0) emo += Math.abs(diff) * 2;
-      else emo = Math.max(0, emo - diff * 0.8);
-      if (emo >= 35) {
-        panicCount++;
-        if (!soldEarly && prices[w] < 95) {
-          soldEarly = true;
-          finalVal = prices[w];
-        }
-        emo = 20;
-      }
-    }
-    return { panicCount, soldEarly, finalVal };
-  };
-
-  ui.openModal(`
-    <div class="modal-header">
-      <div>
-        <div class="modal-title">📉 ۶.۲ اتاق چک کردنِ مدام قیمت‌ها (۱۰۰ هفته بازار)</div>
-        <div class="modal-subtitle">چند وقت یه بار سر می‌زنی و قیمت پس‌اندازت رو چک می‌کنی؟</div>
-      </div>
-    </div>
-    ${howtoBox('توی این ۱۰۰ هفته، هر بار یه افت کوچیک می‌بینی استرست ۲ برابر خوشحالیِ سود می‌شه! انتخاب کن هر هفته چک کنی، ماهی یه بار، یا فصلی (هر ۳ ماه). ببینیم کدومش آرامش و سود بیشتری می‌ده.')}
-    <div style="display:flex;gap:10px">
-      <button class="btn btn-danger" style="flex:1" id="tk-1">هر ۱ هفته (مدام چک کردن)</button>
-      <button class="btn" style="flex:1" id="tk-4">هر ۴ هفته (ماهی یک بار)</button>
-      <button class="btn btn-primary" style="flex:1" id="tk-13">هر ۱۳ هفته (فصلی / هر ۳ ماه)</button>
-    </div>
-  `);
-
-  const pickCadence = (ev) => {
-    const r1 = simulateCadence(1);
-    const r4 = simulateCadence(4);
-    const r13 = simulateCadence(13);
-    const chosen = ev === 1 ? r1 : ev === 4 ? r4 : r13;
-    const score = ev === 13 ? 95 : ev === 4 ? 75 : 40;
-    const table = `
-      <div class="card-box">
-        <strong>مقایسه روی دقیقاً همون ۱۰۰ هفته:</strong>
-        <div style="margin-top:6px;font-size:13px;line-height:1.8">
-          • هر ۱ هفته چک کردن: <b>${r1.panicCount}</b> بار هول شدن | ارزش آخر: <b>${r1.finalVal}</b><br/>
-          • هر ۴ هفته چک کردن: <b>${r4.panicCount}</b> بار هول شدن | ارزش آخر: <b>${r4.finalVal}</b><br/>
-          • هر ۱۳ هفته (فصلی): <b>${r13.panicCount}</b> بار هول شدن | ارزش آخر: <b>${r13.finalVal}</b>
-        </div>
-      </div>
-    `;
-    finishStageScreen({
-      chapter: 6, stage: '6.2', title: '۶.۲ چک کردن قیمت‌ها', score,
-      revealText: `با چک کردن هر ${ev} هفته، ${chosen.panicCount} بار هول شدی. زیاد نگاه کردن به نوسان‌های ریز الکی عصبی‌ت می‌کنه!`,
-      extraHtml: table,
-      onDone
-    });
-  };
-  document.getElementById('tk-1').onclick = () => pickCadence(1);
-  document.getElementById('tk-4').onclick = () => pickCadence(4);
-  document.getElementById('tk-13').onclick = () => pickCadence(13);
-}
-
-function runStage6_3(cfg, onDone) {
-  const lockedRules = new Set(['u_loss_cap', 'u_stake_cap']);
-  let hand = 0, capital = 100, rightChoices = 0;
-  const rng = createRng('ch6_ulysses');
-
-  const renderRules = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🛡️ ۶.۳ قانونِ قبل از عصبانیت (قرارداد اولیس)</div>
-          <div class="modal-subtitle">قبل از اینکه توی بازی عصبانی شی و بزنی به سیم آخر، قانون‌هات رو قفل کن!</div>
-        </div>
-      </div>
-      ${howtoBox('وقتی توی بازی پشت‌سرهم می‌بازی، عصبانیتت (تیلت) میره بالا و دکمه‌ی «دو برابر کن!» وسوسه‌انگیز و بزرگ می‌شه! الان که آرامی، قانون‌های محافظتی رو تیک بزن تا توی بازی قفل شن و نذارن پولت رو ببازی.')}
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-        ${cfg.rules.map(r => `
-          <button class="choice-btn ${lockedRules.has(r.id) ? 'btn-primary' : ''}" data-ur="${r.id}">
-            ${lockedRules.has(r.id) ? '🔒 [قفل می‌شه] ' : '☐ '} ${r.text}
-          </button>
-        `).join('')}
-      </div>
-      <button class="btn btn-ok" style="width:100%" id="u-lock">قفل کردن قانون‌ها و شروع بازی ◀</button>
-    `);
-    document.querySelectorAll('[data-ur]').forEach(b => b.onclick = () => {
-      const id = b.dataset.ur;
-      if (lockedRules.has(id)) lockedRules.delete(id); else lockedRules.add(id);
-      renderRules();
-    });
-    document.getElementById('u-lock').onclick = () => {
-      store.addTilt(45);
-      renderHand();
-    };
-  };
-
-  const renderHand = () => {
-    if (hand >= 10) {
-      const score = Math.min(100, Math.round((rightChoices / 10) * 60 + (lockedRules.size >= 3 ? 40 : 25)));
-      store.resetTilt();
-      ui.refreshHUD();
-      finishStageScreen({
-        chapter: 6, stage: '6.3', title: '۶.۳ کنترل عصبانیت با قانونِ قبلی', score,
-        revealText: `سرمایه‌ی آخرت شد ${capital} سکه! وقتی عصبانیت رفت بالای ۶۰ رنگ صفحه‌ها کمرنگ شد تا حس هیجان رو بفهمی، ولی قانون‌هایی که قبلش قفل کرده بودی نجاتت دادن.`,
+  const renderCart = () => {
+    if (idx >= carts.length) {
+      const base = (right / carts.length) * 90;
+      const bonus = (allClocksBonusCount / carts.length) * 10;
+      const score = Math.round(base + bonus);
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.2',
+        cardId: '6.2',
+        title: 'خرید ساعت ۲ شب (10-10-10)',
+        score,
+        axis: 'HBI',
+        reflectionText: `از ۴ سبد، ${right} تصمیم درست گرفتی و ${allClocksBonusCount} بار قبل از انتخاب هر ۳ ساعت را چک کردی.`,
+        onReplay: () => runStage6_2(onDone),
+        onNext: () => showConceptCard('6.3', () => runStage6_3(onDone)),
         onDone
       });
       return;
     }
 
-    const highTilt = store.state.tilt > 60;
-    const capLocked = lockedRules.has('u_stake_cap');
-    const lossStopped = lockedRules.has('u_loss_cap') && capital <= 85;
+    const c = carts[idx];
+    const opened = new Set();
 
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🎴 دست ${hand + 1}/10 | پولت: ${capital} | عصبانیت: ${store.state.tilt}/100</div>
-          <div class="modal-subtitle">${highTilt ? '⚠️ اخطار عصبانیت بالا! حواست باشه عجولانه کل پولت رو وسط نذاری!' : 'وضعیت بازی متعادله'}</div>
-        </div>
-      </div>
-      <div class="card-box">
-        <p>${lossStopped ? '🔒 قانون سقف ضررت جلوی باخت بیشتر رو گرفته! آروم بازی استاندارد رو بزن.' : 'این دست شانس برد ۶۵٪ هست. چقدر می‌ذاری؟'}</p>
-      </div>
-      <div style="display:flex;gap:10px;align-items:center">
-        <button class="btn btn-primary" style="flex:1" id="t-std">بازی منطقی (۱۰ سکه)</button>
-        <button class="btn btn-danger" style="flex:${highTilt ? '2' : '1'};${highTilt ? 'font-size:17px;padding:14px;' : ''}" id="t-dbl" ${capLocked ? 'disabled title="با قانون قبلیت قفل شده"' : ''}>
-          ${capLocked ? '🔒 دو برابر کن (قفل امنیتی روشنه!)' : '🔥 دو برابر کن تا برگرده! (۴۰ سکه)'}
-        </button>
-      </div>
-    `);
-
-    document.getElementById('t-std').onclick = () => {
-      rightChoices++;
-      if (rng.chance(0.65)) { capital += 10; store.addTilt(-10); }
-      else { capital -= 10; store.addTilt(18); }
-      hand++; renderHand();
-    };
-    document.getElementById('t-dbl').onclick = () => {
-      if (rng.chance(0.5)) { capital += 25; store.addTilt(5); }
-      else { capital -= 35; store.addTilt(25); }
-      hand++; renderHand();
-    };
-  };
-
-  renderRules();
-}
-
-function runStage6_4(items, onDone) {
-  let idx = 0, ok = 0;
-  const rng = createRng('ch6_jar');
-  const render = () => {
-    if (idx >= items.length) {
-      const score = Math.round((ok / items.length) * 100);
-      finishStageScreen({
-        chapter: 6, stage: '6.4', title: '۶.۴ غلک حرف‌های قطعی (میو)', score,
-        revealText: `از ۱۲ تا جمله‌ی عصبی و قطعی، ${ok} تاش رو درست اصلاح کردی! یادته گربه میو از اول بازی هر وقت کلمه‌ی «همیشه، هرگز، حتماً، می‌دونستم» انتخاب می‌کردی ۱ سکه توی غلک می‌انداخت؟ تا الان ${store.state.jarCount} بار مچت رو گرفته!`,
-        onDone
-      });
-      return;
-    }
-    const it = items[idx];
-    const opts = rng.shuffle(it.options);
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🐱 ۶.۴ غلک حرف‌های قطعی (${idx + 1}/12) | غلک تا الان: ${store.state.jarCount}</div>
-          <div class="modal-subtitle">کلمه‌های «همیشه، هرگز، حتماً، می‌دونستم» جریمه دارن! جمله‌ی بهتر کدومه؟</div>
-        </div>
-      </div>
-      ${howtoBox('از بین گزینه‌ها، جمله‌ای رو انتخاب کن که به جای تند و مطلق حرف زدن، با درصد یا منصفانه درباره‌ی روش کار حرف می‌زنه.')}
-      <div class="card-box"><strong style="color:#ff8f8c">${it.bad}</strong></div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${opts.map((o, i) => `<button class="choice-btn" data-sw="${i}">${o.text}</button>`).join('')}
-      </div>
-    `);
-    document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
-      const o = opts[Number(b.dataset.sw)];
-      if (o.good) { ok++; audio.playSfx('success'); }
-      else { audio.playSfx('meow'); store.triggerSwearJar('حرف قطعی', false); ui.refreshHUD(); }
-      idx++;
-      render();
-    });
-  };
-  render();
-}
-
-function runStage6_5(wk, onDone) {
-  let probs = [35, 45, 20];
-  let treeScore = 0, preScore = 0, backScore = 0;
-  const pickedPre = new Set();
-
-  const renderTree = () => {
-    const br = wk.bakery.branches;
-    const sum = probs[0] + probs[1] + probs[2];
-    const ev = Math.round((probs[0] * br[0].val + probs[1] * br[1].val + probs[2] * br[2].val) / 100);
-    ui.openModal(`
-      <div class="modal-header"><div class="modal-title">🌳 ۶.۵ بخش ۱: درخت حالت‌های آینده برای نانوایی (جمع باید ۱۰۰٪ شه: ${sum}٪)</div></div>
-      ${howtoBox('برای هر کدوم از ۳ آینده‌ی ممکن (عالی، معمولی، بد) یه درصد حدس بزن طوری که جمعشون دقیقاً بشه ۱۰۰٪ تا ببینیم میانگین سود و ضررش چقدره.')}
-      <div class="card-box"><p>${wk.bakery.desc}</p></div>
-      ${br.map((b, i) => `<div class="slider-row"><span>${b.name} (سود/ضرر: ${b.val}):</span><input type="range" class="tr-sl" data-ti="${i}" min="0" max="100" value="${probs[i]}" /><b>${probs[i]}٪</b></div>`).join('')}
-      <div class="card-box">میانگین سود/ضررِ محاسبه‌شده: <b>${ev} سکه</b></div>
-      <button class="btn btn-primary" id="wk-a-next" ${sum !== 100 ? 'disabled' : ''}>ادامه به بخش ۲ (تصور شکست قبل از شروع) ◀</button>
-    `);
-    document.querySelectorAll('.tr-sl').forEach(s => s.oninput = (e) => { probs[Number(s.dataset.ti)] = Number(e.target.value); renderTree(); });
-    document.getElementById('wk-a-next').onclick = () => {
-      const diff = Math.abs(probs[0] - br[0].refP) + Math.abs(probs[1] - br[1].refP) + Math.abs(probs[2] - br[2].refP);
-      treeScore = Math.max(0, 100 - diff);
-      renderPremortem();
-    };
-  };
-
-  const renderPremortem = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🔮 ۶.۵ بخش ۲: تصورِ شکست قبل از شروع</div>
-          <div class="modal-subtitle">فرض کن یک سال دیگه نانوایی شکست خورده؛ احتمالاً چرا؟ ۶ دلیلِ واقعی رو انتخاب کن (${pickedPre.size}/6):</div>
-        </div>
-      </div>
-      ${howtoBox('به جای فقط آرزوهای قشنگ، ۶ تا خطرِ واقعی که ممکنه کار رو خراب کنه پیدا کن (دلایل عجیب‌و‌غریب و خنده‌دار مثل سقوط شهاب‌سنگ رو انتخاب نکن!).')}
-      <div class="grid-2" style="max-height:46vh;overflow-y:auto">
-        ${wk.premortemCauses.map(c => `<button class="choice-btn ${pickedPre.has(c.id) ? 'btn-primary' : ''}" data-pm="${c.id}">${pickedPre.has(c.id) ? '✓ ' : '☐ '} ${c.text}</button>`).join('')}
-      </div>
-      <button class="btn btn-primary" style="margin-top:10px;width:100%" id="wk-b-next" ${pickedPre.size !== 6 ? 'disabled' : ''}>ادامه به بخش ۳ (برنامه‌ریزی از آخر به اول) ◀</button>
-    `);
-    document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => {
-      const id = b.dataset.pm;
-      if (pickedPre.has(id)) pickedPre.delete(id); else if (pickedPre.size < 6) pickedPre.add(id);
-      renderPremortem();
-    });
-    document.getElementById('wk-b-next').onclick = () => {
-      const reals = Array.from(pickedPre).filter(id => wk.premortemCauses.find(x => x.id === id)?.real).length;
-      preScore = Math.round((reals / 6) * 100);
-      renderBackcasting();
-    };
-  };
-
-  const renderBackcasting = () => {
-    const rng = createRng('ch6_backcast');
-    const pool = rng.shuffle(wk.backcastingSteps);
-    const chosenOrder = [];
-
-    const drawBC = () => {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">🧭 ۶.۵ بخش ۳: برنامه‌ریزی از آخر به اول</div></div>
-        ${howtoBox('از هدف نهایی (<b>۱ سال دیگه</b>) دونه دونه کلیک کن و به عقب برگرد تا برسی به <b>امروز</b>!')}
-        <div class="grid-2">
-          <div>
-            <strong>مرحله‌های مانده (کلیک کن):</strong>
-            <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-              ${pool.filter(x => !chosenOrder.includes(x)).map(x => `<button class="choice-btn" data-bc="${x.id}">${x.text}</button>`).join('')}
+    const draw = () => {
+      openGameShell({
+        cardId: '6.2',
+        taskText: 'سه ساعت را لمس کن و بعد تصمیم بگیر بخری یا نه',
+        step: idx + 1,
+        totalSteps: carts.length,
+        domain: 'market',
+        gestureType: 'swipe',
+        gestureHint: 'روی هر ۳ ساعت بزن، سپس کارت را راست (بخر) یا چپ (نخر) بکش',
+        bodyHtml: `
+          <div class="swipe-card" id="sc-card">
+            <strong style="display:block;font-size:15.5px;color:var(--accent-strong);text-align:center;margin-bottom:10px">${c.name}</strong>
+            <div class="grid-3">
+              <button type="button" class="btn btn-sm ck-btn ${opened.has('m10') ? 'btn-primary' : ''}" data-k="m10">⏱️ ۱۰ دقیقه<br/><span style="font-size:11px">${opened.has('m10') ? c.m10 : 'لمس کن'}</span></button>
+              <button type="button" class="btn btn-sm ck-btn ${opened.has('mo10') ? 'btn-primary' : ''}" data-k="mo10">🗓️ ۱۰ ماه<br/><span style="font-size:11px">${opened.has('mo10') ? c.mo10 : 'لمس کن'}</span></button>
+              <button type="button" class="btn btn-sm ck-btn ${opened.has('y10') ? 'btn-primary' : ''}" data-k="y10">🕰️ ۱۰ سال<br/><span style="font-size:11px">${opened.has('y10') ? c.y10 : 'لمس کن'}</span></button>
             </div>
           </div>
-          <div>
-            <strong>چینش تو (از آینده به امروز):</strong>
-            <div class="card-box" style="margin-top:6px;min-height:140px">
-              ${chosenOrder.map((x, idx) => `<div>${idx + 1}. ${x.text}</div>`).join('') || 'هنوز انتخابی نکردی'}
-            </div>
-          </div>
-        </div>
-        <button class="btn btn-ok" style="margin-top:10px" id="bc-fin" ${chosenOrder.length !== 6 ? 'disabled' : ''}>ثبت و دیدن نتیجه ◀</button>
-      `);
-      document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => {
-        chosenOrder.push(pool.find(x => x.id === b.dataset.bc));
-        drawBC();
+        `,
+        footerHtml: `
+          <button class="btn game-primary-btn" style="flex:1;background:#38c172" id="sc-buy">👉 بخر</button>
+          <button class="btn" style="flex:1;min-height:50px;border-color:#ef5753" id="sc-skip">👈 نخر</button>
+        `
       });
-      document.getElementById('bc-fin').onclick = () => {
-        let match = 0;
-        chosenOrder.forEach((step, idx) => { if (step.order === 6 - idx) match++; });
-        backScore = Math.round((match / 6) * 100);
-        const total = Math.round((treeScore + preScore + backScore) / 3);
-        finishStageScreen({
-          chapter: 6, stage: '6.5', title: '۶.۵ کارگاه آینده', score: total,
-          revealText: `امتیاز درخت حالت‌ها: ${treeScore} | تصور شکست قبل شروع: ${preScore} | نقشه از آخر به اول: ${backScore}. این ۳ تا کار جلوی غافلگیر شدن توی آینده رو می‌گیرن!`,
-          onDone
-        });
+
+      document.querySelectorAll('.ck-btn').forEach(b => b.onclick = () => {
+        opened.add(b.dataset.k);
+        audio.playSfx('click');
+        draw();
+      });
+
+      let locked = false;
+      const pick = (action) => {
+        if (locked) return;
+        locked = true;
+        const ok = action === c.best_action;
+        if (ok) right++;
+        if (opened.size === 3) allClocksBonusCount++;
+        vibrateFeedback(ok);
+        audio.playSfx(ok ? 'success' : 'fail');
+        idx++;
+        renderCart();
       };
-    };
-    drawBC();
-  };
 
-  renderTree();
+      attachSwipeHandlers(document.getElementById('sc-card'), {
+        onRight: () => pick('buy'),
+        onLeft: () => pick('skip')
+      });
+      document.getElementById('sc-buy').onclick = () => pick('buy');
+      document.getElementById('sc-skip').onclick = () => pick('skip');
+    };
+    draw();
+  };
+  renderCart();
 }
 
-function runStage6_6(onDone) {
-  let pool = store.state.bets.filter(b => b.outcome === 0 || b.outcome === 1).slice(0, 3);
-  if (pool.length < 3) {
-    if (!store.state.bets.length) {
-      store.addBet({ text: 'پیش‌بینی هواشناسی شهر (آفتابی ماند)', p: 0.7, outcome: 1, chapter: 1 });
-      store.addBet({ text: 'برآورد زمان تحویل پروژه', p: 0.6, outcome: 0, chapter: 2 });
-      store.addBet({ text: 'کیفیت دست کارت ۸۵٪', p: 0.85, outcome: 1, chapter: 0 });
-    }
-    pool = store.state.bets.filter(b => b.outcome === 0 || b.outcome === 1).slice(0, 3);
+// 6.3 Stock Market Temporal Zoom: 100-week seeded path, Daily/Weekly/Quarterly freq, HR > 70 panic auto-sell (Sec 16.3)
+function runStage6_3(onDone) {
+  const rng = createRng('stock_100_weeks', 63001);
+  // Realistic volatile upward drift path over 100 checks (value starts 100)
+  const path = [100];
+  for (let i = 1; i <= 100; i++) {
+    const chg = rng.int(-7, 9);
+    path.push(Math.max(40, path[i - 1] + chg));
   }
+  const bestEnd = path[100];
 
-  let idx = 0, errSum = 0, pruned = false;
+  let week = 0;
+  let freq = 'daily'; // daily (+1w), weekly (+4w), quarterly (+12w)
+  let hr = 38;
+  let panicEvents = 0;
+  let userPortfolio = 100;
+
+  const simFreqPanics = (stepW) => {
+    let h = 38, p = 0;
+    for (let w = stepW; w <= 100; w += stepW) {
+      const delta = path[w] - path[w - stepW];
+      h = Math.max(30, Math.min(100, delta < 0 ? h + 16 : h - 6));
+      if (h > 70) { p++; h = 45; }
+    }
+    return p;
+  };
+
   const render = () => {
-    if (idx >= pool.length) {
-      const score = Math.max(0, Math.round(100 - (errSum / pool.length) * 2.5));
-      finishStageScreen({
-        chapter: 6, stage: '6.6', title: '۶.۶ تله‌ی «از اول می‌دونستم!»', score,
-        revealText: `اختلاف میانگین یادآوریت با چیزی که توی دفترت نوشته بودی: ${(errSum / pool.length).toFixed(1)}٪! وقتی اتفاقی می‌افته، مغزمون حالت‌های دیگه‌ای که می‌تونستن بیفتن رو قایم می‌کنه؛ داشتن دفتر باعث می‌شه یادمون بمونه قبلش چقدر شک داشتیم.`,
+    if (week >= 100) {
+      const ratio = Math.max(0, Math.min(1, userPortfolio / Math.max(1, bestEnd)));
+      const score = Math.max(0, Math.round(ratio * 100 - 10 * panicEvents));
+      const dPanics = simFreqPanics(1);
+      const wPanics = simFreqPanics(4);
+      const qPanics = simFreqPanics(12);
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0;font-size:12.5px">
+          <div>📊 مقایسه‌ی همان نمودار در ۳ زمان‌بندی:</div>
+          <div>• روزانه: <b>${dPanics}</b> وحشت | هفتگی: <b>${wPanics}</b> وحشت | فصلی: <b>${qPanics}</b> وحشت</div>
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.3',
+        cardId: '6.3',
+        title: 'بازار سهام (زوم زمانی)',
+        score,
+        axis: 'HBI',
+        reflectionText: `در طول ۱۰۰ هفته ${panicEvents} بار ضربان بالای ۷۰ رفت و فروش هیجانی رخ داد (سرمایه‌ی نهایی: ${Math.round(userPortfolio)}).`,
+        revealHtml,
+        onReplay: () => runStage6_3(onDone),
+        onNext: () => showConceptCard('6.4', () => runStage6_4(onDone)),
         onDone
       });
       return;
     }
-    const b = pool[idx];
-    const realPct = Math.round(b.p * 100);
-    ui.openModal(`
-      <div class="modal-header"><div class="modal-title">🪓 ۶.۶ یادآوری حدس‌های قدیمی خودت (${idx + 1}/${pool.length})</div></div>
-      ${howtoBox('این پیش‌بینی رو قبلاً خودت توی دفترت ثبت کردی و الان نتیجه‌ش معلوم شده! بدون نگاه کردن به دفتر، حدس بزن اون روز چند درصد احتمال داده بودی تا ببینی دچار تله‌ی «از اول می‌دونستم» می‌شی یا نه.')}
-      <div class="card-box">
-        <p>پیش‌بینی تو: <strong>«${b.text}»</strong></p>
-        <p style="margin-top:6px">آخرش چی شد؟ <b>${b.outcome === 1 ? '✓ درست از آب درآمد' : '✗ رخ نداد'}</b></p>
-        ${!pruned ? '<button class="btn btn-sm" style="margin-top:8px" id="pr-cut">✂️ پاک کردن شاخه‌های دیگه (ببین وقتی نتیجه‌ش معلومه چطور حتمی به نظر میاد!)</button>' : '<div class="pill-badge pill-warn" style="margin-top:8px">فقط همین یه شاخه موند! حالا بگو قبلش چند درصد گفته بودی؟</div>'}
-      </div>
-      <div class="slider-row"><span>«اون موقع چند درصد گفته بودی؟»</span><input type="range" id="hg-g" min="5" max="95" value="50" oninput="document.getElementById('hg-gv').textContent=this.value+'٪'" /><b id="hg-gv">50٪</b></div>
-      <button class="btn btn-primary" id="hg-ok">مقایسه با عدد واقعی توی دفتر (J) ◀</button>
-    `);
-    const cutBtn = document.getElementById('pr-cut');
-    if (cutBtn) cutBtn.onclick = () => { pruned = true; render(); };
-    document.getElementById('hg-ok').onclick = () => {
-      const g = Number(document.getElementById('hg-g').value);
-      const diff = Math.abs(g - realPct);
-      errSum += diff;
-      ui.toast(`توی دفترت نوشته بودی: ${realPct}٪ (اختلاف: ${diff}٪)`);
-      pruned = false;
-      idx++;
+
+    const slice = path.slice(0, week + 1);
+    const minV = Math.min(...path);
+    const maxV = Math.max(...path);
+    const pts = slice.map((v, i) => {
+      const x = (i / 100) * 280;
+      const y = 76 - ((v - minV) / Math.max(1, maxV - minV)) * 64;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+
+    openGameShell({
+      cardId: '6.3',
+      taskText: `هفته‌ی ${week} از ۱۰۰: بازه‌ی بررسی را انتخاب کن و چک بزن`,
+      step: Math.min(10, Math.floor(week / 10) + 1),
+      totalSteps: 10,
+      domain: 'market',
+      meowMood: `ضربان قلب: ${hr}`,
+      bodyHtml: `
+        <div class="card-box" style="margin:0;background:#070d1c">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px">
+            <span>💹 ارزش سبد: <b style="color:#38bdf8">${Math.round(userPortfolio)}</b></span>
+            <span style="color:${hr > 60 ? '#ef5753' : '#38c172'}">💓 ضربان: <b>${hr}</b> (مرز وحشت: ۷۰)</span>
+          </div>
+          <svg width="280" height="84" viewBox="0 0 280 84" style="width:100%;height:auto;background:#091326;border-radius:8px">
+            <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${pts}" />
+          </svg>
+        </div>
+        <div class="grid-3">
+          <button type="button" class="btn btn-sm zm-f ${freq === 'daily' ? 'btn-primary' : ''}" data-f="daily">روزانه (+۱ ه)</button>
+          <button type="button" class="btn btn-sm zm-f ${freq === 'weekly' ? 'btn-primary' : ''}" data-f="weekly">هفتگی (+۴ ه)</button>
+          <button type="button" class="btn btn-sm zm-f ${freq === 'quarterly' ? 'btn-primary' : ''}" data-f="quarterly">فصلی (+۱۲ ه)</button>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="zm-chk">📈 چک کردن بازار ◀</button>`
+    });
+
+    document.querySelectorAll('.zm-f').forEach(b => b.onclick = () => { freq = b.dataset.f; audio.playSfx('click'); render(); });
+    document.getElementById('zm-chk').onclick = () => {
+      const step = freq === 'daily' ? 1 : (freq === 'weekly' ? 4 : 12);
+      const nextW = Math.min(100, week + step);
+      const delta = path[nextW] - path[week];
+      week = nextW;
+      userPortfolio = Math.max(30, userPortfolio + delta);
+      // Losses hurt ~2x gains
+      hr = Math.max(30, Math.min(100, delta < 0 ? hr + 16 : hr - 6));
+      if (hr > 70) {
+        panicEvents++;
+        userPortfolio *= 0.92;
+        hr = 46;
+        vibrateFeedback(false);
+        audio.playSfx('fail');
+        ui.toast('😱 ضربان از ۷۰ گذشت! فروش وحشت انجام شد (−۸٪ ضرر).');
+      } else {
+        audio.playSfx('click');
+      }
       render();
     };
   };
   render();
 }
 
-function runCh6Boss(boss, assistMode, onDone) {
-  const picked = new Set();
+// 6.4 Ranked Online Game (Tilt & Ulysses Contract): Pick 3 of 6 rules before 20 hands (Sec 16.4)
+function runStage6_4(onDone) {
+  const rules = [
+    { id: 'r_cap', text: 'قانون سقف باخت: اگر ۵۰ سکه کم شد، استاپ خودکار', valid: true },
+    { id: 'r_wait', text: 'قانون مکث ۱۰ ثانیه بعد از دو باخت پشت‌سرهم', valid: true },
+    { id: 'r_group', text: 'قبل از دو برابر کردن شرط، تایید گروه دوستان بگیر', valid: true },
+    { id: 'r_stop3', text: 'قانون خاموش بعد از سه باخت پیاپی', valid: true },
+    { id: 'l_one', text: 'اگر عصبانی شدم، فقط یک دست دیگر می‌زنم (راه فرار)', valid: false },
+    { id: 'l_mood', text: 'فقط وقتی حالم خوب است به قانون عمل کنم (راه فرار)', valid: false }
+  ];
+  const chosenRules = new Set();
+  let phase = 'rules'; // rules -> play
+  const rng = createRng('ranked_ulysses', 64002);
+  let hand = 1;
+  let capital = 100;
+  let noRuleCapital = 100;
+  let tilt = 0;
+  let lossStreak = 0;
+  let posEvPicks = 0;
+  let cooldownUntil = 0;
+
+  const hands = Array.from({ length: 20 }, () => {
+    const num = rng.int(2, 10);
+    const pHigher = (11 - num) / 10;
+    const win = rng.chance(pHigher);
+    return { num, pHigher, win };
+  });
+
   const render = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">👑 آزمون بزرگ فصل ۶: قوانین خروج برای کافه‌ی قدیم</div>
-          <div class="modal-subtitle">۴ تا قانون خروج درست انتخاب کن که اگه داشتی، اون همه ضرر نمی‌دادی (${picked.size}/4)</div>
+    if (phase === 'rules') {
+      openGameShell({
+        cardId: '6.4',
+        taskText: `پیش از هیجان ۳ قانون از ۶ تا را قفل کن (${chosenRules.size}/۳)`,
+        step: 1,
+        totalSteps: 21,
+        domain: 'market',
+        bodyHtml: `
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${rules.map(r => {
+              const on = chosenRules.has(r.id);
+              return `
+                <button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-ur="${r.id}" style="text-align:right;justify-content:flex-start">
+                  ${on ? '🔒 ' : '+ '}${r.text}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="ur-lock" ${chosenRules.size === 3 ? '' : 'disabled'}>قفل کردن قرارداد و شروع ۲۰ دست ◀</button>`
+      });
+      document.querySelectorAll('[data-ur]').forEach(b => b.onclick = () => {
+        const id = b.dataset.ur;
+        if (chosenRules.has(id)) chosenRules.delete(id);
+        else if (chosenRules.size < 3) chosenRules.add(id);
+        audio.playSfx('click');
+        render();
+      });
+      document.getElementById('ur-lock').onclick = () => { phase = 'play'; render(); };
+      return;
+    }
+
+    if (hand > 20 || (chosenRules.has('r_cap') && capital <= 50) || (chosenRules.has('r_stop3') && lossStreak >= 3)) {
+      const evPct = (posEvPicks / Math.max(1, hand - 1)) * 100;
+      const capScore = Math.min(100, Math.max(0, Math.round((capital / Math.max(40, noRuleCapital)) * 80)));
+      const validLocked = [...chosenRules].filter(id => rules.find(r => r.id === id)?.valid).length;
+      const score = Math.round(0.5 * evPct + 0.5 * capScore);
+
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.4',
+        cardId: '6.4',
+        title: 'بازی آنلاین رنکد (اولیس)',
+        score,
+        axis: 'HBI',
+        reflectionText: `${validLocked} قانون واقعی قفل کردی؛ سرمایه‌ات ${Math.round(capital)} سکه ماند (در برابر ${Math.round(noRuleCapital)} سکه در حالت بی‌قانون).`,
+        onReplay: () => runStage6_4(onDone),
+        onNext: () => showConceptCard('6.5', () => runStage6_5(onDone)),
+        onDone
+      });
+      return;
+    }
+
+    const h = hands[hand - 1];
+    const hiEvGood = h.pHigher >= 0.5;
+    const isCooling = Date.now() < cooldownUntil;
+    const secWait = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+    const desatStyle = tilt > 60 ? 'filter:saturate(0.35);' : '';
+
+    openGameShell({
+      cardId: '6.4',
+      taskText: `دست ${hand} از ۲۰: عدد بعدی از ${h.num} (از ۱ تا ۱۱) بالاتر است یا پایین‌تر؟`,
+      step: hand + 1,
+      totalSteps: 21,
+      domain: 'market',
+      meowMood: `تیلت: ${tilt}%`,
+      bodyHtml: `
+        <div class="concept-card-view" style="${desatStyle}">
+          <div style="display:flex;justify-content:space-between;font-size:13px">
+            <span>🪙 سرمایه: <b>${Math.round(capital)}</b></span>
+            <span style="color:${tilt > 60 ? '#ef5753' : '#fde68a'}">💢 تیلت: <b>${tilt}٪</b></span>
+          </div>
+          <div style="font-size:44px;font-weight:800;color:var(--accent-strong);margin:6px 0">${h.num}</div>
+          <div style="font-size:13px;color:#7de2d8">احتمال «بالاتر»: ${Math.round(h.pHigher * 100)}٪</div>
+          ${isCooling ? `<div class="feedback-banner info" style="margin:0">⏳ قرارداد مکث فعال است! صبر اجباری: ${secWait} ثانیه</div>` : ''}
         </div>
-        <button class="btn btn-sm" id="b6-x">خروج</button>
-      </div>
-      ${howtoBox('از بین این ۸ کارت، ۴ قانونی رو انتخاب کن که قبل از شروع کافه، برای جلوی ضرر رو گرفتن و عصبانی نشدن به درد می‌خورن!')}
-      <div class="card-box">
-        <p>🌙 <b>شبِ تصمیم:</b> پول رو گذاشتی وسط بدون هیچ خط قرمزی.<br/>
-        ⛈️ <b>بعد از اولین ضرر:</b> عصبانی شدی و هیجان‌زده پول بیشتری گذاشتی.<br/>
-        ☀️ <b>یک سال بعد:</b> کاش از اول خط قرمز خروج و صبرِ ۴۸ ساعته رو قفل کرده بودیم.</p>
-        ${assistMode ? '<div style="margin-top:6px;color:#fde68a;font-size:12px">💡 راهنمای کمکی: قوانین «معتبر» که عدد و سقف ضرر دارن رو انتخاب کن.</div>' : ''}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto">
-        ${boss.d0ExitRules.map(r => `<button class="choice-btn ${picked.has(r.id) ? 'btn-primary' : ''}" data-er="${r.id}">${picked.has(r.id) ? '✓ ' : '☐ '} ${r.text} ${assistMode ? `<span class="pill-badge">${r.valid ? 'معتبر' : 'خطرناک'}</span>` : ''}</button>`).join('')}
-      </div>
-      <button class="btn btn-ok" style="width:100%;margin-top:10px" id="b6-sub" ${picked.size !== 4 ? 'disabled' : ''}>قفل کردن قوانین خروج و به کار انداختن ساعت ◀</button>
-    `);
-    document.getElementById('b6-x').onclick = () => ui.closeModal();
-    document.querySelectorAll('[data-er]').forEach(b => b.onclick = () => {
-      const id = b.dataset.er;
-      if (picked.has(id)) picked.delete(id); else if (picked.size < 4) picked.add(id);
+      `,
+      footerHtml: `
+        <button class="btn game-primary-btn" style="flex:1" id="rk-hi" ${isCooling ? 'disabled' : ''}>⬆️ بالاتر</button>
+        <button class="btn" style="flex:1;min-height:50px" id="rk-lo" ${isCooling ? 'disabled' : ''}>⬇️ پایین‌تر</button>
+        <button class="btn btn-danger" style="flex:${tilt > 60 ? '2' : '1'};min-height:50px" id="rk-dbl" ${isCooling ? 'disabled' : ''}>🔥 دو برابر کن</button>
+      `
+    });
+
+    if (isCooling) {
+      setTimeout(() => { if (ui.activeModalType === 'game') render(); }, 1000);
+    }
+
+    const playHand = (pickHigh, isDouble = false) => {
+      if (Date.now() < cooldownUntil) return;
+      if (isDouble && chosenRules.has('r_group')) {
+        ui.toast('🔒 قانون گروه دوستان جلوی «دو برابر کردن» هیجانی را گرفت!');
+        return;
+      }
+      const pickedPosEv = (pickHigh && hiEvGood) || (!pickHigh && !hiEvGood);
+      if (pickedPosEv) posEvPicks++;
+
+      const won = pickHigh ? h.win : !h.win;
+      const stake = isDouble ? 24 : 12;
+      if (won) {
+        capital += stake;
+        lossStreak = 0;
+        tilt = Math.max(0, tilt - 5);
+      } else {
+        capital -= stake;
+        lossStreak++;
+        tilt = Math.min(100, tilt + 15);
+        if (chosenRules.has('r_wait') && lossStreak >= 2) {
+          cooldownUntil = Date.now() + 10000;
+          tilt = Math.max(0, tilt - 15);
+        }
+      }
+      noRuleCapital += (h.win ? 12 : -20); // Simulated tilted baseline loses faster
+      vibrateFeedback(won);
+      audio.playSfx(won ? 'coin' : 'fail');
+      hand++;
+      render();
+    };
+
+    document.getElementById('rk-hi').onclick = () => playHand(true, false);
+    document.getElementById('rk-lo').onclick = () => playHand(false, false);
+    document.getElementById('rk-dbl').onclick = () => playHand(true, true);
+  };
+  render();
+}
+
+// 6.5 Football Commentator (Decision Swear Jar): 12 lines, spot risky word & calibrate (Sec 16.5)
+function runStage6_5(onDone) {
+  const lines = window.GAME_DATA.ch6.reframe_lines || [];
+  let idx = 0;
+  let right = 0;
+  let swearsCaught = 0;
+
+  const renderLine = () => {
+    if (idx >= lines.length) {
+      const score = Math.round((right / lines.length) * 100);
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.5',
+        cardId: '6.5',
+        title: 'گزارشگر فوتبال (غلک فحش)',
+        score,
+        axis: 'CAL',
+        reflectionText: `از ۱۲ جمله‌ی قطعی، ${right} تا را درست به زبان درصدی اصلاح کردی.`,
+        onReplay: () => runStage6_5(onDone),
+        onNext: () => showConceptCard('6.6', () => runStage6_6(onDone)),
+        onDone
+      });
+      return;
+    }
+
+    const r = lines[idx];
+    const highlighted = r.line.replace(r.risky, `<mark style="background:#ef5753;color:#fff;padding:1px 5px;border-radius:4px">${r.risky}</mark>`);
+    openGameShell({
+      cardId: '6.5',
+      taskText: 'کلمه‌ی خطرناک را با درصد احتمال جایگزین کن',
+      step: idx + 1,
+      totalSteps: lines.length,
+      domain: 'football',
+      meowMood: `غلک: ${store.state.jarCount} سکه`,
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="font-size:30px">🎙️🐱</div>
+          <p style="font-size:16px;font-weight:700;line-height:1.7">${highlighted}</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${r.options.map((op, oi) => `<button type="button" class="choice-btn rf-op" data-oi="${oi}">${op}</button>`).join('')}
+        </div>
+      `
+    });
+
+    document.querySelectorAll('.rf-op').forEach(b => b.onclick = () => {
+      const oi = Number(b.dataset.oi);
+      const ok = oi === r.correct;
+      if (ok) right++;
+      else {
+        swearsCaught++;
+        store.triggerSwearJar(r.risky, false);
+        ui.refreshHUD();
+      }
+      vibrateFeedback(ok);
+      audio.playSfx(ok ? 'success' : 'meow');
+      idx++;
+      renderLine();
+    });
+  };
+  renderLine();
+}
+
+// 6.6 Summit Climb (Premortem & Backcasting): Part A pick 6 real causes & rank; Part B order 6 steps backwards (Sec 16.6)
+function runStage6_6(onDone) {
+  const causes = window.GAME_DATA.ch6.mountain_premortem || [];
+  const bcTarget = window.GAME_DATA.ch6.mountain_backcast || [];
+  const pickedCauses = [];
+  let bcOrder = createRng('mountain_bc').shuffle([...bcTarget]);
+  let phase = 'premortem'; // premortem -> backcast
+
+  const render = () => {
+    if (phase === 'premortem') {
+      openGameShell({
+        cardId: '6.6',
+        taskText: `بخش الف (پیش‌مرگ): ۶ علت واقعی شکست را به ترتیب احتمال بچین (${pickedCauses.length}/۶)`,
+        step: 1,
+        totalSteps: 2,
+        domain: 'mountain',
+        bodyHtml: `
+          <div class="grid-2" style="max-height:52vh;overflow-y:auto">
+            ${causes.map(c => {
+              const rankIdx = pickedCauses.indexOf(c.id);
+              const on = rankIdx >= 0;
+              return `
+                <button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-mp="${c.id}" style="text-align:right;justify-content:flex-start">
+                  ${on ? `🎒 #${rankIdx + 1}: ` : '+ '}${c.text}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="mp-next" ${pickedCauses.length === 6 ? '' : 'disabled'}>بخش ب: برنامه از قله به عقب ◀</button>`
+      });
+      document.querySelectorAll('[data-mp]').forEach(b => b.onclick = () => {
+        const id = b.dataset.mp;
+        const pos = pickedCauses.indexOf(id);
+        if (pos >= 0) pickedCauses.splice(pos, 1);
+        else if (pickedCauses.length < 6) pickedCauses.push(id);
+        audio.playSfx('click');
+        render();
+      });
+      document.getElementById('mp-next').onclick = () => { phase = 'backcast'; render(); };
+      return;
+    }
+
+    openGameShell({
+      cardId: '6.6',
+      taskText: 'بخش ب (از آخر به اول): ۶ گام را از قله (۶) تا شروع (۱) مرتب کن',
+      step: 2,
+      totalSteps: 2,
+      domain: 'mountain',
+      bodyHtml: `
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${bcOrder.map((txt, i) => `
+            <div class="card-box" style="margin:0;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span style="font-size:12.5px">${txt}</span>
+              <div style="display:flex;gap:4px">
+                <button type="button" class="btn btn-sm bc-up" data-i="${i}" style="min-width:34px;padding:2px 6px" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="btn btn-sm bc-dn" data-i="${i}" style="min-width:34px;padding:2px 6px" ${i === bcOrder.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="bc-sub">ثبت نقشه‌ی صعود ◀</button>`
+    });
+
+    document.querySelectorAll('.bc-up').forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.i);
+      [bcOrder[i - 1], bcOrder[i]] = [bcOrder[i], bcOrder[i - 1]];
       render();
     });
-    document.getElementById('b6-sub').onclick = () => {
-      const okCount = Array.from(picked).filter(id => boss.d0ExitRules.find(x => x.id === id)?.valid).length;
-      const score = Math.round((okCount / 4) * 100);
-      const passed = okCount >= 3;
-      store.recordBossResult(6, score, passed);
-      if (passed) store.unlockTool('T');
-      ui.refreshHUD();
-      audio.playSfx(passed ? 'star' : 'fail');
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">${passed ? '⏳ چرخ‌دنده‌های برج ساعت به حرکت افتاد!' : '🕰️ هنوز قوانین خروج کامل نیست'}</div></div>
-        <div class="feedback-banner ${passed ? 'good' : 'bad'}">
-          <p>${okCount} از ۴ قانون خروج معتبر بودن (${score} از ۱۰۰).</p>
-          ${passed
-            ? '<p style="margin-top:6px">🧩 <strong>سرنخ ۶ (آخرین سرنخ) از گذشته‌ی کافه:</strong> «هیچ برنامه‌ی خروجی نداشتی و بعد از اولین ضرر عصبانی شدی و بیشتر پول گذاشتی.»<br/>🃏 کارت راهنمای فصل ۶ و ساعت شنی (T) باز شدن! حالا اگه ۱۲ ستاره داری، دروازه‌ی شمال (برج آقای حتماً) برات بازه!</p>'
-            : '<p style="margin-top:6px">قانون خوب نباید بگه بعد از باخت پولت رو دو برابر کن! یه بار دیگه امتحان کن.</p>'
-          }
+    document.querySelectorAll('.bc-dn').forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.i);
+      [bcOrder[i + 1], bcOrder[i]] = [bcOrder[i], bcOrder[i + 1]];
+      render();
+    });
+
+    document.getElementById('bc-sub').onclick = () => {
+      const realPicked = pickedCauses.filter(id => causes.find(c => c.id === id)?.real).length;
+      const partA = (realPicked / 6) * 100;
+      const rightSteps = bcOrder.filter((txt, i) => txt === bcTarget[i]).length;
+      const partB = (rightSteps / bcTarget.length) * 100;
+      const score = Math.round(0.5 * partA + 0.5 * partB);
+
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.6',
+        cardId: '6.6',
+        title: 'صعود به قله (پیش‌مرگ)',
+        score,
+        axis: 'HBI',
+        reflectionText: `${realPicked} علت واقعی شکست را قبل از حرکت پیش‌بینی کردی و ${rightSteps} از ۶ گام برگشت را درست چیدی.`,
+        onReplay: () => runStage6_6(onDone),
+        onNext: () => showConceptCard('6.7', () => runStage6_7(onDone)),
+        onDone
+      });
+    };
+  };
+  render();
+}
+
+// 6.7 League Bet Journal (Dendrology & Hindsight Bias): prune branches with Saw, then restore tree & guess original P (Sec 16.7)
+function runStage6_7(onDone) {
+  const resolved = (store.state.bets || []).filter(b => b.outcome === 0 || b.outcome === 1 && typeof b.p === 'number');
+  const seededFallback = resolved.length < 3;
+  const bets = seededFallback
+    ? window.GAME_DATA.ch6.seeded_journal
+    : resolved.slice(0, 3);
+
+  let idx = 0;
+  let totalScore = 0;
+  let step = 'prune'; // prune -> restoreGuess
+  let guessP = 75;
+
+  const render = () => {
+    if (idx >= bets.length) {
+      const score = Math.round(totalScore / bets.length);
+      finishV2Stage({
+        chapter: 6,
+        stage: '6.7',
+        cardId: '6.7',
+        title: 'دفتر پیش‌بینی لیگ (درخت احتمال)',
+        score,
+        axis: 'HBI',
+        reflectionText: seededFallback
+          ? 'با ۳ پیش‌بینی فرض‌شده (seeded) شاخه‌های رخ‌نداده را بازگرداندی و با عدد واقعی دفتر سنجیدی.'
+          : 'با پیش‌بینی‌های واقعی دفترت نشان دادی شاخه‌های رخ‌نداده را نباید فراموش کرد.',
+        onReplay: () => runStage6_7(onDone),
+        onNext: () => checkAssistOffer(6, (a) => showConceptCard('boss6', () => runCh6Boss(a, onDone))),
+        onDone
+      });
+      return;
+    }
+
+    const b = bets[idx];
+    const actualPct = Math.round(b.p * 100);
+
+    if (step === 'prune') {
+      openGameShell({
+        cardId: '6.7',
+        taskText: 'بخش الف: با اره شاخه‌ی رخ‌نداده را ببر و ببین چقدر حتمی به نظر می‌رسد',
+        step: idx + 1,
+        totalSteps: bets.length,
+        domain: 'clock',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <div style="font-size:12px;color:#94a3b8">${seededFallback ? '📌 نمونه‌ی فرضی (seeded)' : '📒 از دفتر واقعی خودت'}</div>
+            <strong>«${b.text}»</strong>
+            <div class="grid-2" style="margin-top:8px">
+              <div class="card-box" style="margin:0;border-color:#38c172">🌿 شاخه‌ی رخ‌داده:<br/><b>${b.outcome === 1 ? '✓ درست شد' : '✗ رخ نداد'}</b></div>
+              <div class="card-box" style="margin:0;border-style:dashed;opacity:0.7">🍂 شاخه‌ی رخ‌نداده:<br/>احتمال مقابل</div>
+            </div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="dn-saw">🪚 اره بزن (شاخه‌ی رخ‌نداده را حذف کن)</button>`
+      });
+      document.getElementById('dn-saw').onclick = () => {
+        audio.playSfx('click');
+        step = 'restoreGuess';
+        guessP = b.outcome === 1 ? 85 : 55;
+        render();
+      };
+      return;
+    }
+
+    openGameShell({
+      cardId: '6.7',
+      taskText: 'بخش ب: درخت کامل برگشت! قبلاً دقیقاً چند درصد داده بودی؟',
+      step: idx + 1,
+      totalSteps: bets.length,
+      domain: 'clock',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <strong>🌳 همه‌ی شاخه‌ها بازگشتند!</strong>
+          <p style="font-size:13.5px;color:#cbd5e1">«${b.text}» (نتیجه: ${b.outcome === 1 ? 'رخ داد ✓' : 'رخ نداد ✗'})</p>
+          <div class="slider-row">
+            <span>«قبلاً چه احتمالی داده بودی؟»</span>
+            <input type="range" id="dn-sl" min="5" max="95" value="${guessP}" />
+            <b id="dn-v">${guessP}٪</b>
+          </div>
         </div>
-        <button class="btn btn-primary" id="b6-end">ادامه ◀</button>
-      `);
-      document.getElementById('b6-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="dn-sub">مقایسه با عدد واقعی دفتر ◀</button>`
+    });
+    const sl = document.getElementById('dn-sl');
+    sl.oninput = () => { guessP = Number(sl.value); document.getElementById('dn-v').textContent = `${guessP}٪`; };
+    document.getElementById('dn-sub').onclick = () => {
+      const err = Math.abs(guessP - actualPct);
+      const sc = Math.max(0, 100 - err * 2);
+      totalScore += sc;
+      ui.toast(`📒 دفتر نشان داد: حدس اولیه‌ات دقیقاً ${actualPct}٪ بود!`);
+      audio.playSfx(sc >= 70 ? 'success' : 'click');
+      idx++;
+      step = 'prune';
+      render();
+    };
+  };
+  render();
+}
+
+// Chapter 6 Boss: Clockmaker — Place 3 valid gears + match premortem coverage of cafe causes (Sec 16.8)
+function runCh6Boss(assistMode, onDone) {
+  const gears = window.GAME_DATA.ch6.clock_gears || [];
+  const causes = window.GAME_DATA.ch6.cafe_causes || [];
+  const pickedGears = new Set();
+  const pickedCauses = new Set();
+
+  const render = () => {
+    openGameShell({
+      cardId: 'boss6',
+      taskText: `۳ چرخ‌دنده‌ی درست (${pickedGears.size}/۳) و علت‌های قابل پیشگیری کافه را بچین`,
+      step: 1,
+      totalSteps: 1,
+      domain: 'clock',
+      bodyHtml: `
+        ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: ۴ چرخ‌دنده‌ی اول واقعی و بقیه تله‌های هیجانی هستند.</div>' : ''}
+        <strong style="font-size:12.5px">⚙️ ۱. سه چرخ‌دنده‌ی مکانیزم ساعت را انتخاب کن:</strong>
+        <div class="grid-2" style="max-height:28vh;overflow-y:auto">
+          ${gears.map(g => {
+            const on = pickedGears.has(g.id);
+            return `<button type="button" class="btn btn-sm ${on ? 'btn-primary' : ''}" data-cg="${g.id}" style="text-align:right">${on ? '⚙️ ' : '+ '}${g.text}</button>`;
+          }).join('')}
+        </div>
+        <strong style="font-size:12.5px">☕ ۲. کدام علت‌های شکست کافه با پیش‌مرگ قابل پوشش بودند؟</strong>
+        <div class="grid-2">
+          ${causes.map(c => {
+            const on = pickedCauses.has(c.id);
+            return `<button type="button" class="btn btn-sm ${on ? 'btn-ok' : ''}" data-cc="${c.id}" style="text-align:right">${on ? '✓ ' : '+ '}${c.text}</button>`;
+          }).join('')}
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="b6-go" ${pickedGears.size === 3 && pickedCauses.size >= 2 ? '' : 'disabled'}>راه‌اندازی ساعت کافه 🕰️</button>`
+    });
+
+    document.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => {
+      const id = b.dataset.cg;
+      if (pickedGears.has(id)) pickedGears.delete(id);
+      else if (pickedGears.size < 3) pickedGears.add(id);
+      audio.playSfx('click');
+      render();
+    });
+    document.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => {
+      const id = b.dataset.cc;
+      if (pickedCauses.has(id)) pickedCauses.delete(id);
+      else pickedCauses.add(id);
+      audio.playSfx('click');
+      render();
+    });
+
+    document.getElementById('b6-go').onclick = () => {
+      const validG = [...pickedGears].filter(id => gears.find(g => g.id === id)?.valid).length;
+      const gScore = (validG / 3) * 50;
+      const covRight = causes.filter(c => (c.covered && pickedCauses.has(c.id)) || (!c.covered && !pickedCauses.has(c.id))).length;
+      const covScore = (covRight / causes.length) * 30;
+      const hasContract = pickedGears.has('cg3') || pickedGears.has('cg1') ? 20 : 0;
+      const total = Math.round(gScore + covScore + hasContract);
+      const passed = validG >= 2 && total >= 60;
+
+      store.recordBossResult(6, total, passed);
+      finishV2Stage({
+        chapter: 6,
+        stage: 'boss',
+        cardId: 'boss6',
+        title: 'ساعت‌ساز',
+        score: total,
+        passed,
+        axis: 'HBI',
+        reflectionText: `${validG} چرخ‌دنده‌ی سالم و ${covRight} مورد از پوشش پیش‌مرگ را درست تنظیم کردی.`,
+        revealHtml: passed
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۶ آزاد شد + ساعت جیبی (T) باز شد!</b> حالا تمام ۶ سرنخ پرونده آماده‌اند؛ برو به برج آقای حتماً!</div>`
+          : `<div class="feedback-banner" style="margin:0">چرخ‌دنده‌های خروج، بازبینی و قرارداد پیش از هیجان را انتخاب کن.</div>`,
+        onReplay: () => runCh6Boss(assistMode, onDone),
+        onDone
+      });
     };
   };
   render();

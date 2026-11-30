@@ -1,324 +1,528 @@
-// Chapter 1: Court of Results — Plain Everyday Persian + Clear How-To Boxes
-import { store, calcCAL } from '../store.js';
+// Chapter 1 v2: 1.1 Coach (Swipe), 1.2 Ludo vs TicTacToe, 1.3 Weather App, Boss "Objection!"
+import { store, calcBrier } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { howtoBox, renderParallelWorldsGrid, finishStageScreen, checkAssistOffer } from './common.js';
+import {
+  showConceptCard,
+  openGameShell,
+  finishV2Stage,
+  attachSwipeHandlers,
+  renderAnimatedBalls,
+  vibrateFeedback,
+  checkAssistOffer
+} from './common.js';
 
-export function launchCh1Stage(stageId, onDone) {
-  const data = window.GAME_DATA.ch1;
-  if (stageId === '1.1') runStage1_1(data.cases, onDone);
-  else if (stageId === '1.2') runStage1_2(onDone);
-  else if (stageId === '1.3') runStage1_3(onDone);
-  else if (stageId === '1.4') runStage1_4(data.everyday_1_4, onDone);
-  else if (stageId === 'boss') checkAssistOffer(1, (assist) => runCh1Boss(data.boss_d0_cards, assist, onDone));
+export function launchCh1Stage(stage, onDone) {
+  if (stage === '1.1') {
+    showConceptCard('1.1', () => runStage1_1(onDone));
+  } else if (stage === '1.2') {
+    showConceptCard('1.2', () => runStage1_2(onDone));
+  } else if (stage === '1.3') {
+    showConceptCard('1.3', () => runStage1_3(onDone));
+  } else if (stage === 'boss') {
+    checkAssistOffer(1, (assist) => {
+      showConceptCard('boss1', () => runCh1Boss(assist, onDone));
+    });
+  }
 }
 
-function runStage1_1(pool, onDone) {
-  const rng = createRng('ch1_1');
-  const gb = rng.shuffle(pool.filter(c => c.decision_quality === 'good' && c.outcome === 'bad')).slice(0, 2);
-  const bg = rng.shuffle(pool.filter(c => c.decision_quality === 'bad' && c.outcome === 'good')).slice(0, 2);
-  const gg = rng.shuffle(pool.filter(c => c.decision_quality === 'good' && c.outcome === 'good')).slice(0, 1);
-  const bb = rng.shuffle(pool.filter(c => c.decision_quality === 'bad' && c.outcome === 'bad')).slice(0, 1);
-  const cases = rng.shuffle([...gb, ...bg, ...gg, ...bb]);
+// 1.1 Coach: 6-card swipe (3 football, 1 market, 1 travel, 1 medical), 100-ball reveal every 3 cards
+function runStage1_1(onDone) {
+  const pool = window.GAME_DATA.ch1.stage1_cards || [];
+  const rng = createRng('ch1_coach');
+  const byCat = {
+    football: rng.shuffle(pool.filter(x => x.cat === 'football')).slice(0, 3),
+    market: rng.shuffle(pool.filter(x => x.cat === 'market')).slice(0, 1),
+    travel: rng.shuffle(pool.filter(x => x.cat === 'travel')).slice(0, 1),
+    medical: rng.shuffle(pool.filter(x => x.cat === 'medical')).slice(0, 1)
+  };
+  const deck = rng.shuffle([...byCat.football, ...byCat.market, ...byCat.travel, ...byCat.medical]);
 
-  let idx = 0, correct = 0;
-  const render = () => {
-    if (idx >= cases.length) {
-      const score = Math.round((correct / cases.length) * 100);
-      finishStageScreen({
-        chapter: 1, stage: '1.1', title: '۱.۱ دادگاه تصمیم‌ها', score,
-        revealText: `از ۶ پرونده، ${correct} تا رو بدون گول خوردن از نتیجه‌ی آخر درست قضاوت کردی! تصمیم خوب یعنی قبل از شروع کار عاقلانه فکر کنی، حتی اگه یه وقت بدشانسی بیاری.`,
+  let idx = 0;
+  let correct = 0;
+  let outcomeJudgeCount = 0;
+
+  const renderCard = () => {
+    if (idx >= deck.length) {
+      const score = Math.round((correct / deck.length) * 100);
+      finishV2Stage({
+        chapter: 1,
+        stage: '1.1',
+        cardId: '1.1',
+        title: 'سرمربی',
+        score,
+        axis: 'RI',
+        reflectionText: `از ۶ پرونده، ${correct} بار تصمیم را درست جدا کردی (${outcomeJudgeCount} بار نتیجه گولت زد).`,
+        onReplay: () => runStage1_1(onDone),
+        onNext: () => showConceptCard('1.2', () => runStage1_2(onDone)),
         onDone
       });
       return;
     }
-    const c = cases[idx];
-    const outcomeBadge = c.outcome === 'good'
-      ? '<span class="pill-badge pill-good">آخرش چی شد؟ خوب شد و سود کرد!</span>'
-      : '<span class="pill-badge pill-bad">آخرش چی شد؟ بد شد و شکست خورد!</span>';
 
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">⚖️ ۱.۱ دادگاه تصمیم‌ها — پرونده ${idx + 1} از ${cases.length}</div>
-          <div class="modal-subtitle">تصمیم آدم‌ها رو قضاوت کن، نه شانسِ آخرشون رو!</div>
+    const c = deck[idx];
+    const panels = c.panels || ['⚽', '📊', c.outcome ? '✅' : '❌'];
+    const labels = ['تصمیم', `شانس ${Math.round(c.p_good * 100)}٪`, c.outcome ? 'نتیجه خوب ✓' : 'نتیجه بد ✗'];
+
+    const shell = openGameShell({
+      cardId: '1.1',
+      taskText: 'بکش یا بزن: تصمیم خوب بود یا بد؟',
+      step: idx + 1,
+      totalSteps: deck.length,
+      domain: 'football',
+      gestureType: 'swipe',
+      gestureHint: 'کارت را به راست (تصمیم خوب) یا چپ (تصمیم بد) بکش یا دکمه را بزن',
+      bodyHtml: `
+        <div class="swipe-card" id="c1-swipe-card">
+          <div class="comic-3panel">
+            ${panels.map((ico, pi) => `
+              <div class="comic-panel">
+                <span class="cp-ico">${ico}</span>
+                <span>${labels[pi]}</span>
+              </div>
+            `).join('')}
+          </div>
+          <p style="font-size:15px;font-weight:700;line-height:1.7;text-align:center">${c.text}</p>
         </div>
-        <button class="btn btn-sm" id="c1-exit">خروج</button>
-      </div>
-      ${howtoBox('ماجرا رو بخون. گاهی یکی کار درست رو می‌کنه ولی آخرش بدشانسی میاره؛ گاهی یکی بی‌فکری می‌کنه ولی آخرش شانسی نجات پیدا می‌کنه! تو باید بگی خودِ «تصمیم» اون روز خوب بوده یا بد.')}
-      <div class="card-box">
-        <div style="margin-bottom:8px">${outcomeBadge}</div>
-        <p style="font-size:15px;line-height:1.8">${c.text}</p>
-      </div>
-      <div id="c1-judge-area" style="display:flex;gap:10px">
-        <button class="btn btn-ok" style="flex:1" id="c1-good">تصمیمش عاقلانه و خوب بود</button>
-        <button class="btn btn-danger" style="flex:1" id="c1-bad">تصمیمش پرخطر و بد بود</button>
-      </div>
-      <div id="c1-reveal-area" class="hidden"></div>
-    `);
-    document.getElementById('c1-exit').onclick = () => ui.closeModal();
+        <div id="c1-feedback" class="hidden"></div>
+      `,
+      footerHtml: `
+        <button class="btn game-primary-btn" style="flex:1;background:#38c172" id="c1-good">👉 تصمیم خوب بود</button>
+        <button class="btn" style="flex:1;min-height:50px;border-color:#ef5753" id="c1-bad">👈 تصمیم بد بود</button>
+      `
+    });
 
-    const judge = (pick) => {
-      const ok = pick === c.decision_quality;
+    let locked = false;
+    const pick = (choice) => {
+      if (locked) return;
+      locked = true;
+      const ok = choice === c.decision_quality;
       if (ok) correct++;
+      else outcomeJudgeCount++;
+      vibrateFeedback(ok);
       audio.playSfx(ok ? 'success' : 'fail');
-      document.getElementById('c1-judge-area').classList.add('hidden');
-      const worlds = renderParallelWorldsGrid(c.p_good, `c1_${c.id}`);
-      const rev = document.getElementById('c1-reveal-area');
-      rev.classList.remove('hidden');
-      rev.innerHTML = `
-        <div class="feedback-banner ${ok ? 'good' : 'bad'}">
-          <strong>${ok ? '✓ آفرین! گول نتیجه رو نخوردی' : '✗ گول نتیجه‌ی آخر رو خوردی!'}</strong>
-          <p>${c.why} (احتمال موفقیتِ واقعی این تصمیم: ${Math.round(c.p_good * 100)}٪)</p>
-        </div>
-        ${worlds.html}
-        <button class="btn btn-primary" style="width:100%" id="c1-next">پرونده‌ی بعدی ◀</button>
+      shell.setMeow(ok ? 'شاد' : 'متعجب', ok ? 'دقیق دیدی!' : 'گول نتیجه را نخور');
+
+      document.getElementById('gs-bottom-bar').innerHTML = `
+        <button class="btn game-primary-btn" id="c1-next">کارت بعدی ◀</button>
       `;
-      document.getElementById('c1-next').onclick = () => { idx++; render(); };
+
+      const fb = document.getElementById('c1-feedback');
+      fb.classList.remove('hidden');
+      const showBalls = (idx + 1) % 3 === 0;
+      fb.innerHTML = `
+        <div class="feedback-banner ${ok ? 'good' : ''}" style="margin:0;${ok ? '' : 'border-right-color:var(--warn)'}">
+          <strong>${ok ? '✓ آفرین! گول نتیجه را نخوردی.' : '✗ شانس تصمیم را عوض نمی‌کند.'}</strong>
+          شانس واقعی: ${Math.round(c.p_good * 100)}٪.
+        </div>
+        ${showBalls ? '<div id="c1-balls" style="margin-top:8px"></div>' : ''}
+      `;
+      if (showBalls) {
+        renderAnimatedBalls(c.p_good, document.getElementById('c1-balls'), {
+          label: '۱۰۰ بار تکرار همین تصمیم'
+        });
+      }
+      document.getElementById('c1-next').onclick = () => { idx++; renderCard(); };
     };
-    document.getElementById('c1-good').onclick = () => judge('good');
-    document.getElementById('c1-bad').onclick = () => judge('bad');
+
+    attachSwipeHandlers(document.getElementById('c1-swipe-card'), {
+      onRight: () => pick('good'),
+      onLeft: () => pick('bad')
+    });
+    document.getElementById('c1-good').onclick = () => pick('good');
+    document.getElementById('c1-bad').onclick = () => pick('bad');
   };
-  render();
+
+  renderCard();
 }
 
+// 1.2 Ludo vs Tic-Tac-Toe (Experience 2 mini rounds -> Curated 5 matches -> Confidence Sliders -> 100-match Chart)
 function runStage1_2(onDone) {
-  const rng = createRng('ch1_weather_20');
-  const probs = [20, 50, 70, 90];
-  const days = Array.from({ length: 20 }, (_, i) => {
-    const p = probs[i % 4];
-    const rained = rng.chance(p / 100);
-    return { day: i + 1, p, rained };
-  });
-
-  let idx = 0, correct = 0;
-  const stats = { 20: [0,0], 50: [0,0], 70: [0,0], 90: [0,0] };
+  const cfg = window.GAME_DATA.ch1.ludo_tictactoe;
+  let phase = 'play_ludo'; // play_ludo -> play_tic -> rate -> reveal
+  let ludoRolls = 0;
+  let ludoPos = 0;
+  let tttBoard = Array(16).fill('');
+  let tttEnded = false;
 
   const render = () => {
-    if (idx >= days.length) {
-      const rng100 = createRng('ch1_weather_100');
-      probs.forEach(p => {
-        for (let k = 0; k < 25; k++) {
-          stats[p][1]++;
-          if (rng100.chance(p / 100)) stats[p][0]++;
+    if (phase === 'play_ludo') {
+      openGameShell({
+        cardId: '1.2',
+        taskText: 'تاس بینداز و مهره‌ی منچ را حرکت بده',
+        step: 1,
+        totalSteps: 4,
+        domain: 'ludo',
+        curated: true,
+        gestureType: 'tap',
+        gestureHint: 'تاس را لمس کن و ببین چطور شانس همه‌چیز را عوض می‌کند',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <div style="font-size:14px;color:#fde68a">🎲 منچ سریع (با تاس) — حرکت ${ludoRolls} از ۲</div>
+            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0">
+              ${Array.from({ length: 12 }, (_, i) => `
+                <div style="height:34px;border-radius:8px;background:${i === ludoPos ? '#f4b942' : '#1e293b'};color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:800">
+                  ${i === ludoPos ? '🔵' : i + 1}
+                </div>
+              `).join('')}
+            </div>
+            <div id="ld-msg" style="font-size:13.5px;color:#cbd5e1">تاس را بینداز تا مهره جلو برود!</div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="ld-roll">🎲 انداختن تاس</button>`
+      });
+      document.getElementById('ld-roll').onclick = () => {
+        const rng = createRng('ludo_play', undefined, { curated: false });
+        const d = rng.int(1, 6);
+        ludoPos = Math.min(11, ludoPos + d);
+        ludoRolls++;
+        audio.playSfx('click');
+        if (ludoRolls >= 2) {
+          phase = 'play_tic';
         }
-      });
-      const chart = probs.map(p => {
-        const obsPct = Math.round((stats[p][0] / Math.max(1, stats[p][1])) * 100);
-        return `<div class="card-box" style="margin-bottom:6px;display:flex;justify-content:space-between"><span>وقتی گفته احتمال بارون <b>${p}٪</b>:</span><span>توی ۱۲۰ روز واقعاً <b style="color:#38c172">${obsPct}٪</b> بارون اومده!</span></div>`;
-      }).join('');
-      const score = Math.round((correct / days.length) * 100);
-      finishStageScreen({
-        chapter: 1, stage: '1.2', title: '۱.۲ ایستگاه هواشناسی', score,
-        revealText: 'وقتی هواشناسی می‌گه ۷۰٪ بارون و بارون نمیاد، یعنی غلط نگفته — فقط جزو همون ۳۰٪ آفتابی بوده! برای سنجیدنِ پیش‌بینی‌های درصدی باید ۱۰۰ روز رو نگاه کرد، نه یک روز رو.',
-        extraHtml: chart,
-        onDone
-      });
+        render();
+      };
       return;
     }
 
-    const d = days[idx];
-    stats[d.p][1]++;
-    if (d.rained) stats[d.p][0]++;
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🌦️ ۱.۲ ایستگاه هواشناسی — روز ${d.day} از ۲۰</div>
-          <div class="modal-subtitle">مردم به آقای باران‌نما می‌خندن وقتی بارون نمیاد! حق با کیه؟</div>
-        </div>
-        <button class="btn btn-sm" id="w-exit">خروج</button>
-      </div>
-      ${howtoBox('توی هر روز ببین هواشناس چند درصد گفته و آخرش بارون اومده یا نه. بعد بگو: فقط با دیدن همین یک روز می‌شه گفت هواشناس دروغ گفته یا اشتباه کرده؟')}
-      <div class="card-box" style="text-align:center">
-        <div style="font-size:18px;font-weight:800;margin-bottom:8px">پیش‌بینی صبح: احتمال بارون ${d.p}٪</div>
-        <div style="font-size:28px;margin-bottom:6px">${d.rained ? '🌧️ بارون اومد!' : '☀️ هوا آفتابی موند!'}</div>
-      </div>
-      <p style="margin-bottom:10px">به نظرت با همین یه روز، هواشناس اشتباه کرده؟</p>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-danger" style="flex:1" id="w-err">آره، پس حرفش غلط بود!</button>
-        <button class="btn btn-ok" style="flex:1" id="w-ok">نه، درصد با یک روز معلوم نمی‌شه</button>
-      </div>
-    `);
-    document.getElementById('w-exit').onclick = () => ui.closeModal();
-    document.getElementById('w-err').onclick = () => { audio.playSfx('fail'); idx++; render(); };
-    document.getElementById('w-ok').onclick = () => { correct++; audio.playSfx('success'); idx++; render(); };
-  };
-  render();
-}
-
-function runStage1_3(onDone) {
-  const rng = createRng('ch1_chess_poker');
-  let skillWins = 0, luckWins = 0, round = 0;
-
-  const puzzles = [
-    { q: 'بازی فکری ۱ (بدون شانس): توی یه صفحه‌ی ۳×۳ دوز بازی می‌کنی. حریف دو تا خونه داره و نوبت توئه. چیکار می‌کنی؟', opts: ['جلوی خونه‌ی سومش رو می‌گیرم تا نبره (حرکت دقیق)', 'یه گوشه‌ی بی‌ربط رو علامت می‌زنم'], ans: 0 },
-    { q: 'بازی فکری ۲ (بدون شانس): یه معمای عددی ساده‌ست: ۲، ۴، ۶، ۸ ... عدد بعدی کدومه؟', opts: ['۱۰ (تشخیص الگوی درست)', '۹'], ans: 0 },
-    { q: 'بازی فکری ۳ (بدون شانس): دو تا راه به خانه هست: راه اول ۵ دقیقه پیاده و راه دوم ۲۰ دقیقه با ترافیک. کدوم سریع‌تره؟', opts: ['راه اول (۵ دقیقه‌ای)', 'راه دوم'], ans: 0 }
-  ];
-
-  const render = () => {
-    if (round < 3) {
-      const p = puzzles[round];
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">♟️ ۱.۳ بازی فکری (بدون شانس) در برابر بازی شانسی — نوبت ${round + 1}/3</div></div>
-        ${howtoBox('اینجا دوتا بازی کوتاه انجام می‌دیم: اول ۳ تا معمای فکری که همه‌چیز معلومه و شانسی توش نیست؛ بعدش ۳ دست حدس کارتِ شانسی!')}
-        <div class="card-box"><p>${p.q}</p></div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${p.opts.map((o, i) => `<button class="choice-btn" data-cp="${i}">${o}</button>`).join('')}
-        </div>
-      `);
-      document.querySelectorAll('[data-cp]').forEach(b => {
-        b.onclick = () => {
-          if (Number(b.dataset.cp) === p.ans) skillWins++;
-          round++;
+    if (phase === 'play_tic') {
+      openGameShell({
+        cardId: '1.2',
+        taskText: 'دوز ۴×۴ (بدون شانس): ۲ حرکت بزن',
+        step: 2,
+        totalSteps: 4,
+        domain: 'ludo',
+        curated: true,
+        bodyHtml: `
+          <div class="concept-card-view">
+            <div style="font-size:14px;color:#fde68a">❌⭕ دوز ۴×۴ — جای شانس صفر است!</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:240px;margin:6px auto">
+              ${tttBoard.map((v, i) => `
+                <button type="button" class="btn ttt-cell" data-i="${i}" style="min-height:46px;font-size:18px;padding:0">${v || '·'}</button>
+              `).join('')}
+            </div>
+            <div style="font-size:12.5px;color:#cbd5e1">روی دو خانه بزن تا تفاوتش را با منچ ببینی</div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="ttt-next" ${tttEnded ? '' : 'disabled'}>دیدن نتیجه‌ی ۵ مسابقه ◀</button>`
+      });
+      document.querySelectorAll('.ttt-cell').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.i);
+          if (tttBoard[i] || tttEnded) return;
+          tttBoard[i] = 'X';
+          audio.playSfx('click');
+          const empty = tttBoard.map((v, k) => v === '' ? k : -1).filter(k => k >= 0);
+          if (empty.length) tttBoard[empty[0]] = 'O';
+          if (tttBoard.filter(v => v === 'X').length >= 2) tttEnded = true;
           render();
         };
       });
-    } else if (round < 6) {
-      const pr = round - 2;
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">🃏 ۱.۳ بخش دوم: حدس کارت شانسی (${pr}/3)</div></div>
-        ${howtoBox('حالا یه کارت پشت‌ورو روی میزه (از ۱ تا ۱۳). حدس بزن عددش بزرگ‌تر از ۷ هست یا کوچیک‌تر! اینجا تقریباً همه‌ش شانسیه (۵۰-۵۰).')}
-        <div class="card-box"><p>یه کارت برعکس روی میزه... حدس بزن بالا یا پایین؟</p></div>
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-primary" style="flex:1" id="pk-hi">عددش بالاست (بزرگ‌تر از ۷)</button>
-          <button class="btn" style="flex:1" id="pk-lo">عددش پایینه (کوچیک‌تر از ۷)</button>
-        </div>
-      `);
-      const flip = () => {
-        if (rng.chance(0.5)) { luckWins++; ui.toast('شانس آوردی و بردی!'); }
-        else ui.toast('این بار شانست نگرفت و باختی!');
-        round++;
-        render();
+      document.getElementById('ttt-next').onclick = () => { phase = 'rate'; render(); };
+      return;
+    }
+
+    if (phase === 'rate') {
+      openGameShell({
+        cardId: '1.2',
+        taskText: 'در ۵ مسابقه، بازیکن A در منچ باخت؛ چقدر مطمئنی قوی‌تر است؟',
+        step: 3,
+        totalSteps: 4,
+        domain: 'ludo',
+        curated: true,
+        gestureType: 'slider',
+        gestureHint: 'اسلایدر را بکش و حدست را تنظیم کن',
+        bodyHtml: `
+          <div class="card-box" style="margin:0">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <strong>🎲 منچ (۵ بازی):</strong>
+              <span>A: ${cfg.ludoSample.aWins} برد | B: ${cfg.ludoSample.bWins} برد</span>
+            </div>
+            <div class="slider-row">
+              <span>احتمال اینکه A قوی‌تر باشد:</span>
+              <input type="range" id="s12-l" min="50" max="100" value="55" />
+              <b id="s12-lv">55٪</b>
+            </div>
+          </div>
+          <div class="card-box" style="margin:0">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <strong>⭕ دوز ۴×۴ (۵ بازی):</strong>
+              <span>A: ${cfg.ticSample.aWins} برد | B: ${cfg.ticSample.bWins} برد</span>
+            </div>
+            <div class="slider-row">
+              <span>احتمال اینکه A قوی‌تر باشد:</span>
+              <input type="range" id="s12-t" min="50" max="100" value="90" />
+              <b id="s12-tv">90٪</b>
+            </div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="s12-sub">ثبت و دیدن ۱۰۰ مسابقه ◀</button>`
+      });
+      const slL = document.getElementById('s12-l');
+      const slT = document.getElementById('s12-t');
+      slL.oninput = () => { document.getElementById('s12-lv').textContent = `${slL.value}٪`; };
+      slT.oninput = () => { document.getElementById('s12-tv').textContent = `${slT.value}٪`; };
+
+      document.getElementById('s12-sub').onclick = () => {
+        const pL = Number(slL.value) / 100;
+        const pT = Number(slT.value) / 100;
+        // True A skill advantage is higher in both: pL ref ~ 0.60, pT ref = 1.00
+        const b1 = calcBrier(pL, 1);
+        const b2 = calcBrier(pT, 1);
+        const score = Math.max(0, Math.round(100 * (1 - 2 * (b1 + b2))));
+
+        const rng100 = createRng('ch1_100_sim');
+        let aLudo100 = 0;
+        for (let i = 0; i < 100; i++) if (rng100.chance(cfg.pLudo)) aLudo100++;
+
+        const revealHtml = `
+          <div class="card-box" style="margin:0">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px">📊 ۵ مسابقه در برابر ۱۰۰ مسابقه (A واقعاً قوی‌تر است!):</div>
+            <div style="font-size:12.5px;margin-bottom:4px">🎲 منچ: ۵ دست (${cfg.ludoSample.aWins} از ۵) ← در ۱۰۰ دست: <b style="color:#38c172">${aLudo100} از ۱۰۰ برد</b></div>
+            <div style="font-size:12.5px">⭕ دوز: ۵ دست (${cfg.ticSample.aWins} از ۵) ← در ۱۰۰ دست: <b style="color:#38c172">۱۰۰ از ۱۰۰ برد</b></div>
+          </div>
+        `;
+        finishV2Stage({
+          chapter: 1,
+          stage: '1.2',
+          cardId: '1.2',
+          title: 'منچ در برابر دوز',
+          score,
+          axis: 'CAL',
+          reflectionText: `در منچ ${slL.value}٪ و در دوز ${slT.value}٪ احتمال دادی که A قوی‌تر باشد.`,
+          revealHtml,
+          onReplay: () => runStage1_2(onDone),
+          onNext: () => showConceptCard('1.3', () => runStage1_3(onDone)),
+          onDone
+        });
       };
-      document.getElementById('pk-hi').onclick = flip;
-      document.getElementById('pk-lo').onclick = flip;
-    } else {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">📊 مقایسه: توی ۵ دست در برابر ۱۰۰ دست چی می‌شه؟</div></div>
-        <div class="card-box">
-          <p>توی ۳ بازی تو: معمای فکری <b>${skillWins} از ۳</b> برد | کارت شانسی: <b>${luckWins} از ۳</b> برد.</p>
-          <p style="margin-top:6px;color:#b6c2dc">توی بازی فکری (مثل شطرنج یا دوز)، با ۵ تا بازی هم معلوم می‌شه کی بلده (حدود <b>۹۵٪</b> برد). اما توی زندگی و بازی‌هایی که شانس دارن، آدمِ ماهر هم توی ۳ یا ۵ دست ممکنه ببازه و تازه توی ۱۰۰ دست فرقش (مثلاً <b>۶۵٪</b>) معلوم می‌شه!</p>
-        </div>
-        <p style="margin-bottom:8px;font-weight:700">حالا بگو: توی زندگی که شبیه بازی شانسی و فکری قاطیه، نتیجه‌ی ۳-۴ بار اول چقدر نشون‌دهنده‌ی مهارته؟</p>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="choice-btn" id="ans-1">توی بازی‌های بی‌شانس (مثل دوز و شطرنج) چند دست هم مهارت رو نشون می‌ده، ولی جایی که شانس هست چند نتیجه‌ی اول فریبنده‌ست و باید بیشتر صبر کرد.</button>
-          <button class="choice-btn" id="ans-2">اگه کسی توی ۳ دست اول باخت، قطعاً هیچی بلد نیست.</button>
-        </div>
-      `);
-      document.getElementById('ans-1').onclick = () => finishStageScreen({
-        chapter: 1, stage: '1.3', title: '۱.۳ مهارت در برابر شانس', score: 100,
-        revealText: 'زندگی اطلاعات پنهان و شانس داره؛ برای همین با ۲ یا ۳ بار نتیجه گرفتن نمی‌شه قضاوت قطعی کرد.',
-        onDone
-      });
-      document.getElementById('ans-2').onclick = () => finishStageScreen({
-        chapter: 1, stage: '1.3', title: '۱.۳ مهارت در برابر شانس', score: 25,
-        revealText: 'توی کارهایی که شانس دارن، نمونه‌ی کوچیک فقط بالا و پایینِ شانسیه نه مهارت!',
-        onDone
-      });
     }
   };
   render();
 }
 
-function runStage1_4(items, onDone) {
-  let idx = 0;
-  const bets = [];
+// 1.3 Weather App (8 days curated where Ms. Certainty gets 6/8 right, umbrella tap -> pick forecaster -> 100-day chart)
+function runStage1_3(onDone) {
+  const days = window.GAME_DATA.ch1.weather_app.days || [];
+  let dIdx = 0;
+  let trustVote = { mr: 0, ms: 0 };
+  let stepPhase = 'umbrella'; // umbrella -> result -> final
+
   const render = () => {
-    if (idx >= items.length) {
-      const cal = calcCAL(bets);
-      finishStageScreen({
-        chapter: 1, stage: '1.4', title: '۱.۴ «نمی‌دونم» رو با درصد بگو', score: cal,
-        revealText: `امتیاز دقتِ حدس درصدهای تو توی ۵ موقعیت روزمره: ${cal} از ۱۰۰! تمرین درصد گفتن باعث می‌شه بهتر تصمیم بگیری.`,
-        onDone
+    if (dIdx < days.length) {
+      const d = days[dIdx];
+      if (stepPhase === 'umbrella') {
+        openGameShell({
+          cardId: '1.3',
+          taskText: `روز ${d.day} از ۸: چتر می‌بری یا نه؟`,
+          step: dIdx + 1,
+          totalSteps: days.length + 1,
+          domain: 'court',
+          curated: true,
+          bodyHtml: `
+            <div class="grid-2">
+              <div class="concept-card-view" style="padding:12px">
+                <div style="font-size:28px">🌦️</div>
+                <strong>آقای باران‌نما</strong>
+                <div style="font-size:18px;font-weight:800;color:#4dc0b5">${d.mr}٪ باران</div>
+              </div>
+              <div class="concept-card-view" style="padding:12px">
+                <div style="font-size:28px">☀️⚡</div>
+                <strong>خانم قطعی</strong>
+                <div style="font-size:18px;font-weight:800;color:#f6993f">${d.ms}٪ حتماً!</div>
+              </div>
+            </div>
+          `,
+          footerHtml: `
+            <button class="btn game-primary-btn" style="flex:1" id="w-yes">☂️ چتر می‌برم</button>
+            <button class="btn" style="flex:1;min-height:50px" id="w-no">نمی‌برم</button>
+          `
+        });
+        const go = () => { stepPhase = 'result'; render(); };
+        document.getElementById('w-yes').onclick = () => { audio.playSfx('click'); go(); };
+        document.getElementById('w-no').onclick = () => { audio.playSfx('click'); go(); };
+        return;
+      }
+
+      openGameShell({
+        cardId: '1.3',
+        taskText: 'امروز کدام هواشناس بهتر پیش‌بینی کرد؟',
+        step: dIdx + 1,
+        totalSteps: days.length + 1,
+        domain: 'court',
+        curated: true,
+        bodyHtml: `
+          <div class="concept-card-view">
+            <div style="font-size:40px">${d.rain ? '🌧️' : '☀️'}</div>
+            <strong style="font-size:18px">${d.rain ? 'امروز باران بارید!' : 'امروز آفتابی شد!'}</strong>
+            <div style="font-size:13px;color:#cbd5e1">باران‌نما گفت: ${d.mr}٪ | خانم قطعی گفت: ${d.ms}٪</div>
+          </div>
+        `,
+        footerHtml: `
+          <button class="btn game-primary-btn" style="flex:1" id="w-pick-mr">🌦️ باران‌نما</button>
+          <button class="btn" style="flex:1;min-height:50px" id="w-pick-ms">⚡ خانم قطعی</button>
+        `
       });
+      document.getElementById('w-pick-mr').onclick = () => { trustVote.mr++; dIdx++; stepPhase = 'umbrella'; render(); };
+      document.getElementById('w-pick-ms').onclick = () => { trustVote.ms++; dIdx++; stepPhase = 'umbrella'; render(); };
       return;
     }
-    const it = items[idx];
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🎯 ۱.۴ تبدیل «نمی‌دونم» به عدد (${idx + 1}/${items.length})</div>
-          <div class="modal-subtitle">به جای بله/خیر قطعی، با خط‌کش بگو چند درصد احتمال می‌دی</div>
+
+    openGameShell({
+      cardId: '1.3',
+      taskText: 'چند درصد احتمال می‌دهی باران‌نما قابل‌اعتمادتر باشد؟',
+      step: days.length + 1,
+      totalSteps: days.length + 1,
+      domain: 'court',
+      curated: true,
+      bodyHtml: `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:14px;margin-bottom:8px">بعد از ۸ روز، خانم قطعی ۶ بار «درست» گفت ولی در ۲ روز کاملاً خطا رفت.</div>
+          <div class="slider-row">
+            <span>اعتماد به آقای باران‌نما:</span>
+            <input type="range" id="w-final-sl" min="50" max="100" value="75" />
+            <b id="w-final-v">75٪</b>
+          </div>
         </div>
-      </div>
-      ${howtoBox('ماجرای زیر رو بخون و با خط‌کش حدس بزن چند درصد احتمال داره درست باشه یا اتفاق بیفته (هر چی نزدیک‌تر به واقعیت بگی و زیادی الکی ۱۰۰٪ ندی، امتیازت بالاتره).')}
-      <div class="card-box"><p style="font-size:15px">${it.text}</p></div>
-      <div class="slider-row">
-        <span>حدس من:</span>
-        <input type="range" id="ev-sl" min="5" max="95" value="65" oninput="document.getElementById('ev-v').textContent=this.value+'٪'" />
-        <b id="ev-v">65٪</b>
-      </div>
-      <button class="btn btn-primary" id="ev-ok">ثبت درصد و دیدن واقعیت ◀</button>
-    `);
-    document.getElementById('ev-ok').onclick = () => {
-      const p = Number(document.getElementById('ev-sl').value) / 100;
-      const clampedForFormula = Math.max(0.5, Math.min(1, p >= 0.5 ? p : 1 - p));
-      const oForFormula = p >= 0.5 ? it.outcome : (1 - it.outcome);
-      bets.push({ p: clampedForFormula, outcome: oForFormula });
-      store.addBet({ text: it.text, p, outcome: it.outcome, chapter: 1 });
-      ui.toast(it.reveal);
-      idx++;
-      render();
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="w-done">دیدن نمودار ۱۰۰ روزه ◀</button>`
+    });
+    const sl = document.getElementById('w-final-sl');
+    sl.oninput = () => { document.getElementById('w-final-v').textContent = `${sl.value}٪`; };
+    document.getElementById('w-done').onclick = () => {
+      const pTrust = Number(sl.value);
+      const score = pTrust >= 70 ? 92 : Math.max(40, pTrust);
+      // Must be >= 100 days (Sec 11.3 Acceptance)
+      const rng100 = createRng('weather_100_days', undefined, { curated: true });
+      let rain100 = 0;
+      for (let i = 0; i < 100; i++) if (rng100.chance(0.70)) rain100++;
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px">📅 آمار واقعی در ۱۰۰ روز:</div>
+          <div style="font-size:12.5px">🌦️ آقای باران‌نما (۷۰٪): <b style="color:#38c172">${rain100} روز باران از ۱۰۰ روز</b> (دقیق!)</div>
+          <div style="font-size:12.5px;margin-top:4px">⚡ خانم قطعی (۱۰۰٪): فقط <b style="color:#f6993f">${rain100} روز از ۱۰۰ روز</b> باران بود و ${100 - rain100} روز دروغ گفت.</div>
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 1,
+        stage: '1.3',
+        cardId: '1.3',
+        title: 'اپ هواشناسی',
+        score,
+        axis: 'CAL',
+        reflectionText: `در ۸ روز ${trustVote.mr} بار به باران‌نما و ${trustVote.ms} بار به خانم قطعی رای دادی و اعتماد نهایی‌ات ${pTrust}٪ بود.`,
+        revealHtml,
+        onReplay: () => runStage1_3(onDone),
+        onNext: () => checkAssistOffer(1, (a) => showConceptCard('boss1', () => runCh1Boss(a, onDone))),
+        onDone
+      });
     };
   };
   render();
 }
 
-function runCh1Boss(cards, assistMode, onDone) {
-  const picked = new Set();
+// Chapter 1 Boss: "Objection!" — Place pre-decision cards onto Defense Desk + Rate Decision (50-65 ref)
+function runCh1Boss(assistMode, onDone) {
+  const allEv = window.GAME_DATA.ch1.boss_evidence || [];
+  const placed = new Set();
+  let objectionShown = false;
+  let sliderVal = 55;
+  let invalidPlacedCount = 0;
+
   const render = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">👑 آزمون بزرگ فصل ۱: دفاع از تصمیمِ خودت (پرونده‌ی کافه)</div>
-          <div class="modal-subtitle">قاضی حاصلی بهت می‌گه «چون کافه بسته شد پس تصمیمت بد بود!» — با انتخاب مدرک‌های درست از خودت دفاع کن.</div>
+    openGameShell({
+      cardId: 'boss1',
+      taskText: 'مدرک‌های قبل از تصمیم را روی میز دفاع بگذار',
+      step: 1,
+      totalSteps: 1,
+      domain: 'court',
+      gestureType: 'tap',
+      gestureHint: 'روی مدرک‌های قبل از افتتاح کافه بزن تا روی میز دفاع بروند',
+      bodyHtml: `
+        ${assistMode ? '<div class="feedback-banner info" style="margin:0">🤝 کمک: ۵ مدرک اول مربوط به پیش از افتتاح هستند.</div>' : ''}
+        <div class="grid-2">
+          ${allEv.map(ev => {
+            const onDesk = placed.has(ev.id);
+            return `
+              <button type="button" class="btn btn-sm ${onDesk ? 'btn-ok' : ''}" data-ev="${ev.id}" style="justify-content:flex-start;text-align:right">
+                ${onDesk ? '✓ روی میز: ' : '+ '}${ev.text}
+              </button>
+            `;
+          }).join('')}
         </div>
-        <button class="btn btn-sm" id="b1-close">خروج</button>
-      </div>
-      ${howtoBox('از بین این ۸ کارت، <b>فقط کارت‌هایی رو تیک بزن که قبل از باز کردن کافه وجود داشتن</b> و می‌شه تصمیم اون روز رو باهاشون سنجید! کارت‌هایی که مربوط به «چند ماه بعد» هستن رو انتخاب <b>نکن</b>.')}
-      ${assistMode ? '<div class="feedback-banner info">💡 راهنمای حالت کمکی: برچسب کنار هر کارت رو نگاه کن و فقط کارت‌های «زمان تصمیم» رو تیک بزن!</div>' : ''}
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow-y:auto">
-        ${cards.map(c => `
-          <button class="choice-btn ${picked.has(c.id) ? 'btn-primary' : ''}" data-cid="${c.id}">
-            ${picked.has(c.id) ? '✓ [انتخاب برای دفاع] ' : '☐ '} ${c.text} ${assistMode ? `<span class="pill-badge">${c.valid ? 'زمان تصمیم' : 'اتفاق بعدی'}</span>` : ''}
-          </button>
-        `).join('')}
-      </div>
-      <button class="btn btn-ok" style="width:100%;margin-top:12px" id="b1-submit">تحویل دفاعیه به قاضی حاصلی ◀</button>
-    `);
-    document.getElementById('b1-close').onclick = () => ui.closeModal();
-    document.querySelectorAll('[data-cid]').forEach(b => {
-      b.onclick = () => {
-        const id = b.dataset.cid;
-        if (picked.has(id)) picked.delete(id); else picked.add(id);
+        <div class="card-box" style="margin:0">
+          <div class="slider-row">
+            <span>تصمیمِ روز اول کافه چقدر خوب بود؟</span>
+            <input type="range" id="b1-sl" min="0" max="100" value="${sliderVal}" />
+            <b id="b1-v">${sliderVal} از ۱۰۰</b>
+          </div>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="b1-sub">ارائه‌ی دفاع به قاضی ◀</button>`
+    });
+
+    const sl = document.getElementById('b1-sl');
+    sl.oninput = () => { sliderVal = Number(sl.value); document.getElementById('b1-v').textContent = `${sliderVal} از ۱۰۰`; };
+
+    document.querySelectorAll('[data-ev]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.ev;
+        const ev = allEv.find(x => x.id === id);
+        if (!ev) return;
+        if (placed.has(id)) {
+          placed.delete(id);
+          render();
+          return;
+        }
+        // Judge objects 1 time on invalid post-decision card (Sec 11.4 rule 2)
+        if (!ev.valid && !objectionShown) {
+          objectionShown = true;
+          vibrateFeedback(false);
+          audio.playSfx('fail');
+          ui.toast('⚖️ قاضی حاصلی: اعتراض! این مدرک برای «بعد از تصمیم» است، برمی‌گردد!');
+          return;
+        }
+        if (!ev.valid) invalidPlacedCount++;
+        placed.add(id);
+        audio.playSfx('click');
         render();
       };
     });
-    document.getElementById('b1-submit').onclick = () => {
-      let pts = 0;
-      cards.forEach(c => {
-        const isPicked = picked.has(c.id);
-        if ((c.valid && isPicked) || (!c.valid && !isPicked)) pts++;
+
+    document.getElementById('b1-sub').onclick = () => {
+      // Sec 11.4: 70% card selection accuracy + 30% slider proximity to ref [50..65]
+      const validPicked = allEv.filter(x => x.valid && placed.has(x.id)).length;
+      const validTotal = allEv.filter(x => x.valid).length;
+      const invalidPicked = allEv.filter(x => !x.valid && placed.has(x.id)).length;
+      const invalidTotal = allEv.filter(x => !x.valid).length;
+
+      // Acceptance check: only post-decision cards -> <= 30%
+      let evAcc = ((validPicked / validTotal) * 0.6 + ((invalidTotal - invalidPicked) / invalidTotal) * 0.4);
+      if (validPicked === 0 && invalidPicked > 0) evAcc = 0;
+
+      const dist = sliderVal < 50 ? (50 - sliderVal) : (sliderVal > 65 ? sliderVal - 65 : 0);
+      const slScore = Math.max(0, 100 - dist * 2.5);
+      const total = Math.round(0.70 * (evAcc * 100) + 0.30 * slScore);
+      const passed = validPicked >= 4 && invalidPicked <= 1 && total >= 55;
+
+      store.recordBossResult(1, total, passed);
+      finishV2Stage({
+        chapter: 1,
+        stage: 'boss',
+        cardId: 'boss1',
+        title: 'باس: اعتراض!',
+        score: total,
+        passed,
+        axis: 'RI',
+        reflectionText: `${validPicked} مدرک قبل از تصمیم و ${invalidPicked} مدرک بعد از تصمیم گذاشتی؛ نمره به تصمیم روز اول: ${sliderVal}.`,
+        revealHtml: passed
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۱ آزاد شد + عینک احتمال (Z) باز شد!</b> قاضی پذیرفت تصمیم روز اول با ۵۵٪ منطقی بوده.</div>`
+          : `<div class="feedback-banner" style="margin:0">فقط ۵ مدرک پیش از افتتاح را انتخاب کن و نمره‌ی منطقی بین ۵۰ تا ۶۵ بده.</div>`,
+        onReplay: () => runCh1Boss(assistMode, onDone),
+        onDone
       });
-      const score = Math.round((pts / cards.length) * 100);
-      const passed = score >= 65;
-      store.recordBossResult(1, score, passed);
-      ui.refreshHUD();
-      audio.playSfx(passed ? 'star' : 'fail');
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">${passed ? '✨ آفرین! از پرونده دفاع کردی' : '⚖️ قاضی هنوز قانع نشده!'}</div></div>
-        <div class="feedback-banner ${passed ? 'good' : 'bad'}">
-          <p>امتیازت: <b>${score} از ۱۰۰</b> (${pts} تا از ۸ کارت رو درست تشخیص دادی).</p>
-          ${passed
-            ? '<p style="margin-top:6px">قاضی بالاخره قبول می‌کنه که نتیجه‌ی ۸ ماه بعد دلیل بد بودن تصمیم روز اول نیست! <br/>🧩 <strong>سرنخ ۱ از گذشته‌ی کافه پیدا شد:</strong> «شانس موفقیت کافه قبل از تصمیم حدود ۵۵٪ بوده.»<br/>🃏 کارت راهنمای فصل ۱ هم برات باز شد!</p>'
-            : '<p style="margin-top:6px">بعضی اتفاق‌هایی که چند ماه بعد افتادن رو قاطی مدارک روز اول کردی. یه بار دیگه تلاش کن (اگه ۳ بار نشه، حالت کمکی باز می‌شه).</p>'
-          }
-        </div>
-        <button class="btn btn-primary" id="b1-end">ادامه ◀</button>
-      `);
-      document.getElementById('b1-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
     };
   };
   render();

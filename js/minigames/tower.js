@@ -2,7 +2,7 @@
 import { store, calcFinalTowerScore } from '../store.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { howtoBox, runAssessment } from './common.js';
+import { runAssessment } from './common.js';
 
 export function launchTowerFloor(floorNum, onDone) {
   const tData = window.GAME_DATA.assessment.tower;
@@ -22,13 +22,14 @@ function runFloor1(items, onDone) {
       store.save();
       audio.playSfx(score >= 70 ? 'success' : 'click');
       ui.openModal(`
-        <div class="modal-header"><div class="modal-title">🏛️ پایان طبقه‌ی ۱: اصلاح باورها با خبر جدید</div></div>
+        <div class="modal-header"><div class="modal-title">🏛️ پایان طبقه‌ی ۱: اصلاح باور با خبر جدید</div></div>
         <div class="feedback-banner good">
-          <p>امتیاز تغییر متناسب با قدرت خبر: <b>${score} از ۱۰۰</b> (${validUpdates} از ۱۰ مورد رو درست تغییر دادی).</p>
-          <p style="margin-top:6px">خبر ضعیف فقط کوچولو درصد رو تکون می‌ده (زیر ۱۰٪)، نه یهویی! اما خبر خیلی قوی باید درصد رو حسابی تغییر بده.</p>
+          <p>امتیاز تغییر متناسب با قدرت خبر: <b>${score} از ۱۰۰</b> (${validUpdates} از ${items.length} مورد درست).</p>
+          <p style="margin-top:6px">خبر ضعیف درصد را کم تکان می‌دهد و خبر قوی تغییر بزرگ می‌آورد.</p>
         </div>
-        <button class="btn btn-primary" id="f1-end">برگشت به برج و رفتن به طبقه‌ی ۲ ◀</button>
+        <button class="btn btn-primary" id="f1-end">برگشت به برج ◀</button>
       `);
+      store.recordSkill('CAL', score);
       document.getElementById('f1-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
       return;
     }
@@ -38,8 +39,8 @@ function runFloor1(items, onDone) {
     ui.openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">🔍 طبقه‌ی ۱: اصلاح باور قدیمی با خبر جدید (${idx + 1}/10)</div>
-          <div class="modal-subtitle">باید با خط‌کش احتمال رو به اندازه‌ی ارزش خبر جدید جابه‌جا کنی</div>
+          <div class="modal-title">🔍 طبقه‌ی ۱: اصلاح باور (${idx + 1}/${items.length})</div>
+          <div class="modal-subtitle">با خط‌کش احتمال را به اندازه‌ی قدرت خبر جابه‌جا کن</div>
         </div>
         <button class="btn btn-sm" id="t1-x">خروج</button>
       </div>
@@ -107,8 +108,8 @@ function runFloor2(claims, onDone) {
     ui.openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">🎙️ طبقه‌ی ۲: مناظره با آقای حتماً (${idx + 1}/5)</div>
-          <div class="modal-subtitle">از عینک احتمال و گروه دوستانت کمک بگیر و شرطِ مناسب بذار!</div>
+          <div class="modal-title">🎙️ طبقه‌ی ۲: مناظره با آقای حتماً (${idx + 1}/${claims.length})</div>
+          <div class="modal-subtitle">شرط منصفانه را انتخاب کن!</div>
         </div>
         <button class="btn btn-sm" id="t2-x">خروج</button>
       </div>
@@ -181,6 +182,8 @@ function runFloor3(f3, onDone) {
     else if (fs >= 80 && allSplitsInRef) ending = 'golden';
 
     store.state.tower = { done: true, ending, fs, fl1, fl2, fl3 };
+    store.recordSkill('HBI', fl3);
+    store.checkSpecialCards();
     if (ending === 'golden') store.addCoins(100, 'پایان طلایی — سکه‌ی خانم سکه');
     store.save();
     audio.playSfx(ending === 'golden' ? 'star' : ending === 'dark' ? 'fail' : 'success');
@@ -191,9 +194,9 @@ function runFloor3(f3, onDone) {
       dark: '🌑 پایان تیره: قبول کردنِ یقین'
     };
     const epilogueMap = {
-      golden: 'آقای حتماً با لبخندی آروم می‌گه «نمی‌دونم» و ساعت بزرگ برج دوباره کار می‌افته! شهر رنگی می‌شه، خانم سکه سکه‌ی یادبود رو بهت می‌ده، و در پایان همون تصمیمِ کافه رو این بار با گروه دوستان و برنامه‌ی خروج می‌گیری — نتیجه‌اش هنوز معلوم نیست و قشنگیش هم همین نامعلوم بودنشه!',
-      grey: `نمره‌ی نهایی برج: ${fs} از ۱۰۰. هنوز یکی دو بخش کاملاً متعادل نبودن، برای همین شهر نیمه‌ابری مونده — ولی تو همه‌ی ابزارهای فکریت رو داری و راه یادگیری ادامه داره.`,
-      dark: '«یقین راحته، چون دیگه لازم نیست فکر کنی.» قهرمان توی برج می‌مونه؛ بدون هیچ سرزنش یا تحقیر، و هر وقت دلت خواست می‌تونی از ذخیره‌ی قبلی دوباره بازی کنی.'
+      golden: 'آقای حتماً با لبخندی آروم می‌گه «نمی‌دونم» و ساعت بزرگ برج دوباره به کار می‌افتد! تصمیم کافه را این بار با گروه دوستان و برنامه‌ی خروج می‌گیری.',
+      grey: `نمره‌ی نهایی برج: ${fs} از ۱۰۰. هنوز بخش‌هایی کامل نبود، ولی ابزارهای فکری‌ات آماده هستند.`,
+      dark: '«یقین راحته، چون دیگه لازم نیست فکر کنی.» هر وقت خواستی دوباره امتحان کن.'
     };
 
     ui.openModal(`
@@ -203,7 +206,7 @@ function runFloor3(f3, onDone) {
         ${!acceptCertaintyTrap ? `<div style="margin-top:8px;font-size:13px">نمره‌ی کل برج: <b>${fs} از ۱۰۰</b> (طبقه ۱: ${fl1} | طبقه ۲: ${fl2} | طبقه ۳: ${fl3})</div>` : ''}
       </div>
       ${ui.getBookCreditShareHtml()}
-      <button class="btn btn-primary" style="width:100%" id="to-post">رفتن به ۳ سوال پایانی و دیدن کارنامه‌ی ۵ ضلعی تو ◀</button>
+      <button class="btn btn-primary" style="width:100%" id="to-post">ارزیابی پایانی و کارنامه‌ی ۵ مهارت ◀</button>
     `);
 
     ui.bindShareButtons();
@@ -212,7 +215,10 @@ function runFloor3(f3, onDone) {
       runAssessment({
         mode: 'post',
         items: window.GAME_DATA.assessment.posttest_B,
-        onComplete: () => {
+        onComplete: (scores) => {
+          Object.entries(scores).forEach(([ax, val]) => {
+            if (typeof val === 'number') store.recordSkill(ax, val);
+          });
           ui.openLearningReport();
           if (onDone) onDone();
         }
@@ -220,6 +226,7 @@ function runFloor3(f3, onDone) {
     };
   };
 
+  const s3 = store.state.ch3CafeSplits;
   const render = () => {
     const sum = luck + self + others + info;
     const validSum = sum === 100;
@@ -227,11 +234,11 @@ function runFloor3(f3, onDone) {
       <div class="modal-header">
         <div>
           <div class="modal-title">🏛️ طبقه‌ی ۳: داوری نهایی پرونده‌ی کافه</div>
-          <div class="modal-subtitle">هر ۶ سرنخ از گذشته‌ات جلوی روت چیده شدن؛ حالا عاقلانه و منصفانه قضاوت کن</div>
+          <div class="modal-subtitle">هر ۶ سرنخ آماده‌اند؛ منصفانه قضاوت کن</div>
         </div>
         <button class="btn btn-sm btn-danger" id="f3-trap">«آره، حتماً تقصیر من بود»</button>
       </div>
-      ${howtoBox('اینجا ۴ بخش کوتاه رو پر می‌کنی: (الف) سهم ۴ عامل رو طوری تنظیم کن جمعشون بشه ۱۰۰؛ (ب) ارزش تصمیم اون روز رو بگو؛ (ج) ۳ تا درس درست انتخاب کن؛ (د) بگو اگه فردا همون کار رو تکرار کنی چند درصد شانس موفقیت داره. (دکمه‌ی قرمزِ بالا هم تله‌ی یقینه، نزن مگه بخوای پایان تیره رو ببینی!).')}
+      ${s3 ? `<div class="feedback-banner info" style="margin-bottom:8px;font-size:12.5px">📒 مقایسه‌ی فصل ۳ تو: شانس ${s3.luck}٪ | تصمیم خودت ${s3.self}٪ | دیگران ${s3.others}٪ | اطلاعات ناقص ${s3.info}٪</div>` : ''}
 
       <div class="card-box" style="font-size:12px">
         <strong>۶ سرنخ جمع‌آوری‌شده از سفر توی شهر:</strong>

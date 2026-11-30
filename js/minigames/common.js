@@ -1,15 +1,280 @@
-// Shared Minigame Helpers, How-To Boxes, Pre/Post Assessment (Form A/B), Plaza Claims Board & 12 Side Quests
-import { store, normalizeNum, calcIntervalScore } from '../store.js';
+// Shared Minigame Helpers, v2 Standard Game Shell, Concept/Result Cards, Swipe/Balls & Side Quests
+import { store, normalizeNum } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
 import { ui, COIN_HTML } from '../ui.js';
 
 export function howtoBox(text) {
-  return `<div class="howto-box"><strong>💡 چطوری بازی کنیم؟</strong> ${text}</div>`;
+  return `<div class="howto-box"><strong>💡 روش بازی:</strong> ${text}</div>`;
 }
 
-export function renderParallelWorldsGrid(pSuccess, rngLabel = 'worlds') {
-  const rng = createRng(rngLabel);
+export function vibrateFeedback(ok = true) {
+  if (store.state.settings?.reducedMotion) return;
+  try {
+    if (navigator.vibrate) navigator.vibrate(ok ? 22 : [35, 25, 35]);
+  } catch { /* ignore */ }
+}
+
+export function getConceptCard(cardId) {
+  const list = window.GAME_DATA?.concepts?.cards || [];
+  return list.find(c => c.id === cardId) || {
+    id: cardId,
+    chapter: 1,
+    icon: '🃏',
+    domain: 'court',
+    axis: 'RI',
+    faName: 'کارت مفهوم',
+    enName: 'Decision Concept',
+    rule: 'تصمیم را با اطلاعات همان لحظه بسنج.',
+    example: 'نتیجه‌ی یک بار شانس همه‌چیز نیست.',
+    trap: 'قضاوت از روی آخر ماجرا.',
+    tool: 'درصد احتمال بگو.',
+    bigSentence: 'نتیجه‌ی بد یعنی تصمیم بد نیست.',
+    thisWeek: 'این هفته یک پیش‌بینی عددی بنویس.'
+  };
+}
+
+// Pre-Game Concept Card (Sec 5.1: 15-30s, compact, skip allowed after first view)
+export function showConceptCard(cardId, onStart) {
+  const card = getConceptCard(cardId);
+  const seenBefore = store.hasSeenConcept(cardId);
+  store.trackEvent('card_view', { cardId });
+
+  if (seenBefore) {
+    // Subsequent plays: one-line summary + immediate start option
+    ui.openModal(`
+      <div class="game-shell">
+        <div class="game-top-bar">
+          <span class="game-task-line">${card.icon} ${card.faName}</span>
+          <div class="game-top-actions">
+            <button type="button" class="game-help-btn" id="cc-help-btn" aria-label="اطلاعات بیشتر">؟</button>
+            <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
+          </div>
+        </div>
+        <div class="game-stage-area">
+          <div class="concept-card-view">
+            <div class="concept-icon-xl">${card.icon}</div>
+            <strong style="font-size:18px;color:var(--accent-strong)">${card.faName}</strong>
+            <div class="concept-pill-row"><b>یادآوری سریع:</b> ${card.rule}</div>
+          </div>
+        </div>
+        <div class="game-bottom-bar">
+          <button class="btn game-primary-btn" id="cc-go">شروع بازی ◀</button>
+        </div>
+      </div>
+    `, 'game', { domain: card.domain });
+  } else {
+    ui.openModal(`
+      <div class="game-shell">
+        <div class="game-top-bar">
+          <span class="game-task-line">${card.icon} کارت مفهوم — ${card.faName}</span>
+          <div class="game-top-actions">
+            <button type="button" class="game-exit-mini" id="cc-exit">خروج</button>
+          </div>
+        </div>
+        <div class="game-stage-area">
+          <div class="concept-card-view">
+            <div class="concept-icon-xl">${card.icon}</div>
+            <strong style="font-size:19px;color:var(--accent-strong)">${card.faName}</strong>
+            <div class="concept-en-sub">${card.enName}</div>
+            <div class="concept-pill-row"><b>قانون:</b> ${card.rule}</div>
+            <div class="concept-pill-row"><b>مثال:</b> ${card.example}</div>
+            <div class="concept-pill-row" style="border-right:3px solid #ef5753"><b>تله:</b> ${card.trap}</div>
+            <div class="concept-pill-row" style="border-right:3px solid #38c172"><b>ابزار:</b> ${card.tool}</div>
+          </div>
+        </div>
+        <div class="game-bottom-bar">
+          <button class="btn game-primary-btn" id="cc-go">شروع بازی ◀</button>
+        </div>
+      </div>
+    `, 'game', { domain: card.domain });
+  }
+
+  document.getElementById('cc-exit').onclick = () => { audio.playSfx('click'); ui.closeModal(); };
+  const hBtn = document.getElementById('cc-help-btn');
+  if (hBtn) hBtn.onclick = () => ui.openHelpDrawer(cardId);
+  document.getElementById('cc-go').onclick = () => {
+    store.markConceptSeen(cardId);
+    store.trackEvent('game_start', { cardId });
+    audio.playSfx('click');
+    onStart();
+  };
+}
+
+// Standardized Full-Screen Game Shell (Sec 7.1)
+export function openGameShell({
+  cardId,
+  taskText,
+  step = 1,
+  totalSteps = 1,
+  domain = null,
+  bodyHtml = '',
+  footerHtml = '',
+  meowMood = 'فکور',
+  curated = false,
+  gestureType = null,
+  gestureHint = '',
+  onExit = null
+}) {
+  const card = getConceptCard(cardId);
+  const useDomain = domain || card.domain || 'court';
+  const showGesture = !!(gestureType && gestureHint && !store.hasSeenGesture(gestureType));
+
+  const dots = Array.from({ length: Math.max(1, totalSteps) }, (_, i) => {
+    const cls = i + 1 < step ? 'done' : (i + 1 === step ? 'active' : '');
+    return `<span class="game-dot ${cls}"></span>`;
+  }).join('');
+
+  ui.openModal(`
+    <div class="game-shell" id="v2-game-shell">
+      <div class="game-top-bar">
+        <div class="game-task-line">کار تو: ${taskText}</div>
+        <div class="game-top-actions">
+          <button type="button" class="game-help-btn" id="gs-help-btn" aria-label="اطلاعات بیشتر">؟</button>
+          <button type="button" class="game-exit-mini" id="gs-exit-btn">خروج</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span class="meow-corner" id="gs-meow">🐱 میو: ${meowMood}</span>
+        ${totalSteps > 1 ? `<div class="game-progress-dots">${dots}</div>` : ''}
+      </div>
+      ${showGesture ? `<div class="gesture-hint-toast" id="gs-gesture-hint">👆 ${gestureHint}</div>` : ''}
+      <div class="game-stage-area" id="gs-stage-area">${bodyHtml}</div>
+      <div class="game-bottom-bar" id="gs-bottom-bar">${footerHtml}</div>
+    </div>
+  `, 'game', { domain: useDomain });
+
+  if (showGesture) {
+    store.markGestureSeen(gestureType);
+    setTimeout(() => document.getElementById('gs-gesture-hint')?.remove(), 6500);
+  }
+
+  document.getElementById('gs-help-btn').onclick = () => {
+    audio.playSfx('click');
+    ui.openHelpDrawer(cardId, curated);
+  };
+
+  let exitArm = false;
+  const exitBtn = document.getElementById('gs-exit-btn');
+  exitBtn.onclick = () => {
+    if (!exitArm) {
+      exitArm = true;
+      exitBtn.textContent = 'تایید خروج';
+      setTimeout(() => { if (exitBtn) { exitArm = false; exitBtn.textContent = 'خروج'; } }, 2500);
+      return;
+    }
+    store.trackEvent('quit', { cardId, step });
+    audio.playSfx('click');
+    ui.closeModal();
+    if (onExit) onExit();
+  };
+
+  return {
+    setMeow: (mood, text = '') => {
+      const m = document.getElementById('gs-meow');
+      if (m) m.textContent = text ? `🐱 ${text}` : `🐱 میو: ${mood}`;
+    }
+  };
+}
+
+// Smooth swipe gesture + fallback support (Sec 2.1 & 8.5)
+export function attachSwipeHandlers(cardEl, { onRight, onLeft, onUp }) {
+  if (!cardEl) return;
+  let startX = 0, startY = 0, dragging = false;
+
+  const getPt = (e) => e.touches?.[0] || e;
+  const down = (e) => {
+    const p = getPt(e);
+    startX = p.clientX;
+    startY = p.clientY;
+    dragging = true;
+    cardEl.style.transition = 'none';
+  };
+  const move = (e) => {
+    if (!dragging) return;
+    const p = getPt(e);
+    const dx = p.clientX - startX;
+    const dy = p.clientY - startY;
+    cardEl.style.transform = `translate(${dx * 0.55}px, ${Math.min(20, dy * 0.3)}px) rotate(${(dx * 0.04).toFixed(1)}deg)`;
+  };
+  const up = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const p = e.changedTouches?.[0] || e;
+    const dx = p.clientX - startX;
+    const dy = p.clientY - startY;
+    cardEl.style.transition = 'transform 0.16s ease';
+    cardEl.style.transform = '';
+    if (onUp && dy < -55 && Math.abs(dy) > Math.abs(dx)) {
+      onUp();
+    } else if (dx > 55 && onRight) {
+      onRight();
+    } else if (dx < -55 && onLeft) {
+      onLeft();
+    }
+  };
+
+  cardEl.addEventListener('touchstart', down, { passive: true });
+  cardEl.addEventListener('touchmove', move, { passive: true });
+  cardEl.addEventListener('touchend', up, { passive: true });
+  cardEl.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up, { once: true });
+}
+
+// Animated 100 Chance Balls (Sec 7.2 & 11.1)
+export function renderAnimatedBalls(pSuccess, targetEl, { label = 'از ۱۰۰ بار', curated = false, onFinish } = {}) {
+  const rng = createRng('balls_100', undefined, { curated });
+  const total = 100;
+  let greens = 0;
+  const outcomes = Array.from({ length: total }, () => {
+    const ok = rng.chance(pSuccess);
+    if (ok) greens++;
+    return ok;
+  });
+
+  if (!targetEl) return { greens, outcomes };
+  targetEl.innerHTML = `
+    <div class="card-box" style="margin:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px">
+        <span>🎲 ${label} (${Math.round(pSuccess * 100)}٪ شانس):</span>
+        <b id="ab-cnt" style="color:#38c172">۰ از ۱۰۰</b>
+      </div>
+      <div id="ab-grid" style="display:grid;grid-template-columns:repeat(20,1fr);gap:2px"></div>
+    </div>
+  `;
+  const grid = targetEl.querySelector('#ab-grid');
+  const cntEl = targetEl.querySelector('#ab-cnt');
+  const fast = !!store.state.settings?.reducedMotion;
+
+  if (fast) {
+    grid.innerHTML = outcomes.map(ok => `<div style="aspect-ratio:1;border-radius:50%;background:${ok ? '#38c172' : '#ef5753'}"></div>`).join('');
+    cntEl.textContent = `از ۱۰۰ بار، ${greens} بار سبز شد.`;
+    if (onFinish) onFinish(greens);
+    return { greens, outcomes };
+  }
+
+  let idx = 0;
+  let liveGreens = 0;
+  const timer = setInterval(() => {
+    for (let k = 0; k < 5 && idx < total; k++, idx++) {
+      const ok = outcomes[idx];
+      if (ok) liveGreens++;
+      const dot = document.createElement('div');
+      dot.style.cssText = `aspect-ratio:1;border-radius:50%;background:${ok ? '#38c172' : '#ef5753'}`;
+      grid.appendChild(dot);
+    }
+    if (cntEl) cntEl.textContent = idx < total ? `${liveGreens} سبز از ${idx}` : `از ۱۰۰ بار، ${greens} بار سبز شد.`;
+    if (idx >= total) {
+      clearInterval(timer);
+      if (onFinish) onFinish(greens);
+    }
+  }, 55);
+  return { greens, outcomes };
+}
+
+export function renderParallelWorldsGrid(pSuccess, rngLabel = 'worlds', curated = false) {
+  const rng = createRng(rngLabel, undefined, { curated });
   let greens = 0;
   const cells = [];
   for (let i = 0; i < 100; i++) {
@@ -21,9 +286,9 @@ export function renderParallelWorldsGrid(pSuccess, rngLabel = 'worlds') {
     greens,
     html: `
       <div class="card-box">
-        <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px">
-          <span>🌐 اگه این اتفاق ۱۰۰ بار با شانس ${Math.round(pSuccess * 100)}٪ تکرار می‌شد:</span>
-          <b>${greens} بار سبز (موفق) / ${100 - greens} بار قرمز (شکست)</b>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px;font-size:13px">
+          <span>🌐 در ۱۰۰ بار تکرار با شانس ${Math.round(pSuccess * 100)}٪:</span>
+          <b>از ۱۰۰ بار، ${greens} بار سبز شد</b>
         </div>
         <div style="display:grid;grid-template-columns:repeat(20,1fr);gap:2px">${cells.join('')}</div>
       </div>
@@ -31,66 +296,122 @@ export function renderParallelWorldsGrid(pSuccess, rngLabel = 'worlds') {
   };
 }
 
-export function finishStageScreen({ chapter, stage, title, score, revealText, extraHtml = '', onDone }) {
-  store.recordStageScore(chapter, stage, score);
-  const reward = store.grantGamificationReward({
-    xp: score >= 70 ? 45 : 25,
-    incrementStreak: score >= 70,
-    resetStreak: score < 50
-  });
-  ui.refreshHUD();
-  audio.playSfx(score >= 65 ? 'success' : 'click');
+// Standardized End-of-Game Screen (Sec 6 & Sec 8.2: stars -> Big Sentence Card -> "تو در این بازی" -> "همین هفته" -> Real 5 Skill Bars -> Next/Replay)
+export function finishV2Stage({
+  chapter,
+  stage,
+  cardId,
+  title,
+  score,
+  passed = null,
+  reflectionText = '',
+  revealHtml = '',
+  axis = null,
+  axisScore = null,
+  onReplay = null,
+  onNext = null,
+  onDone = null
+}) {
+  const cleanScore = Math.max(0, Math.min(100, Math.round(score)));
+  const isPass = passed !== null ? !!passed : cleanScore >= 50;
+  const card = getConceptCard(cardId || stage);
+  const useAxis = axis || card.axis || 'RI';
+  const measuredVal = axisScore !== null ? axisScore : cleanScore;
 
-  if (reward.rankUp) {
-    ui.celebrate(`🎉 ارتقای رتبه! حالا «${reward.newRank.icon} ${reward.newRank.title}» هستی!`);
-  } else if (reward.newAchievements.length) {
+  store.recordStageScore(chapter, stage, cleanScore, isPass);
+  store.recordSkill(useAxis, measuredVal);
+  const newlyAddedCard = store.unlockCard(card.id);
+  store.state.lastSummary = `${card.faName} با نمره ${cleanScore}`;
+  store.trackEvent(isPass ? 'stage_complete' : 'stage_fail', { cardId: card.id, chapter, stage, score: cleanScore });
+  store.trackEvent('result_card_view', { cardId: card.id });
+
+  const reward = store.grantGamificationReward({ incrementStreak: isPass });
+  ui.refreshHUD();
+  vibrateFeedback(isPass);
+  audio.playSfx(isPass ? 'star' : 'fail');
+
+  if (reward.newAchievements.length) {
     const a = reward.newAchievements[0];
-    ui.celebrate(`🏆 مدال جدید: ${a.icon} ${a.title}`, `+${a.rewardCoins} سکه جایزه!`);
+    ui.celebrate(`🏆 ${a.title}`, `+${a.rewardCoins} سکه!`);
   }
 
   const ch = store.state.chapters[chapter];
-  const rank = store.getRankInfo();
-  const goal = store.getNextGoalInfo();
-  const rewardStrip = `
-    <div class="reward-strip">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="pill-badge pill-good">+${reward.xpGained} XP تجربه</span>
-          <span class="rank-chip">${rank.icon} ${rank.title}</span>
-          ${reward.streak >= 2 ? `<span class="streak-chip">🔥 ${reward.streak} بردِ پشت‌سرهم!</span>` : ''}
-        </div>
-        <span style="font-size:12px;color:#b6c2dc">${rank.isMax ? 'رتبه‌ی نهایی' : `${rank.xp}/${rank.nextMinXp} XP`}</span>
-      </div>
-      <div class="xp-mini-track" style="width:100%;height:8px;margin-bottom:8px">
-        <div class="xp-mini-fill" style="width:${rank.pct}%"></div>
-      </div>
-      ${reward.rankUp ? `<div style="font-size:12.5px;color:#fde68a;margin-bottom:4px">✨ تبریک! به رتبه‌ی ${rank.level} کارآگاهی ارتقا پیدا کردی!</div>` : ''}
-      ${reward.newAchievements.map(a => `<div style="font-size:12.5px;color:#86efac;margin-bottom:4px">🏆 مدال تازه باز شد: <b>${a.icon} ${a.title}</b> (+${a.rewardCoins} سکه)</div>`).join('')}
-      <div style="font-size:12px;color:#7de2d8">🎯 <strong>قدم بعدی برای کشف راز کافه:</strong> ${goal.text}</div>
-    </div>
-  `;
+  const sFails = ch.streakFails || 0;
+  const starCount = cleanScore >= 85 ? 3 : (cleanScore >= 70 ? 2 : (cleanScore >= 50 ? 1 : 0));
+
+  let failGuideHtml = '';
+  if (!isPass) {
+    failGuideHtml = `<div class="feedback-banner" style="border-right-color:var(--warn)">نزدیک بود. یک راهنمایی بگیریم؟</div>`;
+    if (sFails >= 2) {
+      failGuideHtml += `<button class="btn btn-sm" id="res-review-concept" style="width:100%;margin-bottom:6px">📖 مرور کارت مفهوم قبل از تلاش بعدی</button>`;
+    }
+  }
 
   ui.openModal(`
-    <div class="modal-header">
-      <div>
-        <div class="modal-title">${title} — نتیجه‌ی این مرحله</div>
-        <div class="modal-subtitle">امتیازت اینجا: ${Math.round(score)} از ۱۰۰ | امتیاز کل فصل ${chapter}: ${ch.dq} (${'★'.repeat(ch.stars)})</div>
+    <div class="game-shell">
+      <div class="game-top-bar">
+        <div class="game-task-line">${card.icon} ${title || card.faName} — نتیجه</div>
+        <button type="button" class="game-help-btn" id="res-help-btn" aria-label="اطلاعات بیشتر">؟</button>
       </div>
-      <button class="btn btn-sm btn-primary" id="st-done-btn">ادامه ◀</button>
+
+      <div class="card-box" style="text-align:center;margin-bottom:0">
+        <div style="font-size:26px;letter-spacing:4px;color:#ffd166">${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}</div>
+        <div style="font-size:13px;color:#cbd5e1">نمره‌ی این بازی: <b>${cleanScore} از ۱۰۰</b> | فصل ${chapter}: ${ch.dq}</div>
+      </div>
+
+      <div class="big-sentence-card">
+        <div style="font-size:12px;color:#fde68a">${newlyAddedCard ? '✨ کارت تازه به مجموعه اضافه شد!' : '🃏 کارت مفهوم'}</div>
+        <div class="big-sentence-text">«${card.bigSentence}»</div>
+      </div>
+
+      ${reflectionText ? `
+        <div class="feedback-banner info" style="margin:0">
+          <strong>🔎 تو در این بازی:</strong> ${reflectionText}
+        </div>
+      ` : ''}
+
+      ${revealHtml}
+
+      <div class="concept-pill-row" style="border-right:3px solid #38c172">
+        <b>📌 همین هفته:</b> ${card.thisWeek}
+      </div>
+
+      ${failGuideHtml}
+
+      <div class="card-box" style="margin-bottom:0">
+        <strong style="font-size:12.5px;color:#94a3b8;display:block;margin-bottom:6px">📊 مهارت‌های واقعی تو:</strong>
+        ${ui.renderSkillBarsHtml()}
+      </div>
+
+      <div class="game-bottom-bar" style="margin-top:4px">
+        ${onNext ? `<button class="btn game-primary-btn" style="flex:2" id="res-next">مرحله‌ی بعد ◀</button>` : `<button class="btn game-primary-btn" style="flex:2" id="res-exit">بازگشت به سالن ◀</button>`}
+        ${onReplay ? `<button class="btn" style="flex:1;min-height:50px" id="res-replay">دوباره ↻</button>` : ''}
+      </div>
     </div>
-    <div class="feedback-banner ${score >= 70 ? 'good' : 'info'}">
-      <div style="font-size:16px;font-weight:800;margin-bottom:4px">${score >= 70 ? '✓ آفرین! خیلی دقیق فکر کردی' : '✓ ثبت و تجربه شد'}</div>
-      <p>${revealText}</p>
-    </div>
-    ${rewardStrip}
-    ${extraHtml}
-    <div style="margin-top:10px">
-      <button class="btn btn-primary" id="st-done-btn2">برگشت به سالن</button>
-    </div>
-  `);
-  const close = () => { ui.closeModal(); if (onDone) onDone(); };
-  document.getElementById('st-done-btn').onclick = close;
-  document.getElementById('st-done-btn2').onclick = close;
+  `, 'game', { domain: card.domain });
+
+  document.getElementById('res-help-btn').onclick = () => ui.openHelpDrawer(card.id, !!card.curatedNote);
+  const revBtn = document.getElementById('res-review-concept');
+  if (revBtn) revBtn.onclick = () => showConceptCard(card.id, () => { if (onReplay) onReplay(); });
+  const repBtn = document.getElementById('res-replay');
+  if (repBtn && onReplay) repBtn.onclick = () => { store.trackEvent('retry', { cardId: card.id }); onReplay(); };
+  const nextBtn = document.getElementById('res-next');
+  if (nextBtn && onNext) nextBtn.onclick = () => { onNext(); };
+  const exitBtn = document.getElementById('res-exit');
+  if (exitBtn) exitBtn.onclick = () => { ui.closeModal(); if (onDone) onDone(); };
+}
+
+export function finishStageScreen({ chapter, stage, title, score, revealText, extraHtml = '', onDone }) {
+  finishV2Stage({
+    chapter,
+    stage,
+    cardId: stage,
+    title,
+    score,
+    reflectionText: revealText,
+    revealHtml: extraHtml,
+    onDone
+  });
 }
 
 export function checkAssistOffer(chapter, startFn) {
@@ -101,23 +422,23 @@ export function checkAssistOffer(chapter, startFn) {
   }
   ui.openModal(`
     <div class="modal-header">
-      <div class="modal-title">🤝 ماموریت مرور (حالت راهنما برای فصل ${chapter})</div>
+      <div class="modal-title">🤝 حالت کمکی (فصل ${chapter})</div>
       <button class="btn btn-sm" id="as-cancel">بستن</button>
     </div>
     <div class="feedback-banner info">
-      چون ۳ بار قبلی نتیجه کامل نشد، خانم سکه یه راهنمای کمکی برات روشن کرده! با حالت کمکی کارت خیلی آسون‌تر می‌شه تا یاد بگیری (فقط سقف ستاره‌ی این فصل در حالت کمکی ۲★ می‌شه).
+      چون ۳ بار پشت‌سرهم رد نشد، خانم سکه حالت کمکی را باز کرد (سقف ستاره‌ی فصل در این حالت ۲★ است).
     </div>
     <div style="display:flex;gap:10px;margin-top:12px">
-      <button class="btn btn-primary" id="as-use">شروع با راهنمای کمکی (آسون‌تر)</button>
-      <button class="btn" id="as-normal">تلاش دوباره بدون راهنما</button>
+      <button class="btn btn-primary" id="as-use">شروع با راهنمای بیشتر</button>
+      <button class="btn" id="as-normal">تلاش عادی</button>
     </div>
   `);
   document.getElementById('as-cancel').onclick = () => ui.closeModal();
-  document.getElementById('as-use').onclick = () => startFn(true);
+  document.getElementById('as-use').onclick = () => { store.trackEvent('assist_used', { chapter }); startFn(true); };
   document.getElementById('as-normal').onclick = () => startFn(false);
 }
 
-// Hidden Pre-test (Form A) or Post-test (Form B)
+// Assessment (Form A or Form B post-test; Sec 3.1: NO skip button to prevent fake 50 score)
 export function runAssessment({ mode, items, onComplete }) {
   let idx = 0;
   const answers = [];
@@ -128,7 +449,6 @@ export function runAssessment({ mode, items, onComplete }) {
       const scores = store.computeAssessmentScores(answers, items);
       if (isPre) {
         store.state.pretest = { answers, scores, done: true };
-        store.state.prologueStage = Math.max(store.state.prologueStage, 2);
       } else {
         store.state.posttest = { answers, scores, done: true };
       }
@@ -140,34 +460,30 @@ export function runAssessment({ mode, items, onComplete }) {
 
     const q = items[idx];
     const headerTitle = isPre
-      ? '☕ گپ خوش‌آمدگویی با خانم سکه (بدون نمره و امتحان)'
-      : '🎓 سوال‌های آخر بازی (ببینیم چقدر پیشرفت کردی!)';
-    const headerSub = isPre
-      ? `خانم سکه می‌خواد ببینه الان چطوری فکر می‌کنی — سوال ${idx + 1} از ${items.length}`
-      : `ارزیابی پایانی مهارت‌ها — سوال ${idx + 1} از ${items.length}`;
+      ? '☕ گپ داستانی'
+      : '🎓 ارزیابی پایانی مهارت‌ها';
+    const headerSub = `${idx + 1} از ${items.length}`;
 
     let bodyHtml = '';
     if (q.type === 'interval') {
       bodyHtml = `
-        ${howtoBox('اینجا قرار نیست دقیقاً عدد وسط رو بلد باشی! فقط یه بازه‌ی «از ... تا ...» بنویس که تقریباً مطمئن باشی جواب درست بینش می‌افته. خیلی تنگ بنویسی جا می‌مونه، خیلی گشاد بنویسی بی‌فایده‌ست!')}
         <div class="grid-2">
-          <div><label>کمترین حدست (حداقل ${q.unit}):</label><input class="input-field" id="ass-low" placeholder="مثلاً ۳۰" /></div>
-          <div><label>بیشترین حدست (حداکثر ${q.unit}):</label><input class="input-field" id="ass-high" placeholder="مثلاً ۱۵۰" /></div>
+          <div><label>کمینه:</label><input class="input-field" id="ass-low" placeholder="${q.min ?? 100}" /></div>
+          <div><label>بیشینه:</label><input class="input-field" id="ass-high" placeholder="${q.max ?? 900}" /></div>
         </div>
-        <button class="btn btn-primary" style="margin-top:12px" id="ass-next-iv">ثبت بازه ◀</button>
+        <button class="btn game-primary-btn" style="margin-top:12px" id="ass-next-iv">ثبت بازه ◀</button>
       `;
     } else if (q.type === 'confidence') {
       bodyHtml = `
-        ${howtoBox('اول بگو به نظرت جمله درسته یا غلط؛ بعد با خط‌کش پایین مشخص کن چند درصد روی حرفت شرط می‌بندی (۵۰٪ یعنی حدس شانسی، ۱۰۰٪ یعنی صددرصد مطمئنم).')}
         <div style="display:flex;gap:10px;margin-bottom:12px">
-          ${q.options.map((op, i) => `<button class="btn ass-opt-btn" data-op="${i}">${op}</button>`).join('')}
+          ${q.options.map((op, i) => `<button class="btn ass-opt-btn" style="flex:1" data-op="${i}">${op}</button>`).join('')}
         </div>
         <div class="slider-row">
           <span>چند درصد مطمئنی؟</span>
           <input type="range" id="ass-conf" min="50" max="100" value="75" />
           <b id="ass-conf-v">75٪</b>
         </div>
-        <button class="btn btn-primary" id="ass-next-cf" disabled>ثبت و سوال بعدی ◀</button>
+        <button class="btn game-primary-btn" id="ass-next-cf" disabled>ثبت و بعدی ◀</button>
       `;
     } else {
       bodyHtml = `
@@ -183,31 +499,17 @@ export function runAssessment({ mode, items, onComplete }) {
           <div class="modal-title">${headerTitle}</div>
           <div class="modal-subtitle">${headerSub}</div>
         </div>
-        ${isPre ? `<button class="btn btn-sm" id="ass-skip-pre">رد کردن و ورود سریع ⏭️</button>` : ''}
       </div>
-      <div class="card-box" style="font-size:15px;line-height:1.8">${q.prompt}</div>
+      <div class="card-box" style="font-size:15px;line-height:1.7">${q.prompt}</div>
       ${bodyHtml}
     `);
-
-    const skipPreBtn = document.getElementById('ass-skip-pre');
-    if (skipPreBtn) {
-      skipPreBtn.onclick = () => {
-        const baseline = { RI: 50, CAL: 50, SSI: 50, SBI: 50, HBI: 50 };
-        store.state.pretest = { answers: [], scores: baseline, done: true };
-        store.state.prologueStage = Math.max(store.state.prologueStage, 2);
-        store.save();
-        audio.playSfx('click');
-        ui.closeModal();
-        if (onComplete) onComplete(baseline);
-      };
-    }
 
     if (q.type === 'interval') {
       document.getElementById('ass-next-iv').onclick = () => {
         const lo = normalizeNum(document.getElementById('ass-low').value);
         const hi = normalizeNum(document.getElementById('ass-high').value);
         if (Number.isNaN(lo) || Number.isNaN(hi)) {
-          ui.toast('لطفاً دو تا عدد درست بنویس (با کیبورد فارسی یا انگلیسی فرقی نداره).');
+          ui.toast('لطفاً دو عدد معتبر بنویس.');
           return;
         }
         answers.push({ low: lo, high: hi });
@@ -329,17 +631,15 @@ export function runSideQuest(id) {
     if (!doneBefore) {
       store.state.sideQuestsDone.push(id);
       store.addCoins(coins, `ماموریت فرعی ${id}`);
-      rew = store.grantGamificationReward({ xp: 20, incrementStreak: true });
+      rew = store.grantGamificationReward({ incrementStreak: true });
     }
     audio.playSfx('coin');
     ui.refreshHUD();
-    if (rew?.rankUp) {
-      ui.celebrate(`🎉 ارتقای رتبه: ${rew.newRank.icon} ${rew.newRank.title}!`);
-    } else if (rew?.newAchievements?.length) {
+    if (rew?.newAchievements?.length) {
       const a = rew.newAchievements[0];
-      ui.celebrate(`🏆 مدال جدید: ${a.icon} ${a.title}`, `+${a.rewardCoins} سکه`);
+      ui.celebrate(`🏆 کارت ویژه: ${a.icon} ${a.title}`, `+${a.rewardCoins} سکه`);
     }
-    ui.toast(doneBefore ? `${msg} (جایزه‌اش رو قبلاً گرفتی)` : `${msg} (+${coins} سکه و +۲۰ XP)`);
+    ui.toast(doneBefore ? `${msg} (قبلاً انجام شده)` : `${msg} (+${coins} سکه)`);
   };
 
   if (id === 'sq_1_weather') {

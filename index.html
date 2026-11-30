@@ -2,8 +2,8 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>City of Bets — شهر احتمال</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>City of Bets v2 — شهر احتمال</title>
   <meta name="description" content="بازی ۲ بعدی پیکسلی تصمیم‌گیری هوشمندانه (الهام‌گرفته از کتاب Thinking in Bets)" />
   <meta name="theme-color" content="#0e131f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,32 +25,33 @@
     <header id="hud" class="hud hidden" aria-label="نوار وضعیت">
       <div class="hud-group hud-stats">
         <span class="hud-pill hud-location" id="hud-location" title="الان کجای شهری">🏙️ میدان مرکزی</span>
-        <span class="hud-pill hud-coins" id="hud-coins" title="سکه (برای شرط‌های داخل بازی و خرید لباس و زنگوله)"><span class="coin-icon" aria-hidden="true"></span> <b id="val-coins">100</b></span>
-        <span class="hud-pill hud-stars" id="hud-stars" title="ستاره‌های بینش (با تصمیم‌های درست بگیری و درهای جدید رو باز کنی)">★ <b id="val-stars">0</b>/18</span>
-        <div class="hud-tilt-wrap" title="درصد عصبانیت و فشار روانی (اگه از ۶۰ رد بشه حواس‌ات رو پرت می‌کنه! کنار فواره یا نیمکت صفر می‌شه)">
+        <span class="hud-pill hud-coins" id="hud-coins" title="سکه (برای شرط‌ها و لباس)"><span class="coin-icon" aria-hidden="true"></span> <b id="val-coins">100</b></span>
+        <span class="hud-pill hud-stars" id="hud-stars" title="ستاره‌ها">★ <b id="val-stars">0</b>/18</span>
+        <span class="hud-pill hud-case-pill" id="hud-case-pill" title="سرنخ‌های پرونده‌ی کافه (کلید C)">🗝️ <b id="val-clues">0</b>/6</span>
+        <div class="hud-tilt-wrap" title="درصد عصبانیت و فشار روانی">
           <span class="hud-tilt-label">عصبانیت</span>
           <div class="tilt-track">
             <div id="tilt-fill" class="tilt-fill" style="width: 0%"></div>
           </div>
           <span id="val-tilt" class="tilt-num">0</span>
         </div>
-        <span class="hud-pill hud-jar" id="hud-jar" title="غلک «میو» (هر وقت حرف قطعی مثل «همیشه» یا «حتماً» بزنی، گربه ۱ سکه میندازه توش)">🐱 <b id="val-jar">0</b></span>
+        <span class="hud-pill hud-jar" id="hud-jar" title="غلک «میو» (حرف‌های قطعی)">🐱 <b id="val-jar">0</b></span>
       </div>
 
       <div class="hud-group hud-tools" id="hud-tools">
-        <button class="tool-btn" data-tool="Z" id="btn-tool-Z" title="عینک احتمال (Z): ببین آدم‌ها واقعاً چند درصد مطمئنن">🔍 <span>Z</span></button>
-        <button class="tool-btn" data-tool="J" id="btn-tool-J" title="دفتر پیش‌بینی‌ها (J): شرط‌ها و حدس‌هات رو ببین و مرور کن">📒 <span>J</span></button>
-        <button class="tool-btn" data-tool="B" id="btn-tool-B" title="کارت‌های خلاصه‌ی درس‌ها (B)">🃏 <span>B</span></button>
-        <button class="tool-btn hidden" data-tool="H" id="btn-tool-H" title="کمک از گروه دوستان (H)">🔬 <span>H</span></button>
-        <button class="tool-btn hidden" data-tool="N" id="btn-tool-N" title="ماسک بی‌نام (N): حرف رو بدون اسم گوینده ببین">📯 <span>N</span></button>
-        <button class="tool-btn hidden" data-tool="T" id="btn-tool-T" title="ساعت شنی ۱۰-۱۰-۱۰ (T): عصبانیت رو کم می‌کنه">⏳ <span>T</span></button>
+        <button class="tool-btn hidden" data-tool="Z" id="btn-tool-Z" title="عینک احتمال (Z)">🔍 <span>Z</span></button>
+        <button class="tool-btn hidden" data-tool="J" id="btn-tool-J" title="دفتر شرط‌ها (J)">📒 <span>J</span></button>
+        <button class="tool-btn hidden" data-tool="B" id="btn-tool-B" title="مجموعه‌ی کارت‌ها — کدکس (B)">🃏 <span>B</span></button>
+        <button class="tool-btn hidden" data-tool="H" id="btn-tool-H" title="مشورت گروه دوستان (H)">🔬 <span>H</span></button>
+        <button class="tool-btn hidden" data-tool="N" id="btn-tool-N" title="ماسک بی‌نام (N)">📯 <span>N</span></button>
+        <button class="tool-btn hidden" data-tool="T" id="btn-tool-T" title="ساعت جیبی ۱۰-۱۰-۱۰ (T)">⏳ <span>T</span></button>
       </div>
 
       <div class="hud-group hud-actions">
-        <button class="hud-icon-btn" id="btn-caseboard" title="پرونده‌ی راز کافه، رتبه و مدال‌ها (C)">🏆</button>
+        <button class="hud-icon-btn" id="btn-caseboard" title="پرونده‌ی کافه و مهارت‌ها (C)">🏆</button>
         <button class="hud-icon-btn" id="btn-map" title="نقشه شهر (M)">🗺️</button>
         <button class="hud-icon-btn" id="btn-mute" title="صدا و موسیقی">🔊</button>
-        <button class="hud-icon-btn" id="btn-pause" title="منو و تنظیمات (Esc)">⚙️</button>
+        <button class="hud-icon-btn" id="btn-pause" title="منو و ادامه داستان (Esc)">⚙️</button>
       </div>
     </header>
 
@@ -62,6 +63,7 @@
         <canvas id="game-canvas" width="640" height="360"></canvas>
         <div id="tilt-vignette" class="tilt-vignette"></div>
         <div id="world-hint" class="world-hint hidden"></div>
+        <button type="button" id="ctx-tool-btn" class="ctx-tool-btn hidden"></button>
       </div>
 
       <!-- Mobile Touch Controls (>= 44x44px) -->

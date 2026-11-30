@@ -1,5 +1,5 @@
-// DOM UI Manager: Compact HUD, Linear Dialogue w/ Hidden Tags, Journal (J), Map (M), Guide Cards, Settings/Dev (Esc), Caseboard (C) & 5-Axis Radar Report
-import { store, COSMETICS, RANKS, MYSTERY_CLUES, ACHIEVEMENTS, calcCAL, detectSwearWord } from './store.js';
+// DOM UI Manager v2: Persistent Objective HUD, Full-Screen Game Shell, ? Drawer, Codex (32 Cards), Caseboard & Real 5-Axis Report
+import { store, COSMETICS, MYSTERY_CLUES, SPECIAL_CARDS, calcCAL, detectSwearWord } from './store.js';
 import { getSeedLog } from './rng.js';
 import { audio } from './audio.js';
 import { MAPS } from './worldData.js';
@@ -7,6 +7,14 @@ import { SPRITES, drawCharacter, drawMeow } from './pixelArt.js';
 
 export const COIN_HTML = '<span class="coin-icon" aria-hidden="true"></span>';
 export const GAME_SHARE_URL = 'https://city-of-probability.nova-6b8927.workers.dev/';
+
+export const AXIS_LABELS = [
+  { key: 'RI', short: 'جدا کردن شانس از تصمیم', full: 'نتیجه را با اطلاعات همان روز بسنج' },
+  { key: 'CAL', short: 'حدس درصدی', full: 'اطمینان دقیق و بازه‌ی عددی' },
+  { key: 'SSI', short: 'انصاف با خودم', full: 'شک به بردهای خود و بخش‌پذیری علت' },
+  { key: 'SBI', short: 'جدا کردن پیام از گوینده', full: 'گوش دادن به نقد صادقانه بدون تعصب' },
+  { key: 'HBI', short: 'یادآوری درست قبل از نتیجه', full: 'تصور شکست و قانون خروج پیش از هیجان' }
+];
 
 export const ui = {
   activeModalType: null,
@@ -82,6 +90,9 @@ export const ui = {
     if (elCoins) elCoins.textContent = String(s.coins);
     const elStars = document.getElementById('val-stars');
     if (elStars) elStars.textContent = String(store.getTotalStars());
+    const cluesCount = (s.memoryShards || []).length;
+    const elClues = document.getElementById('val-clues');
+    if (elClues) elClues.textContent = String(cluesCount);
     const elTilt = document.getElementById('val-tilt');
     if (elTilt) elTilt.textContent = String(s.tilt);
     const fillTilt = document.getElementById('tilt-fill');
@@ -89,10 +100,11 @@ export const ui = {
     const elJar = document.getElementById('val-jar');
     if (elJar) elJar.textContent = String(s.jarCount);
 
+    // Hide tools not yet unlocked (Sec 3.4)
     ['Z', 'J', 'B', 'H', 'N', 'T'].forEach(code => {
       const btn = document.getElementById(`btn-tool-${code}`);
       if (!btn) return;
-      const unlocked = s.unlockedTools.includes(code) || s.settings.qaMode;
+      const unlocked = (s.unlockedTools || []).includes(code) || s.settings.qaMode;
       btn.classList.toggle('hidden', !unlocked);
     });
 
@@ -102,30 +114,23 @@ export const ui = {
     const strip = document.getElementById('quest-strip');
     if (strip) {
       strip.classList.remove('hidden');
-      const rank = store.getRankInfo();
       const goal = store.getNextGoalInfo();
-      const streak = s.streak || 0;
-      const cluesCount = (s.memoryShards || []).length;
       strip.innerHTML = `
         <div class="quest-strip-left">
-          <span class="rank-chip" title="رتبه‌ی کارآگاهی فعلی">${rank.icon} ${rank.title}</span>
-          ${streak > 0 ? `<span class="streak-chip" title="زنجیره‌ی موفقیت متوالی">🔥 ${streak}</span>` : ''}
-          <span class="quest-goal-text">🎯 ${goal.text}</span>
-          <span class="quest-hook">— ${goal.hook}</span>
+          <span class="rank-chip" title="هدف همیشگی">🎯 ${goal.text}</span>
+          <span class="quest-hook">${goal.fullText || ''}</span>
         </div>
         <div class="quest-strip-right">
-          <span style="font-size:11px;color:#b6c2dc;white-space:nowrap">سرنخ ${cluesCount}/6</span>
-          <div class="xp-mini-track" title="پیشرفت رتبه: ${rank.xp} XP">
-            <div class="xp-mini-fill" style="width:${rank.pct}%"></div>
-          </div>
-          <span class="pill-badge" style="padding:2px 8px;font-size:11px">🏆 پرونده (C)</span>
+          <span style="font-size:11.5px;color:#fde68a;white-space:nowrap">🗝️ پرونده‌ی کافه: ${cluesCount} از ۶ سرنخ</span>
+          <span class="pill-badge" style="padding:2px 8px;font-size:11px">🏆 پرونده</span>
         </div>
       `;
     }
   },
 
-  openModal(html, modalType = 'gameplay') {
+  openModal(html, modalType = 'gameplay', opts = {}) {
     this.dialogueLayer()?.classList.add('hidden');
+    document.getElementById('help-drawer-backdrop')?.remove();
     const layer = this.modalLayer();
     const card = this.modalCard();
     if (!layer || !card) return;
@@ -133,6 +138,8 @@ export const ui = {
       document.activeElement.blur();
     }
     this.activeModalType = modalType;
+    if (opts.domain) card.setAttribute('data-domain', opts.domain);
+    else card.removeAttribute('data-domain');
     card.innerHTML = html;
 
     if (modalType === 'gameplay') {
@@ -146,12 +153,10 @@ export const ui = {
         exitBtn.onclick = () => {
           audio.playSfx('click');
           this.closeModal();
-          this.toast('از ماموریت خارج شدی — هر وقت آماده بودی دوباره برگرد!');
         };
         const hdr = card.querySelector('.modal-header');
-        if (hdr) {
-          hdr.appendChild(exitBtn);
-        } else {
+        if (hdr) hdr.appendChild(exitBtn);
+        else {
           const bar = document.createElement('div');
           bar.className = 'modal-exit-bar';
           bar.appendChild(exitBtn);
@@ -161,15 +166,93 @@ export const ui = {
     }
 
     layer.classList.toggle('tour-mode', modalType === 'tour');
+    layer.classList.toggle('game-shell-mode', modalType === 'game');
     layer.classList.remove('hidden');
   },
 
   closeModal() {
     document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+    document.getElementById('help-drawer-backdrop')?.remove();
     const layer = this.modalLayer();
-    layer?.classList.remove('tour-mode');
+    const card = this.modalCard();
+    layer?.classList.remove('tour-mode', 'game-shell-mode');
+    card?.removeAttribute('data-domain');
     layer?.classList.add('hidden');
     this.activeModalType = null;
+  },
+
+  // Bottom-sheet '?' drawer (Sec 5.3, <=60 words, never opens automatically)
+  openHelpDrawer(cardId, curated = false) {
+    document.getElementById('help-drawer-backdrop')?.remove();
+    const cards = window.GAME_DATA?.concepts?.cards || [];
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    store.trackEvent('info_open', { cardId });
+    store.save();
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'help-drawer-backdrop';
+    backdrop.className = 'help-drawer-backdrop';
+    backdrop.innerHTML = `
+      <div class="help-drawer" role="dialog" aria-label="راهنمای بیشتر">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <strong style="color:var(--accent-strong);font-size:15px">${card.icon} ${card.faName}</strong>
+          <button type="button" class="btn btn-sm" id="hd-close">بستن ✕</button>
+        </div>
+        <div class="concept-pill-row"><b>قانون:</b> ${card.help?.rule || card.rule}</div>
+        <div class="concept-pill-row"><b>مثال:</b> ${card.help?.example || card.example}</div>
+        <div class="concept-pill-row"><b>چرا مهم است؟</b> ${card.help?.why || card.tool}</div>
+        ${(curated && card.curatedNote) ? `<div class="feedback-banner info" style="margin:0;font-size:12.5px">🎯 <b>درباره‌ی این نمونه:</b> ${card.curatedNote}</div>` : ''}
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    backdrop.onclick = (e) => {
+      if (e.target === backdrop) backdrop.remove();
+    };
+    document.getElementById('hd-close').onclick = () => backdrop.remove();
+  },
+
+  renderSkillBarsHtml() {
+    const skills = store.getAllRealSkills();
+    return `
+      <div class="skill-bars-wrap">
+        ${AXIS_LABELS.map(a => {
+          const val = skills[a.key];
+          const hasData = typeof val === 'number';
+          return `
+            <div class="skill-bar-row">
+              <span class="skill-bar-label">${a.short}</span>
+              <div class="skill-bar-track">
+                <div class="skill-bar-fill" style="width:${hasData ? val : 0}%"></div>
+              </div>
+              <span class="skill-bar-num">${hasData ? val : '؟'}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  },
+
+  showReturnCard(onContinue) {
+    const goal = store.getNextGoalInfo();
+    const s = store.state;
+    const prevTxt = s.lastSummary || 'تازه وارد شهر احتمال شدی';
+    this.openModal(`
+      <div class="modal-header">
+        <div class="modal-title">👋 خوش برگشتی، ${s.playerName}!</div>
+        <button class="btn btn-sm" id="ret-close">بستن</button>
+      </div>
+      <div class="card-box" style="font-size:14px;line-height:1.9">
+        <div>⏮️ <b>قبلاً:</b> ${prevTxt}</div>
+        <div style="margin-top:6px;color:#fde68a">⏭️ <b>حالا:</b> ${goal.fullText}</div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" id="ret-go">بزن بریم سر هدف بعدی ◀</button>
+    `, 'return');
+    document.getElementById('ret-close').onclick = () => this.closeModal();
+    document.getElementById('ret-go').onclick = () => {
+      this.closeModal();
+      if (onContinue) onContinue(goal);
+    };
   },
 
   copyGameLink() {
@@ -248,102 +331,11 @@ export const ui = {
     });
   },
 
+  // Just-in-time gesture hints replaced the old multi-step tour in v2 (Sec 3.5)
   startQuickTour(onDone) {
-    const steps = [
-      {
-        target: '#hud',
-        icon: '🧭',
-        title: '۱ از ۴ — نوار بالا و ابزارهای کارآگاهی',
-        body: `بالای صفحه سکه‌ها ${COIN_HTML}، ستاره‌ها ★، میزان عصبانیت و غلک گربه‌ی «میو» رو می‌بینی. کنارشون ابزارهای کلیدی قرار دارن: 🔍 عینک احتمال (Z)، 📒 دفتر پیش‌بینی‌ها (J)، 🃏 کارت‌های درس (B) و 🗺️ نقشه (M).`
-      },
-      {
-        target: '#btn-map',
-        icon: '🗺️',
-        title: '۲ از ۴ — ۶ ساختمان و نقشه‌ی شهر',
-        body: 'هر فصل توی یکی از ساختمان‌های شهرِ «شهر احتمال» قرار داره! از دکمه‌ی نقشه (یا کلید M) می‌تونی شهر رو از بالا ببینی، توضیح هر فصل رو بخونی و با ۲ بار کلیک مستقیم تلپورت کنی اونجا.'
-      },
-      {
-        target: '#canvas-frame',
-        icon: '🧰',
-        title: '۳ از ۴ — صندوق‌های ماموریت و دکمه‌ی خروج',
-        body: 'داخل هر ساختمان چند صندوقچه‌ی ماموریت با علامت «!» هست که با E یا کلیک باز می‌شن؛ بعد از انجامشون تیک سبز «✓» می‌گیرن. هر وقت نخواستی ماموریتی رو همون لحظه ادامه بدی، با دکمه‌ی «✕ خروج» یا Esc راحت برگرد بیرون!'
-      },
-      {
-        target: '#quest-strip',
-        icon: '🏆',
-        title: '۴ از ۴ — پرونده‌ی راز کافه، رتبه و فروشگاه',
-        body: 'این نوار همیشه قدم بعدی‌ت رو نشون می‌ده و با کلیک روش (یا 🏆 / کلید C) وارد «پرونده‌ی راز کافه» می‌شی: ۶ سرنخِ مهروموم‌شده، رتبه‌ت و مدال‌ها اونجاست! وسط میدان هم فروشگاه کلاه، شنل و زنگوله‌ی گربه قرار داره.'
-      }
-    ];
-
-    let stepIdx = 0;
-    const clearHighlights = () => {
-      document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
-    };
-
-    const finishTour = () => {
-      clearHighlights();
-      store.state.tourDone = true;
-      store.save();
-      this.closeModal();
-      if (onDone) onDone();
-    };
-
-    const renderTourStep = () => {
-      clearHighlights();
-      const cur = steps[stepIdx];
-      const targetEl = cur.target ? document.querySelector(cur.target) : null;
-      if (targetEl && !targetEl.classList.contains('hidden')) {
-        targetEl.classList.add('tour-highlight');
-      }
-
-      this.openModal(`
-        <div class="modal-header">
-          <div>
-            <div class="modal-title">${cur.icon} تور سریع آشنایی با بازی (${stepIdx + 1} از ${steps.length})</div>
-            <div class="modal-subtitle">${cur.title}</div>
-          </div>
-          <button class="btn btn-sm" id="tour-skip">رد کردن ✕</button>
-        </div>
-        <div class="card-box" style="font-size:14.5px;line-height:1.9;color:#f1f5f9">
-          ${cur.body}
-        </div>
-        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px">
-          <button class="btn btn-sm" id="tour-prev" ${stepIdx === 0 ? 'disabled' : ''}>▶ قبلی</button>
-          <button class="btn btn-primary" style="flex:1" id="tour-next">
-            ${stepIdx === steps.length - 1 ? 'شروع ماجراجویی در شهر! 🚀' : 'بعدی ◀'}
-          </button>
-        </div>
-      `, 'tour');
-
-      // Re-apply highlight because openModal hides previous modal & preserves HUD strip
-      if (targetEl && !targetEl.classList.contains('hidden')) {
-        targetEl.classList.add('tour-highlight');
-      }
-
-      document.getElementById('tour-skip').onclick = () => {
-        audio.playSfx('click');
-        finishTour();
-      };
-      document.getElementById('tour-prev').onclick = () => {
-        if (stepIdx > 0) {
-          stepIdx--;
-          audio.playSfx('click');
-          renderTourStep();
-        }
-      };
-      document.getElementById('tour-next').onclick = () => {
-        audio.playSfx('click');
-        if (stepIdx < steps.length - 1) {
-          stepIdx++;
-          renderTourStep();
-        } else {
-          finishTour();
-        }
-      };
-    };
-
-    renderTourStep();
+    store.state.tourDone = true;
+    store.save();
+    if (onDone) onDone();
   },
 
   // Linear Dialogue Engine (max 4 choices, silent Swear Jar detection, Meow tip)
@@ -523,36 +515,129 @@ export const ui = {
   },
 
   openGuideCards() {
-    const cards = window.GAME_DATA?.assessment?.guide_cards || [];
-    const unlockedIds = store.state.settings.qaMode ? [1,2,3,4,5,6] : store.state.guideCards;
-    this.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🃏 کارت‌های راهنما و خلاصه‌ی فصل‌ها</div>
-          <div class="modal-subtitle">نکته‌ی طلایی هر ساختمون به زبان ساده + یه تمرین واقعی برای زندگی (اسم انگلیسی فقط یک‌بار همین‌جا میاد)</div>
-        </div>
-        <button class="btn btn-sm" id="gc-close">بستن ✕</button>
-      </div>
-      <div class="grid-2">
-        ${cards.map(c => {
-          const open = unlockedIds.includes(c.chapter);
-          return `
-            <div class="card-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                <strong style="color:var(--accent-strong)">${c.title}</strong>
-                <span class="pill-badge">${open ? 'باز' : '🔒 قفل'}</span>
-              </div>
-              ${open ? `
-                <div style="font-size:12px;color:#4dc0b5;margin-bottom:4px" dir="ltr">${c.english}</div>
-                <p style="font-size:13px;line-height:1.7;margin-bottom:6px">${c.quote}</p>
-                <div style="font-size:12px;color:#fde68a"><strong>تمرین:</strong> ${c.exercise}</div>
-              ` : `<p style="font-size:13px;color:#94a3b8">با اتمام فصل ${c.chapter} این کارت راهنما باز می‌شود.</p>`}
+    this.openCodex();
+  },
+
+  // Codex (Sec 5.2): 32 Concept Cards + Special Cards + Spaced Repetition 'کارت امروز'
+  openCodex() {
+    const allCards = window.GAME_DATA?.concepts?.cards || [];
+    const qa = !!store.state.settings.qaMode;
+    const unlockedIds = qa ? allCards.map(c => c.id) : (store.state.codexUnlocked || []);
+    const unlockedCards = allCards.filter(c => unlockedIds.includes(c.id));
+    let activeCard = null;
+    let quizDone = false;
+
+    const pickTodayCard = unlockedCards.length
+      ? unlockedCards[(store.state.stepCounter || 0) % unlockedCards.length]
+      : null;
+
+    const render = () => {
+      if (activeCard) {
+        store.trackEvent('card_flip', { cardId: activeCard.id });
+        this.openModal(`
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">${activeCard.icon} ${activeCard.faName}</div>
+              <div class="modal-subtitle concept-en-sub">${activeCard.enName}</div>
             </div>
-          `;
-        }).join('')}
-      </div>
-    `, 'guides');
-    document.getElementById('gc-close').onclick = () => this.closeModal();
+            <button class="btn btn-sm" id="cx-back">برگشت به فهرست ◀</button>
+          </div>
+          <div class="big-sentence-card">
+            <div style="font-size:38px">${activeCard.icon}</div>
+            <div class="big-sentence-text">«${activeCard.bigSentence}»</div>
+            <div style="font-size:12.5px;color:#cbd5e1;margin-top:6px">${activeCard.rule}</div>
+          </div>
+          <div class="concept-pill-row" style="margin-top:10px"><b>مثال:</b> ${activeCard.example}</div>
+          <div class="concept-pill-row" style="margin-top:6px"><b>دام:</b> ${activeCard.trap}</div>
+          <div class="concept-pill-row" style="margin-top:6px;border-right:3px solid #38c172"><b>همین هفته:</b> ${activeCard.thisWeek}</div>
+        `, 'guides');
+        document.getElementById('cx-back').onclick = () => { activeCard = null; render(); };
+        return;
+      }
+
+      const pct = allCards.length ? Math.round((unlockedCards.length / allCards.length) * 100) : 0;
+      const specDone = store.state.achievements || [];
+
+      this.openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">🃏 مجموعه‌ی کارت‌های کتاب (کدکس)</div>
+            <div class="modal-subtitle">تکمیل شده: <b>${unlockedCards.length} از ${allCards.length}</b></div>
+          </div>
+          <button class="btn btn-sm" id="gc-close">بستن ✕</button>
+        </div>
+
+        <div class="xp-mini-track" style="width:100%;height:10px;margin-bottom:12px">
+          <div class="xp-mini-fill" style="width:${pct}%"></div>
+        </div>
+
+        ${pickTodayCard && pickTodayCard.reviewQ && !quizDone ? `
+          <div class="card-box" style="border-color:var(--accent)">
+            <div style="font-size:12px;color:#fde68a;margin-bottom:4px">🔁 کارت امروز (مرور ۱۰ ثانیه‌ای: ${pickTodayCard.faName})</div>
+            <div style="font-size:13.5px;font-weight:700;margin-bottom:8px">${pickTodayCard.reviewQ.q}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${pickTodayCard.reviewQ.options.map((op, oi) => `
+                <button class="btn btn-sm cx-q-btn" style="flex:1" data-oi="${oi}">${op}</button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="codex-grid" style="margin-bottom:14px">
+          ${allCards.map(c => {
+            const isOpen = unlockedIds.includes(c.id);
+            return `
+              <button type="button" class="codex-tile ${isOpen ? '' : 'locked'}" data-card="${c.id}" ${isOpen ? '' : 'disabled'}>
+                <span style="font-size:26px">${isOpen ? c.icon : '🔒'}</span>
+                <strong style="font-size:12px;color:#f8fafc">${c.faName}</strong>
+                <span style="font-size:11px;color:${isOpen ? '#fde68a' : '#64748b'};line-height:1.4">
+                  ${isOpen ? c.bigSentence : `فصل ${c.chapter}`}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <h4 style="color:var(--accent-strong);margin-bottom:8px">✨ کارت‌های ویژه (${specDone.length}/${SPECIAL_CARDS.length})</h4>
+        <div class="grid-2">
+          ${SPECIAL_CARDS.map(sc => {
+            const ok = specDone.includes(sc.id);
+            return `
+              <div class="achievement-card ${ok ? 'unlocked' : ''}">
+                <span style="font-size:22px">${sc.icon}</span>
+                <div style="flex:1;min-width:0">
+                  <strong style="font-size:12.5px">${sc.title}</strong>
+                  <div style="font-size:11.5px;color:#b6c2dc">${sc.desc}</div>
+                </div>
+                <span class="pill-badge ${ok ? 'pill-good' : ''}">${ok ? '✓' : `+${sc.rewardCoins}`}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `, 'guides');
+
+      document.getElementById('gc-close').onclick = () => this.closeModal();
+      document.querySelectorAll('[data-card]').forEach(btn => {
+        btn.onclick = () => {
+          const card = allCards.find(x => x.id === btn.dataset.card);
+          if (card) { activeCard = card; audio.playSfx('click'); render(); }
+        };
+      });
+      document.querySelectorAll('.cx-q-btn').forEach(btn => {
+        btn.onclick = () => {
+          const oi = Number(btn.dataset.oi);
+          const ok = oi === pickTodayCard.reviewQ.correct;
+          store.addBet({ text: `مرور: ${pickTodayCard.faName}`, p: 0.8, outcome: ok ? 1 : 0, chapter: pickTodayCard.chapter });
+          store.addCoins(ok ? 10 : 2, 'مرور کارت امروز');
+          audio.playSfx(ok ? 'success' : 'click');
+          this.toast(ok ? '✓ دقیق بود! در دفتر ثبت شد (+۱۰ سکه)' : '✓ ثبت شد! یک بار کارت را مرور کن (+۲ سکه)');
+          quizDone = true;
+          this.refreshHUD();
+          render();
+        };
+      });
+    };
+    render();
   },
 
   openCityMap(onTeleport) {
@@ -818,11 +903,11 @@ export const ui = {
           const item = COSMETICS.find(c => c.id === id);
           audio.playSfx('click');
           if (nowOn) {
-            const rew = store.grantGamificationReward({ xp: 5 });
+            const rew = store.grantGamificationReward();
             if (rew.newAchievements.length) {
-              this.celebrate(`🏆 مدال جدید: ${rew.newAchievements[0].title}`, `+${rew.newAchievements[0].rewardCoins} سکه جایزه!`);
+              this.celebrate(`🏆 کارت ویژه: ${rew.newAchievements[0].title}`, `+${rew.newAchievements[0].rewardCoins} سکه!`);
             } else {
-              this.toast(`✓ ${item?.name || 'آیتم'} پوشیده شد و الان توی نقشه می‌بینیش!`);
+              this.toast(`✓ ${item?.name || 'آیتم'} پوشیده شد و روی نقشه دیده می‌شه!`);
             }
           } else {
             this.toast(`${item?.name || 'آیتم'} برداشته شد.`);
@@ -837,33 +922,24 @@ export const ui = {
 
   openCaseboard(onTeleport) {
     const s = store.state;
-    const rank = store.getRankInfo();
     const goal = store.getNextGoalInfo();
     const cluesFound = s.memoryShards || [];
-    const unlockedAch = s.achievements || [];
     const totalStars = store.getTotalStars();
+    const codexCount = (s.codexUnlocked || []).length;
+    const allCardsCount = (window.GAME_DATA?.concepts?.cards || []).length || 32;
 
     this.openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">🏆 پرونده‌ی راز کافه، رتبه و افتخارات</div>
-          <div class="modal-subtitle">هر سرنخِ تازه یه راز از گذشته‌ی کافه رو فاش می‌کنه — ستاره‌ها: ${totalStars}/18 ★ | سرنخ‌ها: ${cluesFound.length}/6</div>
+          <div class="modal-title">🏆 پرونده‌ی کافه و ۵ مهارت واقعی</div>
+          <div class="modal-subtitle">ستاره‌ها: ${totalStars}/18 ★ | سرنخ‌ها: ${cluesFound.length}/6 | کارت‌ها: ${codexCount}/${allCardsCount}</div>
         </div>
         <button class="btn btn-sm" id="cb2-close">بستن ✕</button>
       </div>
 
       <div class="card-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="rank-chip" style="font-size:13px;padding:4px 10px">${rank.icon} رتبه‌ی ${rank.level}: ${rank.title}</span>
-            ${(s.streak || 0) > 0 ? `<span class="streak-chip">🔥 ${s.streak} بردِ متوالی</span>` : ''}
-          </div>
-          <span style="font-size:12px;color:#b6c2dc">${rank.isMax ? `حداکثر رتبه (${rank.xp} XP)` : `${rank.xp} از ${rank.nextMinXp} XP تا رتبه‌ی بعدی`}</span>
-        </div>
-        <div class="xp-mini-track" style="width:100%;height:10px">
-          <div class="xp-mini-fill" style="width:${rank.pct}%"></div>
-        </div>
-        <div style="font-size:12.5px;color:#7de2d8;margin-top:8px">🎯 <strong>قدم بعدی تو:</strong> ${goal.text}</div>
+        <div style="font-size:13.5px;color:#fde68a;margin-bottom:8px">🎯 <strong>${goal.text}</strong> — ${goal.fullText}</div>
+        ${this.renderSkillBarsHtml()}
       </div>
 
       <h4 style="color:var(--accent-strong);margin-bottom:8px">🗂️ ۶ سرنخِ مهروموم‌شده‌ی پرونده‌ی کافه</h4>
@@ -879,34 +955,15 @@ export const ui = {
               <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">${cl.source}</div>
               ${found
                 ? `<p style="font-size:12.5px;line-height:1.65;color:#e2e8f0">${cl.reveal}</p>`
-                : `<p style="font-size:12.5px;line-height:1.65;color:#fde68a">❓ ${cl.hook}<br/><span style="color:#94a3b8;font-size:11.5px">با تموم کردن آزمون بزرگ فصل ${cl.chapter} این پاکت باز می‌شه!</span></p>`
+                : `<p style="font-size:12.5px;line-height:1.65;color:#fde68a">❓ ${cl.hook}<br/><span style="color:#94a3b8;font-size:11.5px">با تموم کردن باس فصل ${cl.chapter} باز می‌شه.</span></p>`
               }
             </div>
           `;
         }).join('')}
       </div>
 
-      <h4 style="color:var(--accent-strong);margin-bottom:8px">🎖️ مدال‌ها و پاداش‌های شهر (${unlockedAch.length}/${ACHIEVEMENTS.length})</h4>
-      <div class="grid-2" style="margin-bottom:14px">
-        ${ACHIEVEMENTS.map(ach => {
-          const ok = unlockedAch.includes(ach.id);
-          return `
-            <div class="achievement-card ${ok ? 'unlocked' : ''}">
-              <div style="font-size:24px">${ach.icon}</div>
-              <div style="flex:1">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                  <strong style="font-size:13px">${ach.title}</strong>
-                  <span class="pill-badge ${ok ? 'pill-good' : ''}">${ok ? '✓ گرفته شد' : `+${ach.rewardCoins} سکه`}</span>
-                </div>
-                <div style="font-size:12px;color:#b6c2dc;margin-top:2px">${ach.desc}</div>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-
       <button class="btn btn-primary" style="width:100%" id="cb2-go-next">
-        رفتن به قدم بعدی: ${goal.text} ◀
+        ادامه‌ی داستان: ${goal.text} ◀
       </button>
     `, 'caseboard');
 
@@ -918,122 +975,133 @@ export const ui = {
     };
   },
 
-  openPauseMenu({ onReport, onTitle, onInstallApp, onTour }) {
+  openPauseMenu({ onReport, onTitle, onInstallApp, onContinueStory, onCustomize }) {
     const s = store.state;
-    const seeds = getSeedLog().slice(-8).reverse();
+    const goal = store.getNextGoalInfo();
+    const seeds = getSeedLog().slice(-10).reverse();
+    const canCustomize = store.getTotalStars() >= 1 || s.settings.qaMode || s.characterCustomized;
+
     this.openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">⚙️ تنظیمات و امکانات بازی</div>
-          <div class="modal-subtitle">خانه‌ی ذخیره‌ی فعال: ${s.slot + 1} | سرنخ‌های گذشته‌ی کافه: ${s.memoryShards.length}/6</div>
+          <div class="modal-title">⚙️ منو و تنظیمات</div>
+          <div class="modal-subtitle">خانه‌ی ${s.slot + 1} | پرونده‌ی کافه: ${s.memoryShards.length}/6 سرنخ</div>
         </div>
-        <button class="btn btn-sm" id="p-close">ادامه‌ی بازی</button>
+        <button class="btn btn-sm" id="p-close">ادامه</button>
       </div>
+
+      <button class="btn btn-primary" style="width:100%;margin-bottom:12px" id="p-continue-story">
+        🎯 ادامه‌ی داستان: ${goal.text} ◀
+      </button>
+
       <div class="grid-2">
         <div class="card-box">
-          <strong>🔊 صدا، راهنما و راحتی چشم</strong>
+          <strong>🔊 صدا و دسترس‌پذیری</strong>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-            <button class="btn btn-sm" id="set-music">${s.settings.musicMute ? '🔇 موسیقی خاموشه' : '🎵 موسیقی روشنه'}</button>
-            <button class="btn btn-sm" id="set-next-track">⏭️ آهنگ بعدی (آهنگ ${audio.getTrackLabel()})</button>
-            <button class="btn btn-sm" id="set-sfx">${s.settings.sfxMute ? '🔇 صداهای بازی خاموشه' : '🔔 صداهای بازی روشنه'}</button>
-            <button class="btn btn-sm" id="set-motion">${s.settings.reducedMotion ? '✓ حرکت‌ها ساده‌تر شدن' : '✨ ساده‌کردن انیمیشن‌ها'}</button>
-            <button class="btn btn-sm" id="open-tour-now">🗺️ مرور تور راهنمای بازی</button>
+            <button class="btn btn-sm" id="set-music">${s.settings.musicMute ? '🔇 موسیقی خاموش' : '🎵 موسیقی روشن'}</button>
+            <button class="btn btn-sm" id="set-next-track">⏭️ آهنگ بعدی (${audio.getTrackLabel()})</button>
+            <button class="btn btn-sm" id="set-sfx">${s.settings.sfxMute ? '🔇 صداها خاموش' : '🔔 صداها روشن'}</button>
+            <button class="btn btn-sm" id="set-motion">${s.settings.reducedMotion ? '✓ کاهش حرکت روشن' : '✨ کاهش حرکت'}</button>
+            <button class="btn btn-sm" id="set-largetext">${s.settings.largeText ? '✓ متن درشت روشن' : '🔠 بزرگ‌تر کردن متن'}</button>
           </div>
         </div>
         <div class="card-box">
-          <strong>🛠️ نصب، گزارش و اشتراک‌گذاری</strong>
+          <strong>🛠️ کتاب، ظاهر و گزارش</strong>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-            <button class="btn btn-sm ${s.settings.qaMode ? 'btn-ok' : ''}" id="set-qa">${s.settings.qaMode ? '✓ همه‌ی درها و ابزارها بازن' : '🔓 باز کردن همه‌ی فصل‌ها و ابزارها (حالت تست)'}</button>
-            <button class="btn btn-sm btn-primary" id="open-report-now">📊 دیدن کارنامه‌ی یادگیری تا الان</button>
-            <button class="btn btn-sm btn-ok" id="open-pwa-now">📲 نصب روی صفحه‌ی گوشی (Add to Home Screen)</button>
-            <button class="btn btn-sm" id="open-share-now">📤 معرفی و اشتراک‌گذاری بازی با دوستان</button>
-            <button class="btn btn-sm" id="go-title-btn">🏠 برگشت به صفحه‌ی اول (۳ خانه‌ی ذخیره)</button>
+            <button class="btn btn-sm" id="open-codex-now">🃏 مجموعه‌ی کارت‌ها (${(s.codexUnlocked || []).length}/32)</button>
+            <button class="btn btn-sm" id="open-custom-now" ${canCustomize ? '' : 'disabled'}>${canCustomize ? '🎨 ساخت و تغییر کاراکتر' : '🔒 تغییر کاراکتر (با اولین ستاره ★)'}</button>
+            <button class="btn btn-sm btn-primary" id="open-report-now">📊 کارنامه‌ی واقعی ۵ مهارت</button>
+            <button class="btn btn-sm ${s.settings.qaMode ? 'btn-ok' : ''}" id="set-qa">${s.settings.qaMode ? '✓ حالت تست (QA) روشن' : '🔓 باز کردن همه‌ی درها (QA)'}</button>
+            <button class="btn btn-sm btn-ok" id="open-pwa-now">📲 نصب روی گوشی</button>
+            <button class="btn btn-sm" id="open-share-now">📤 اشتراک‌گذاری بازی</button>
+            <button class="btn btn-sm" id="set-analytics">${s.analyticsConsent ? '✓ ثبت ناشناس آمار روشن' : '📈 رضایت ثبت ناشناس آمار'}</button>
+            <button class="btn btn-sm" id="go-title-btn">🏠 صفحه‌ی اول</button>
           </div>
         </div>
       </div>
+
       <div class="card-box">
-        <strong>🌱 گزارش شانسِ واقعی (کُد تصادفی‌سازی):</strong>
-        <p style="font-size:12px;color:#b6c2dc;margin-top:4px">برای اینکه مطمئن باشی بازی توی شانس‌ها تقلب نمی‌کنه، کد ریاضی هر پرتاب سکه یا شبیه‌سازی اینجا ثبت می‌شه:</p>
+        <strong>🌱 گزارش شانس و نمونه‌ها (Seed Log):</strong>
         <div style="font-size:12px;color:#b6c2dc;margin-top:6px;max-height:90px;overflow-y:auto" dir="ltr">
-          ${seeds.length ? seeds.map(x => `${x.label} -> code=${x.seed}`).join('<br/>') : 'هنوز اتفاق شانسی جدیدی توی این جلسه نیفتاده.'}
+          ${seeds.length ? seeds.map(x => `${x.label} -> code=${x.seed}${x.curated ? ' [CURATED 🎯]' : ''}`).join('<br/>') : 'هنوز اتفاق شانسی ثبت نشده.'}
         </div>
       </div>
     `, 'pause');
 
+    const reopen = () => this.openPauseMenu({ onReport, onTitle, onInstallApp, onContinueStory, onCustomize });
     document.getElementById('p-close').onclick = () => this.closeModal();
-    document.getElementById('set-music').onclick = () => { s.settings.musicMute = !s.settings.musicMute; audio.syncMute(); store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
-    document.getElementById('set-next-track').onclick = () => { const n = audio.nextTrack(); this.toast(`🎵 در حال پخش آهنگ ${n} از ۳`); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
-    document.getElementById('set-sfx').onclick = () => { s.settings.sfxMute = !s.settings.sfxMute; store.save(); this.refreshHUD(); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
-    document.getElementById('set-motion').onclick = () => { s.settings.reducedMotion = !s.settings.reducedMotion; store.applySettingsToDOM(); store.save(); this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour }); };
+    document.getElementById('p-continue-story').onclick = () => {
+      this.closeModal();
+      if (onContinueStory) onContinueStory(goal);
+    };
+    document.getElementById('set-music').onclick = () => { s.settings.musicMute = !s.settings.musicMute; audio.syncMute(); store.save(); this.refreshHUD(); reopen(); };
+    document.getElementById('set-next-track').onclick = () => { const n = audio.nextTrack(); this.toast(`🎵 آهنگ ${n} از ۳`); reopen(); };
+    document.getElementById('set-sfx').onclick = () => { s.settings.sfxMute = !s.settings.sfxMute; store.save(); this.refreshHUD(); reopen(); };
+    document.getElementById('set-motion').onclick = () => { s.settings.reducedMotion = !s.settings.reducedMotion; store.applySettingsToDOM(); store.save(); reopen(); };
+    document.getElementById('set-largetext').onclick = () => { s.settings.largeText = !s.settings.largeText; store.applySettingsToDOM(); store.save(); reopen(); };
     document.getElementById('set-qa').onclick = () => {
       s.settings.qaMode = !s.settings.qaMode;
-      if (s.settings.qaMode) ['H', 'N', 'T'].forEach(t => store.unlockTool(t));
+      if (s.settings.qaMode) ['Z', 'J', 'B', 'H', 'N', 'T'].forEach(t => store.unlockTool(t));
       store.save();
       this.refreshHUD();
-      this.toast(s.settings.qaMode ? 'حالت QA روشن شد: تمام درها و ابزارها در دسترس هستند.' : 'حالت QA خاموش شد.');
-      this.openPauseMenu({ onReport, onTitle, onInstallApp, onTour });
+      reopen();
     };
-    document.getElementById('open-tour-now').onclick = () => { this.closeModal(); if (onTour) onTour(); else this.startQuickTour(); };
+    document.getElementById('open-codex-now').onclick = () => { this.closeModal(); this.openCodex(); };
+    document.getElementById('open-custom-now').onclick = () => { if (canCustomize && onCustomize) { this.closeModal(); onCustomize(); } };
     document.getElementById('open-report-now').onclick = () => { this.closeModal(); onReport(); };
     document.getElementById('open-pwa-now').onclick = () => { this.closeModal(); if (onInstallApp) onInstallApp(); };
-    document.getElementById('open-share-now').onclick = () => { this.shareGame(); };
+    document.getElementById('open-share-now').onclick = () => this.shareGame();
+    document.getElementById('set-analytics').onclick = () => {
+      s.analyticsConsent = !s.analyticsConsent;
+      store.save();
+      this.toast(s.analyticsConsent ? '✓ ثبت آمار یادگیری ناشناس روشن شد.' : 'ثبت آمار خاموش شد.');
+      reopen();
+    };
     document.getElementById('go-title-btn').onclick = () => { this.closeModal(); onTitle(); };
   },
 
-  // 5-Axis SVG Radar Chart + 3 Tips + JSON & PNG Report Export (Sec 14.3)
+  // Real 5-Axis Report (Sec 9.1: ZERO fake defaults, shows '؟' when unmeasured, hides pre-vs-post if pretest omitted)
   openLearningReport() {
-    const pre = store.state.pretest?.scores || { RI: 48, CAL: 42, SSI: 45, SBI: 40, HBI: 44 };
-    const post = store.state.posttest?.scores || {
-      RI: Math.min(98, pre.RI + (store.state.chapters[1].stars * 12)),
-      CAL: Math.min(98, Math.max(pre.CAL, calcCAL(store.state.bets) || Math.min(98, pre.CAL + 20))),
-      SSI: Math.min(98, pre.SSI + (store.state.chapters[3].stars * 10)),
-      SBI: Math.min(98, pre.SBI + (store.state.chapters[5].stars * 10)),
-      HBI: Math.min(98, pre.HBI + (store.state.chapters[6].stars * 10))
-    };
-    const axes = [
-      { key: 'RI', short: 'تفکیک شانس', label: 'گولِ آخر ماجرا نخوردن' },
-      { key: 'CAL', short: 'حدس درصدی', label: 'دقتِ حدس درصدها و بازه' },
-      { key: 'SSI', short: 'انصاف با خود', label: 'منصف بودن با برد و باخت' },
-      { key: 'SBI', short: 'جدا از گوینده', label: 'جدا کردن حرف از گوینده' },
-      { key: 'HBI', short: 'پیش‌بینی قبل کار', label: 'نقشه کشیدن قبل از تصمیم' }
-    ];
+    const real = store.getAllRealSkills();
+    const pre = store.state.pretest?.done ? store.state.pretest.scores : null;
+    const post = store.state.posttest?.done ? store.state.posttest.scores : null;
+    const hasPrePostComparison = !!(pre && post);
 
     const cx = 165, cy = 135, rMax = 82;
-    const pts = (obj) => axes.map((a, i) => {
-      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
-      const rad = (Math.max(10, Math.min(100, obj[a.key] || 50)) / 100) * rMax;
+    const ptsFromObj = (obj) => AXIS_LABELS.map((a, i) => {
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / AXIS_LABELS.length;
+      const v = typeof obj?.[a.key] === 'number' ? obj[a.key] : 0;
+      const rad = (Math.max(4, Math.min(100, v)) / 100) * rMax;
       return [cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)];
     });
     const toPoly = (arr) => arr.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
-    const prePoly = toPoly(pts(pre));
-    const postPoly = toPoly(pts(post));
+    const currentPoly = toPoly(ptsFromObj(post || real));
+    const prePoly = hasPrePostComparison ? toPoly(ptsFromObj(pre)) : null;
+
     const tips = store.getThreeTips();
-    const cards = window.GAME_DATA?.assessment?.guide_cards || [];
+    const codexCards = window.GAME_DATA?.concepts?.cards || [];
+    const unlockedCount = (store.state.codexUnlocked || []).length;
 
     this.openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">📊 کارنامه‌ی یادگیری تو در «شهر احتمال»</div>
-          <div class="modal-subtitle">مقایسه‌ی مهارتت قبل از شروع بازی (نارنجی) با الان (سبز) — ستاره‌ها: ${store.getTotalStars()}/۱۸ ★ | غلک میو: ${store.state.jarCount}</div>
+          <div class="modal-title">📊 کارنامه‌ی واقعی یادگیری (بدون عدد جعلی)</div>
+          <div class="modal-subtitle">ستاره‌ها: ${store.getTotalStars()}/18 ★ | کارت‌ها: ${unlockedCount}/${codexCards.length} | غلک میو: ${store.state.jarCount}</div>
         </div>
         <button class="btn btn-sm" id="rep-close">بستن ✕</button>
       </div>
 
-      <div class="howto-box">
-        <strong>چطوری این نمودار رو بخونم؟</strong> خط نارنجی وضعیت اولیه‌ی تو اولِ بازی و شکل سبز وضعیت الانِ توئه. هر چی شکل سبز به لبه‌ی بیرونی پنج‌ضلعی نزدیک‌تر باشه، توی اون مهارت قوی‌تر شدی!
-      </div>
-
       <div class="grid-2">
         <div class="card-box" style="display:flex;flex-direction:column;align-items:center">
-          <svg width="330" height="270" viewBox="0 0 330 270" style="max-width:100%;height:auto" aria-label="نمودار راداری پنج‌ضلعی">
+          <svg width="330" height="270" viewBox="0 0 330 270" style="max-width:100%;height:auto" aria-label="نمودار پنج‌ضلعی واقعی">
             ${[0.25, 0.5, 0.75, 1].map(k => {
-              const ring = axes.map((_, i) => {
+              const ring = AXIS_LABELS.map((_, i) => {
                 const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
                 return `${(cx + rMax * k * Math.cos(ang)).toFixed(1)},${(cy + rMax * k * Math.sin(ang)).toFixed(1)}`;
               }).join(' ');
               return `<polygon points="${ring}" fill="none" stroke="rgba(255,255,255,0.14)" />`;
             }).join('')}
-            ${axes.map((a, i) => {
+            ${AXIS_LABELS.map((a, i) => {
               const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
               const x2 = cx + rMax * Math.cos(ang);
               const y2 = cy + rMax * Math.sin(ang);
@@ -1041,43 +1109,34 @@ export const ui = {
               const ly = cy + (rMax + 20) * Math.sin(ang);
               return `
                 <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.2)" />
-                <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#e2e8f0" font-size="10.5" font-family="Vazirmatn" text-anchor="middle">${a.short}</text>
+                <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#e2e8f0" font-size="9.5" font-family="Vazirmatn" text-anchor="middle">${a.short}</text>
               `;
             }).join('')}
-            <polygon points="${prePoly}" fill="rgba(246,153,63,0.28)" stroke="#f6993f" stroke-width="2" />
-            <polygon points="${postPoly}" fill="rgba(56,193,114,0.34)" stroke="#38c172" stroke-width="2.5" />
+            ${prePoly ? `<polygon points="${prePoly}" fill="rgba(246,153,63,0.25)" stroke="#f6993f" stroke-width="2" />` : ''}
+            <polygon points="${currentPoly}" fill="rgba(56,193,114,0.34)" stroke="#38c172" stroke-width="2.5" />
           </svg>
           <div style="font-size:12px;display:flex;gap:14px">
-            <span style="color:#f6993f">■ پیش‌آزمون</span>
-            <span style="color:#38c172">■ پس‌آزمون / وضعیت فعلی</span>
+            ${hasPrePostComparison ? '<span style="color:#f6993f">■ شروع (داستانی)</span>' : ''}
+            <span style="color:#38c172">■ عملکرد واقعی تا الان</span>
           </div>
         </div>
 
         <div>
           <div class="card-box">
-            <strong>مقایسه شاخص‌ها:</strong>
-            <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:13px">
-              ${axes.map(a => `
-                <div style="display:flex;justify-content:space-between">
-                  <span>${a.label}</span>
-                  <span>پیش: <b>${pre[a.key]}</b> ◀ پس: <b style="color:#68e29b">${post[a.key]}</b></span>
-                </div>
-              `).join('')}
+            <strong>۵ مهارت واقعی (میانگین ۵ اندازه‌ی اخیر):</strong>
+            <div style="margin-top:8px">
+              ${this.renderSkillBarsHtml()}
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:6px">
+              هر محوری که هنوز در بازی سنجیده نشده با علامت «؟» نشان داده می‌شود.
             </div>
           </div>
           <div class="card-box">
-            <strong>💡 سه پیشنهاد شخصی بر اساس ضعیف‌ترین شاخص‌ها:</strong>
+            <strong>💡 ۳ پیشنهاد شخصی:</strong>
             <ul style="margin:8px 18px 0 0;font-size:13px;line-height:1.7">
               ${tips.map(t => `<li>${t}</li>`).join('')}
             </ul>
           </div>
-        </div>
-      </div>
-
-      <div class="card-box">
-        <strong>🃏 مرور کارت‌های راهنمای ۶ فصل:</strong>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-          ${cards.map(c => `<span class="pill-badge">${c.title} — <span dir="ltr">${c.english}</span></span>`).join('')}
         </div>
       </div>
 
@@ -1092,11 +1151,22 @@ export const ui = {
     this.bindShareButtons();
     document.getElementById('rep-close').onclick = () => this.closeModal();
     document.getElementById('export-json-btn').onclick = () => {
-      const payload = { game: 'City of Probability', exportedAt: new Date().toISOString(), pre, post, tips, stars: store.getTotalStars(), jarCount: store.state.jarCount, tower: store.state.tower };
+      const payload = {
+        game: 'City of Bets v2',
+        exportedAt: new Date().toISOString(),
+        realSkills: real,
+        pretest: pre,
+        posttest: post,
+        tips,
+        stars: store.getTotalStars(),
+        codexUnlocked: unlockedCount,
+        jarCount: store.state.jarCount,
+        analytics: store.state.analyticsConsent ? store.state.analytics : []
+      };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'city-of-probability-report.json';
+      a.download = 'city-of-bets-v2-report.json';
       a.click();
     };
     document.getElementById('export-png-btn').onclick = () => {
@@ -1105,15 +1175,16 @@ export const ui = {
       const g = c.getContext('2d');
       g.fillStyle = '#111827'; g.fillRect(0, 0, 640, 360);
       g.fillStyle = '#ffd166'; g.font = 'bold 20px Tahoma';
-      g.fillText('City of Probability — Learning Report', 24, 38);
+      g.fillText('City of Bets v2 — Real 5-Axis Report', 24, 38);
       g.fillStyle = '#e2e8f0'; g.font = '15px Tahoma';
-      axes.forEach((a, i) => {
-        g.fillText(`${a.key}: Pre ${pre[a.key]}  ->  Post ${post[a.key]}`, 24, 84 + i * 34);
+      AXIS_LABELS.forEach((a, i) => {
+        const val = typeof real[a.key] === 'number' ? real[a.key] : '?';
+        g.fillText(`${a.key}: ${val}`, 24, 84 + i * 34);
       });
-      g.fillText(`Total Stars: ${store.getTotalStars()}/18 | Jar: ${store.state.jarCount}`, 24, 290);
+      g.fillText(`Stars: ${store.getTotalStars()}/18 | Cards: ${unlockedCount}/${codexCards.length}`, 24, 290);
       const a = document.createElement('a');
       a.href = c.toDataURL('image/png');
-      a.download = 'city-of-probability-report.png';
+      a.download = 'city-of-bets-v2-report.png';
       a.click();
     };
   }

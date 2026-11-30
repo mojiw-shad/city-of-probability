@@ -164,18 +164,16 @@ export const MAPS = {
       { x: 6, y: 6, tileChar: 'M' },
       { x: 16, y: 6, tileChar: 'M' },
       { x: 6, y: 10, tileChar: 'M' },
-      { x: 16, y: 10, tileChar: 'M' },
       { x: 11, y: 4, tileChar: 'M' },
       { x: 4, y: 12, tileChar: 'C' }
     ]),
     portals: [{ x: 11, y: 14, target: 'overworld', spawnX: 11, spawnY: 18, label: 'بازگشت به شهر' }],
     restSpots: [{ x: 4, y: 12 }],
     objects: [
-      { x: 6, y: 6, type: 'stage', chapter: 1, stage: '1.1', label: '۱.۱ دادگاه تصمیم‌ها (تصمیم خوب یا نتیجه خوب؟)', icon: '⚖️' },
-      { x: 16, y: 6, type: 'stage', chapter: 1, stage: '1.2', label: '۱.۲ ایستگاه هواشناسی (۲۰ روز پیش‌بینی باران)', icon: '🌦️' },
-      { x: 6, y: 10, type: 'stage', chapter: 1, stage: '1.3', label: '۱.۳ بازی فکری یا بازی شانسی؟ (فرق مهارت و شانس)', icon: '♟️' },
-      { x: 16, y: 10, type: 'stage', chapter: 1, stage: '1.4', label: '۱.۴ «نمی‌دونم» رو با درصد بگو!', icon: '🎯' },
-      { x: 11, y: 4, type: 'stage', chapter: 1, stage: 'boss', label: 'آزمون بزرگ فصل ۱: دفاع از پرونده‌ی کافه', icon: '👑' }
+      { x: 6, y: 6, type: 'stage', chapter: 1, stage: '1.1', label: '۱.۱ سرمربی (تصمیم خوب یا نتیجه‌ی بد؟)', icon: '⚽' },
+      { x: 16, y: 6, type: 'stage', chapter: 1, stage: '1.2', label: '۱.۲ منچ در برابر دوز (شانس یا مهارت؟)', icon: '🎲' },
+      { x: 6, y: 10, type: 'stage', chapter: 1, stage: '1.3', label: '۱.۳ اپ هواشناسی (۷۰٪ یعنی ۷ از ۱۰ بار)', icon: '🌦️' },
+      { x: 11, y: 4, type: 'stage', chapter: 1, stage: 'boss', label: 'باس فصل ۱: اعتراض! (دفاع از کافه)', icon: '⚖️' }
     ],
     npcs: [
       { id: 'npc_tina', x: 9, y: 7, spriteKey: 'npc_g0', name: 'تینا (منشی خوش‌برخورد دادگاه)', outfit: '#10b981', action: 'npc_ch1_tina', bubbleP: 75 },
@@ -193,19 +191,19 @@ export const MAPS = {
       { x: 14, y: 5, tileChar: 'M' },
       { x: 5, y: 9, tileChar: 'M' },
       { x: 14, y: 9, tileChar: 'M' },
-      { x: 9, y: 8, tileChar: 'M' },
+      { x: 11, y: 7, tileChar: 'M' },
       { x: 9, y: 3, tileChar: 'M' },
       { x: 3, y: 11, tileChar: 'C' }
     ]),
     portals: [{ x: 9, y: 12, target: 'overworld', spawnX: 11, spawnY: 24, label: 'بازگشت به شهر' }],
     restSpots: [{ x: 3, y: 11 }],
     objects: [
-      { x: 5, y: 5, type: 'stage', chapter: 2, stage: '2.1', label: '۲.۱ استودیو رادیو (خبر راست یا شایعه؟)', icon: '📻' },
-      { x: 14, y: 5, type: 'stage', chapter: 2, stage: '2.2', label: '۲.۲ ورزشگاه (چرا طرفدارها بازی رو دو جور می‌بینن؟)', icon: '⚽' },
-      { x: 5, y: 9, type: 'stage', chapter: 2, stage: '2.3', label: '۲.۳ آزمایشگاه باور (چقدر حدس‌هات دقیقه؟)', icon: '🧪' },
-      { x: 14, y: 9, type: 'stage', chapter: 2, stage: '2.4', label: '۲.۴ جدول اعداد (تعصب چطور چشم رو می‌بنده؟)', icon: '📊' },
-      { x: 9, y: 8, type: 'stage', chapter: 2, stage: '2.5', label: '۲.۵ حدس با بازه‌ی عددی (از فلان عدد تا بهمان عدد)', icon: '📏' },
-      { x: 9, y: 3, type: 'stage', chapter: 2, stage: 'boss', label: 'آزمون بزرگ فصل ۲: شرط بستن با آقای حتماً', icon: '👑' }
+      { x: 5, y: 5, type: 'stage', chapter: 2, stage: '2.1', label: '۲.۱ گروه واتساپ خانوادگی (تردید انرژی می‌خواهد)', icon: '💬' },
+      { x: 14, y: 5, type: 'stage', chapter: 2, stage: '2.2', label: '۲.۲ داور VAR (سوگیری هواداری)', icon: '🟥' },
+      { x: 5, y: 9, type: 'stage', chapter: 2, stage: '2.3', label: '۲.۳ کارت پیش‌بینی هفته (اطمینان ۹۰٪)', icon: '🃏' },
+      { x: 14, y: 9, type: 'stage', chapter: 2, stage: '2.4', label: '۲.۴ قیمت سبد خرید (به‌جای مطمئنم بازه بده)', icon: '🛒' },
+      { x: 11, y: 7, type: 'stage', chapter: 2, stage: '2.card', label: 'کارت مفهوم: نقطه‌ی کور (۲۰ ثانیه)', icon: '🪞', spriteKind: 'scroll' },
+      { x: 9, y: 3, type: 'stage', chapter: 2, stage: 'boss', label: 'باس فصل ۲: حراج آقای حتماً', icon: '🔨' }
     ],
     npcs: [
       { id: 'npc_parvin', x: 7, y: 6, spriteKey: 'npc_g1', name: 'دکتر پروین (آماردان دقیق)', outfit: '#3b82f6', accessory: 'glasses', action: 'npc_ch2_parvin', bubbleP: 82 },
@@ -222,18 +220,16 @@ export const MAPS = {
       { x: 6, y: 6, tileChar: 'M' },
       { x: 16, y: 6, tileChar: 'M' },
       { x: 6, y: 10, tileChar: 'M' },
-      { x: 16, y: 10, tileChar: 'M' },
       { x: 11, y: 4, tileChar: 'M' },
       { x: 17, y: 13, tileChar: 'C' }
     ]),
     portals: [{ x: 11, y: 14, target: 'overworld', spawnX: 48, spawnY: 18, label: 'بازگشت به شهر' }],
     restSpots: [{ x: 17, y: 13 }],
     objects: [
-      { x: 6, y: 6, type: 'stage', chapter: 3, stage: '3.1', label: '۳.۱ سطل‌های نتیجه (شانس بود یا تصمیم خودت؟)', icon: '⚖️' },
-      { x: 16, y: 6, type: 'stage', chapter: 3, stage: '3.2', label: '۳.۲ گول نخوردن از نتیجه‌ی کم (۱۰ دست در برابر ۱۰۰ دست)', icon: '🎲' },
-      { x: 6, y: 10, type: 'stage', chapter: 3, stage: '3.3', label: '۳.۳ دفتر درس‌ها (بعد از باخت چی یاد بگیریم؟)', icon: '📖' },
-      { x: 16, y: 10, type: 'stage', chapter: 3, stage: '3.4', label: '۳.۴ ساختن عادتِ روراست بودن با کمک میو', icon: '🔁' },
-      { x: 11, y: 4, type: 'stage', chapter: 3, stage: 'boss', label: 'آزمون بزرگ فصل ۳: ریشه‌یابی صادقانه‌ی شکست کافه', icon: '👑' }
+      { x: 6, y: 6, type: 'stage', chapter: 3, stage: '3.1', label: '۳.۱ اتاق تحلیل بازی (به بردهایت بیشتر شک کن)', icon: '📊' },
+      { x: 16, y: 6, type: 'stage', chapter: 3, stage: '3.2', label: '۳.۲ سه دکه‌ی میوه (۵ روز کافی نیست)', icon: '🍓' },
+      { x: 6, y: 10, type: 'stage', chapter: 3, stage: '3.3', label: '۳.۳ اپ عادت (به صداقت پاداش بده)', icon: '🔁' },
+      { x: 11, y: 4, type: 'stage', chapter: 3, stage: 'boss', label: 'باس فصل ۳: پرونده‌ی خودم (تقسیم علت‌ها)', icon: '☕' }
     ],
     npcs: [
       { id: 'npc_livan', x: 11, y: 8, spriteKey: 'npc_scarf_down', name: 'آقای لیوان (صاحب کافه‌ی بلورین)', outfit: '#8b5cf6', accessory: 'scarf', action: 'npc_ch3_livan', bubbleP: 78 }
@@ -248,7 +244,6 @@ export const MAPS = {
     grid: buildInterior(22, 16, { x: 11, y: 14 }, [
       { x: 5, y: 6, tileChar: 'M' },
       { x: 16, y: 6, tileChar: 'M' },
-      { x: 11, y: 8, tileChar: 'M' },
       { x: 5, y: 10, tileChar: 'M' },
       { x: 16, y: 10, tileChar: 'M' },
       { x: 11, y: 4, tileChar: 'M' },
@@ -257,12 +252,11 @@ export const MAPS = {
     portals: [{ x: 11, y: 14, target: 'overworld', spawnX: 49, spawnY: 24, label: 'بازگشت به شهر' }],
     restSpots: [{ x: 4, y: 13 }],
     objects: [
-      { x: 5, y: 6, type: 'stage', chapter: 4, stage: '4.1', label: '۴.۱ تالار گروه‌ها (انتخاب ۳ هم‌تیمی خوب)', icon: '👥' },
-      { x: 16, y: 6, type: 'stage', chapter: 4, stage: '4.2', label: '۴.۲ جلسه‌های مشورت با گروه', icon: '💬' },
-      { x: 11, y: 8, type: 'stage', chapter: 4, stage: '4.3', label: '۴.۳ قرص قرمز (انتقاد راست) یا آبی (تعریف الکی)؟', icon: '🔴' },
-      { x: 5, y: 10, type: 'stage', chapter: 4, stage: '4.4', label: '۴.۴ جواب پس دادن به کی بهتره؟', icon: '📝' },
-      { x: 16, y: 10, type: 'stage', chapter: 4, stage: '4.5', label: '۴.۵ چرا گروه هم‌فکر یک‌طرفه می‌شه؟', icon: '📈' },
-      { x: 11, y: 4, type: 'stage', chapter: 4, stage: 'boss', label: 'آزمون بزرگ فصل ۴: قانون‌نامه‌ی گروه سالم', icon: '👑' }
+      { x: 5, y: 6, type: 'stage', chapter: 4, stage: '4.1', label: '۴.۱ کادر فنی تیم ملی (دقت به‌جای تعارف)', icon: '👥' },
+      { x: 16, y: 6, type: 'stage', chapter: 4, stage: '4.2', label: '۴.۲ ویدیوی بازی (نقد صادقانه)', icon: '🎬' },
+      { x: 5, y: 10, type: 'stage', chapter: 4, stage: '4.3', label: '۴.۳ ارائه به هیئت مدیره (مخاطب ناشناس)', icon: '🏛️' },
+      { x: 16, y: 10, type: 'stage', chapter: 4, stage: '4.4', label: '۴.۴ فید شبکه‌ی اجتماعی (لغزش گروه)', icon: '📱' },
+      { x: 11, y: 4, type: 'stage', chapter: 4, stage: 'boss', label: 'باس فصل ۴: منشور گروه (مخالفت امن)', icon: '📜' }
     ],
     npcs: [
       { id: 'npc_coin4', x: 9, y: 5, spriteKey: 'npc_g3', name: 'خانم سکه', outfit: '#d97706', accessory: 'glasses', action: 'npc_ch4_coin', bubbleP: 85 }
@@ -271,7 +265,7 @@ export const MAPS = {
 
   theater: {
     id: 'theater',
-    name: 'فصل ۵: تئاتر جادوگر (حقیقت‌جویی)',
+    name: 'فصل ۵: تئاتر جادوگر (گفت‌وگوی حقیقت‌جو)',
     palette: 'theater',
     music: 'theater',
     grid: buildInterior(22, 16, { x: 11, y: 14 }, [
@@ -285,11 +279,11 @@ export const MAPS = {
     portals: [{ x: 11, y: 14, target: 'overworld', spawnX: 21, spawnY: 12, label: 'بازگشت به شهر' }],
     restSpots: [{ x: 17, y: 13 }],
     objects: [
-      { x: 5, y: 6, type: 'stage', chapter: 5, stage: '5.1', label: '۵.۱ درِ اول: همه‌ی اطلاعات رو رو کن (کیانا)', icon: '🗃️' },
-      { x: 16, y: 6, type: 'stage', chapter: 5, stage: '5.2', label: '۵.۲ درِ دوم: حرف رو از گوینده جدا کن (اوریا)', icon: '🎭' },
-      { x: 5, y: 10, type: 'stage', chapter: 5, stage: '5.3', label: '۵.۳ درِ سوم: نفع شخصیِ مشاور رو ببین (دانیال)', icon: '⚖️' },
-      { x: 16, y: 10, type: 'stage', chapter: 5, stage: '5.4', label: '۵.۴ درِ چهارم: مخالفت دوستانه و بدون دعوا (امید)', icon: '🗣️' },
-      { x: 11, y: 4, type: 'stage', chapter: 5, stage: 'boss', label: 'آزمون بزرگ فصل ۵: کشف راز شعبده‌ی استاد ایما', icon: '👑' }
+      { x: 5, y: 6, type: 'stage', chapter: 5, stage: '5.1', label: '۵.۱ تحویل شیفت پرستار (نتیجه را آخر بگو)', icon: '🩺' },
+      { x: 16, y: 6, type: 'stage', chapter: 5, stage: '5.2', label: '۵.۲ تست کور غذا (جدا از گوینده)', icon: '🍽️' },
+      { x: 5, y: 10, type: 'stage', chapter: 5, stage: '5.3', label: '۵.۳ بازی بدون نتیجه (کور به نتیجه و انگیزه)', icon: '🔍' },
+      { x: 16, y: 10, type: 'stage', chapter: 5, stage: '5.4', label: '۵.۴ پینگ‌پنگ گفت‌وگو (با «و» شروع کن)', icon: '🏓' },
+      { x: 11, y: 4, type: 'stage', chapter: 5, stage: 'boss', label: 'باس فصل ۵: تخته‌ی کارآگاه (۴ گام CUDOS)', icon: '🕵️' }
     ],
     npcs: [
       { id: 'npc_ima', x: 11, y: 6, spriteKey: 'npc_boy_down', name: 'استاد ایما (شعبده‌باز)', outfit: '#991b1b', hair: '#0f172a', action: 'npc_ch5_ima', bubbleP: 50 },
@@ -299,32 +293,34 @@ export const MAPS = {
 
   clock: {
     id: 'clock',
-    name: 'فصل ۶: برج ساعت (زمان و کنترل هیجان)',
+    name: 'فصل ۶: برج ساعت (زمان و هیجان)',
     palette: 'clock',
     music: 'clock',
-    grid: buildInterior(20, 14, { x: 9, y: 12 }, [
+    grid: buildInterior(22, 16, { x: 11, y: 14 }, [
       { x: 4, y: 5, tileChar: 'M' },
-      { x: 15, y: 5, tileChar: 'M' },
-      { x: 9, y: 6, tileChar: 'M' },
+      { x: 11, y: 6, tileChar: 'M' },
+      { x: 17, y: 5, tileChar: 'M' },
       { x: 4, y: 9, tileChar: 'M' },
-      { x: 15, y: 9, tileChar: 'M' },
-      { x: 9, y: 9, tileChar: 'M' },
-      { x: 9, y: 3, tileChar: 'M' },
-      { x: 3, y: 11, tileChar: 'C' }
+      { x: 11, y: 9, tileChar: 'M' },
+      { x: 17, y: 9, tileChar: 'M' },
+      { x: 6, y: 12, tileChar: 'M' },
+      { x: 11, y: 3, tileChar: 'M' },
+      { x: 3, y: 13, tileChar: 'C' }
     ]),
-    portals: [{ x: 9, y: 12, target: 'overworld', spawnX: 38, spawnY: 12, label: 'بازگشت به شهر' }],
-    restSpots: [{ x: 3, y: 11 }],
+    portals: [{ x: 11, y: 14, target: 'overworld', spawnX: 38, spawnY: 12, label: 'بازگشت به شهر' }],
+    restSpots: [{ x: 3, y: 13 }],
     objects: [
-      { x: 4, y: 5, type: 'stage', chapter: 6, stage: '6.1', label: '۶.۱ خودِ امشب و فردا + قانون ۱۰-۱۰-۱۰', icon: '🌗' },
-      { x: 15, y: 5, type: 'stage', chapter: 6, stage: '6.2', label: '۶.۲ اتاق چک کردنِ مدام قیمت‌ها', icon: '📉' },
-      { x: 9, y: 6, type: 'stage', chapter: 6, stage: '6.3', label: '۶.۳ میز عصبانیت و قانونِ قبل از هیجان', icon: '🛡️' },
-      { x: 4, y: 9, type: 'stage', chapter: 6, stage: '6.4', label: '۶.۴ غلک حرف‌های قطعی (میو)', icon: '🐱' },
-      { x: 15, y: 9, type: 'stage', chapter: 6, stage: '6.5', label: '۶.۵ کارگاه آینده (تصور شکست و نقشه از آخر)', icon: '🌳' },
-      { x: 9, y: 9, type: 'stage', chapter: 6, stage: '6.6', label: '۶.۶ تله‌ی «از اول می‌دونستم!»', icon: '🪓' },
-      { x: 9, y: 3, type: 'stage', chapter: 6, stage: 'boss', label: 'آزمون بزرگ فصل ۶: برنامه‌ی خروج پرونده‌ی کافه', icon: '👑' }
+      { x: 4, y: 5, type: 'stage', chapter: 6, stage: '6.1', label: '۶.۱ یخچال نیمه‌شب (خودِ امشب و فردا)', icon: '🌙' },
+      { x: 11, y: 6, type: 'stage', chapter: 6, stage: '6.2', label: '۶.۲ خرید ساعت ۲ شب (قانون ۱۰-۱۰-۱۰)', icon: '🕙' },
+      { x: 17, y: 5, type: 'stage', chapter: 6, stage: '6.3', label: '۶.۳ بازار سهام (زوم زمانی)', icon: '📉' },
+      { x: 4, y: 9, type: 'stage', chapter: 6, stage: '6.4', label: '۶.۴ بازی آنلاین رنکد (تیلت و قرارداد اولیس)', icon: '🎮' },
+      { x: 11, y: 9, type: 'stage', chapter: 6, stage: '6.5', label: '۶.۵ گزارشگر فوتبال (غلک کلمات قطعی)', icon: '🐱' },
+      { x: 17, y: 9, type: 'stage', chapter: 6, stage: '6.6', label: '۶.۶ صعود به قله (پیش‌مرگ و نقشه از آخر)', icon: '🏔️' },
+      { x: 6, y: 12, type: 'stage', chapter: 6, stage: '6.7', label: '۶.۷ دفتر پیش‌بینی لیگ (درخت احتمال)', icon: '🌳' },
+      { x: 11, y: 3, type: 'stage', chapter: 6, stage: 'boss', label: 'باس فصل ۶: ساعت‌ساز (برنامه‌ی خروج)', icon: '🕰️' }
     ],
     npcs: [
-      { id: 'npc_aghrabe', x: 11, y: 4, spriteKey: 'npc_b1', name: 'آقای عقربه (ساعت‌ساز دانا)', outfit: '#0e7490', accessory: 'glasses', action: 'npc_ch6_aghrabe', bubbleP: 80 }
+      { id: 'npc_aghrabe', x: 13, y: 4, spriteKey: 'npc_b1', name: 'آقای عقربه (ساعت‌ساز دانا)', outfit: '#0e7490', accessory: 'glasses', action: 'npc_ch6_aghrabe', bubbleP: 80 }
     ]
   },
 

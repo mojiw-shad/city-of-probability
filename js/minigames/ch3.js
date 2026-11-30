@@ -1,348 +1,443 @@
-// Chapter 3: Crystal Cafe — Plain Everyday Persian + How-To Guides
+// Chapter 3 v2: 3.1 Match Analysis Room (3-way swipe), 3.2 Three Fruit Stands, 3.3 Habit App, Boss "My Case"
 import { store, calcCAL } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
 import { ui } from '../ui.js';
-import { howtoBox, finishStageScreen, checkAssistOffer } from './common.js';
+import {
+  showConceptCard,
+  openGameShell,
+  finishV2Stage,
+  attachSwipeHandlers,
+  vibrateFeedback,
+  checkAssistOffer
+} from './common.js';
 
-export function launchCh3Stage(stageId, onDone) {
-  const data = window.GAME_DATA.ch3;
-  if (stageId === '3.1') runStage3_1(data.buckets_3_1, onDone);
-  else if (stageId === '3.2') runStage3_2(onDone);
-  else if (stageId === '3.3') runStage3_3(data.lessons_3_3, onDone);
-  else if (stageId === '3.4') runStage3_4(data.habit_routines_3_4, onDone);
-  else if (stageId === 'boss') checkAssistOffer(3, (assist) => runCh3Boss(data.boss_facts, assist, onDone));
+export function launchCh3Stage(stage, onDone) {
+  if (stage === '3.1') showConceptCard('3.1', () => runStage3_1(onDone));
+  else if (stage === '3.2') showConceptCard('3.2', () => runStage3_2(onDone));
+  else if (stage === '3.3') showConceptCard('3.3', () => runStage3_3(onDone));
+  else if (stage === 'boss') checkAssistOffer(3, (assist) => showConceptCard('boss3', () => runCh3Boss(assist, onDone)));
 }
 
-function runStage3_1(pool, onDone) {
-  const rng = createRng('ch3_buckets');
-  const selfs = rng.shuffle(pool.filter(x => x.owner === 'self')).slice(0, 6);
-  const others = rng.shuffle(pool.filter(x => x.owner === 'other')).slice(0, 6);
-  const cases = rng.shuffle([...selfs, ...others]);
+// 3.1 Match Analysis Room: 8 moments (4 self, 4 rival), 3-way swipe: Left=Luck, Right=Decision, Up=Mix (Sec 13.1)
+function runStage3_1(onDone) {
+  const pool = window.GAME_DATA.ch3.analysis_pool || [];
+  const rng = createRng('ch3_analysis');
+  const selfCards = rng.shuffle(pool.filter(x => x.owner === 'self')).slice(0, 4);
+  const rivalCards = rng.shuffle(pool.filter(x => x.owner === 'rival')).slice(0, 4);
+  const deck = rng.shuffle([...selfCards, ...rivalCards]);
 
-  let idx = 0, correct = 0, sb = 0, ob = 0;
-  const buckets = [
-    { key: 'luck', label: '🎲 شانس بوده' },
-    { key: 'skill', label: '🧠 کار و تصمیمِ خود فرد بوده' },
-    { key: 'mixed', label: '⚖️ ترکیبِ هر دوتاشون بوده' }
-  ];
+  let idx = 0;
+  let right = 0;
+  let selfSkillCalled = 0;
+  let rivalSkillCalled = 0;
 
-  const render = () => {
-    if (idx >= cases.length) {
-      const score = Math.round((correct / cases.length) * 100);
-      finishStageScreen({
-        chapter: 3, stage: '3.1', title: '۳.۱ سطل‌های نتیجه', score,
-        revealText: `تعداد دفعاتی که به نفع خودت قضاوت کردی: ${sb} | قضاوت سخت‌گیرانه درباره بقیه: ${ob}. خیلی وقت‌ها ما بردهای خودمون رو فقط به هوشمون ربط می‌دیم و برد بقیه رو به شانس! اینجا دیدی چطور باید منصف باشیم.`,
+  const renderCard = () => {
+    if (idx >= deck.length) {
+      const score = Math.round((right / deck.length) * 100);
+      const selfSkillPct = Math.round((selfSkillCalled / 4) * 100);
+      const rivalSkillPct = Math.round((rivalSkillCalled / 4) * 100);
+      finishV2Stage({
+        chapter: 3,
+        stage: '3.1',
+        cardId: '3.1',
+        title: 'اتاق تحلیل بازی',
+        score,
+        axis: 'SSI',
+        reflectionText: `در لحظه‌های خودت ${selfSkillPct}٪ را تصمیم/مهارت دانستی؛ در لحظه‌های رقیب ${rivalSkillPct}٪.`,
+        onReplay: () => runStage3_1(onDone),
+        onNext: () => showConceptCard('3.2', () => runStage3_2(onDone)),
         onDone
       });
       return;
     }
 
-    const c = cases[idx];
-    const order = rng.shuffle(buckets);
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">⚖️ ۳.۱ سطل‌های نتیجه — داستان ${idx + 1} از ۱۲</div>
-          <div class="modal-subtitle">${c.owner === 'self' ? '👤 داستانِ خودت' : '👥 داستانِ یکی دیگه'} — (${c.result === 'win' ? 'برده' : 'باخته'})</div>
+    const c = deck[idx];
+    const isSelf = c.owner === 'self';
+
+    openGameShell({
+      cardId: '3.1',
+      taskText: 'این لحظه از مسابقه چطور شد؟ (بکش یا بزن)',
+      step: idx + 1,
+      totalSteps: deck.length,
+      domain: 'football',
+      gestureType: 'swipe',
+      gestureHint: 'چپ: شانس | راست: تصمیم | بالا: ترکیب هر دو',
+      bodyHtml: `
+        <div class="swipe-card" id="c3-card" style="border-right:5px solid ${isSelf ? '#38c172' : '#ef5753'}">
+          <div style="margin-bottom:8px">
+            <span class="pill-badge ${isSelf ? 'pill-good' : 'pill-bad'}">${isSelf ? '🟢 تیم خودت' : '🔴 تیم رقیب'}</span>
+          </div>
+          <p style="font-size:15px;font-weight:700;line-height:1.75">"${c.text}"</p>
         </div>
-        <button class="btn btn-sm" id="b3-x">خروج</button>
-      </div>
-      ${howtoBox('ماجرای زیر رو بخون و بگو نتیجه‌اش بیشتر کار شانس بوده، کار تصمیم خود آدم، یا هر دوتاش! هر تشخیص درست ۳ سکه جایزه داره (جای دکمه‌ها هم هر بار عوض می‌شه تا تقلب نشه).')}
-      <div class="card-box"><p style="font-size:15px">${c.text}</p></div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${order.map(b => `<button class="choice-btn" data-bk="${b.key}">${b.label}</button>`).join('')}
-      </div>
-    `);
-    document.getElementById('b3-x').onclick = () => ui.closeModal();
-    document.querySelectorAll('[data-bk]').forEach(btn => {
-      btn.onclick = () => {
-        const pick = btn.dataset.bk;
-        if (pick === c.truth) {
-          correct++;
-          store.addCoins(3, 'تشخیص درست شانس و مهارت');
-          audio.playSfx('coin');
-          ui.toast(`✓ دقیق گفتی (+۳ سکه)! ${c.why}`);
-        } else {
-          store.addCoins(-3, 'تشخیص اشتباه');
-          audio.playSfx('fail');
-          ui.toast(`✗ ${c.why}`);
-          if (c.owner === 'self') {
-            if ((c.result === 'win' && pick === 'skill' && c.truth !== 'skill') ||
-                (c.result === 'loss' && pick === 'luck' && c.truth !== 'luck')) sb++;
-          } else {
-            if ((c.result === 'win' && pick === 'luck' && c.truth !== 'luck') ||
-                (c.result === 'loss' && pick === 'skill' && c.truth !== 'skill')) ob++;
-          }
-        }
-        ui.refreshHUD();
-        idx++;
-        render();
+      `,
+      footerHtml: `
+        <button class="btn" style="flex:1;min-height:48px" id="a3-luck">👈 شانس</button>
+        <button class="btn" style="flex:1;min-height:48px" id="a3-mix">👆 ترکیب</button>
+        <button class="btn game-primary-btn" style="flex:1" id="a3-dec">👉 تصمیم</button>
+      `
+    });
+
+    let locked = false;
+    const pick = (guess) => {
+      if (locked) return;
+      locked = true;
+      if (isSelf && (guess === 'decision' || guess === 'mix')) selfSkillCalled++;
+      if (!isSelf && (guess === 'decision' || guess === 'mix')) rivalSkillCalled++;
+      const ok = guess === c.truth;
+      if (ok) right++;
+      vibrateFeedback(ok);
+      audio.playSfx(ok ? 'success' : 'fail');
+      idx++;
+      renderCard();
+    };
+
+    attachSwipeHandlers(document.getElementById('c3-card'), {
+      onLeft: () => pick('luck'),
+      onRight: () => pick('decision'),
+      onUp: () => pick('mix')
+    });
+    document.getElementById('a3-luck').onclick = () => pick('luck');
+    document.getElementById('a3-mix').onclick = () => pick('mix');
+    document.getElementById('a3-dec').onclick = () => pick('decision');
+  };
+  renderCard();
+}
+
+// 3.2 Three Fruit Stands: 5 days -> Round 1 random, Round 2 curated bad week -> 100-day sim (Sec 13.2)
+function runStage3_2(onDone) {
+  const stands = window.GAME_DATA.ch3.fruit_stands || [];
+  let round = 1; // 1 = honest seed, 2 = curated badWeek
+  const userPicks = []; // { conf, bestPicked }
+
+  const renderRound = () => {
+    const isCurated = round === 2;
+    const rng = createRng(`fruit_r${round}`, undefined, { curated: isCurated });
+    const rows = stands.map(st => {
+      const days = isCurated
+        ? st.badWeek
+        : Array.from({ length: 5 }, () => (rng.chance(st.rate) ? 1 : 0));
+      return { ...st, days };
+    });
+
+    let chosenId = null;
+
+    openGameShell({
+      cardId: '3.2',
+      taskText: isCurated ? 'دور ۲: هفته‌ی جدید را ببین و سرمایه‌گذاری کن' : 'دور ۱: روی بهترین دکه شرط ببند',
+      step: round,
+      totalSteps: 2,
+      domain: 'cafe',
+      curated: isCurated,
+      bodyHtml: `
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${rows.map(r => `
+            <button type="button" class="card-box st-pick" data-id="${r.id}" style="margin:0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:right">
+              <div>
+                <strong>${r.icon} ${r.name}</strong>
+                <div style="font-size:11.5px;color:#94a3b8">۵ روز اخیر:</div>
+              </div>
+              <div style="display:flex;gap:4px">
+                ${r.days.map(d => `<span style="width:20px;height:20px;border-radius:4px;background:${d ? '#38c172' : '#475569'};display:inline-block"></span>`).join('')}
+              </div>
+            </button>
+          `).join('')}
+        </div>
+        <div class="card-box" style="margin:0">
+          <div class="slider-row">
+            <span>احتمال اینکه این دکه واقعاً بهترین باشد:</span>
+            <input type="range" id="f32-sl" min="33" max="100" value="65" />
+            <b id="f32-v">65٪</b>
+          </div>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="f32-go" disabled>سرمایه‌گذاری ۱۰۰ سکه ◀</button>`
+    });
+
+    const sl = document.getElementById('f32-sl');
+    const go = document.getElementById('f32-go');
+    sl.oninput = () => { document.getElementById('f32-v').textContent = `${sl.value}٪`; };
+
+    document.querySelectorAll('.st-pick').forEach(b => {
+      b.onclick = () => {
+        chosenId = b.dataset.id;
+        document.querySelectorAll('.st-pick').forEach(x => { x.style.borderColor = ''; });
+        b.style.borderColor = 'var(--accent)';
+        go.disabled = false;
       };
     });
+
+    go.onclick = () => {
+      const conf = Number(sl.value);
+      const isTrueBest = chosenId === 'st_c';
+      userPicks.push({ conf, bestPicked: isTrueBest });
+      audio.playSfx('click');
+
+      if (round === 1) {
+        round = 2;
+        renderRound();
+      } else {
+        const simRng = createRng('fruit_100days', undefined, { curated: true });
+        const sim100 = stands.map(st => {
+          let good = 0;
+          for (let i = 0; i < 100; i++) if (simRng.chance(st.rate)) good++;
+          return { ...st, good };
+        });
+
+        const score = calcCAL(userPicks.map(u => ({ p: u.conf / 100, outcome: u.bestPicked ? 1 : 0 })));
+        const revealHtml = `
+          <div class="card-box" style="margin:0">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px">📊 نتیجه‌ی ۱۰۰ روز واقعی برای هر ۳ دکه:</div>
+            ${sim100.map(x => `<div style="font-size:12.5px">${x.icon} ${x.name} (شانس واقعی ${Math.round(x.rate * 100)}٪): <b>${x.good} روز خوب از ۱۰۰</b></div>`).join('')}
+            <div style="font-size:12px;color:#fde68a;margin-top:4px">۵ روز برای قضاوت کافی نبود!</div>
+          </div>
+        `;
+        finishV2Stage({
+          chapter: 3,
+          stage: '3.2',
+          cardId: '3.2',
+          title: 'سه دکه‌ی میوه',
+          score,
+          axis: 'CAL',
+          reflectionText: `در دور اول ${userPicks[0].conf}٪ و در دور دوم ${userPicks[1].conf}٪ مطمئن بودی دکه‌ی انتخابی بهترین است.`,
+          revealHtml,
+          onReplay: () => runStage3_2(onDone),
+          onNext: () => showConceptCard('3.3', () => runStage3_3(onDone)),
+          onDone
+        });
+      }
+    };
+  };
+  renderRound();
+}
+
+// 3.3 Habit App: Assemble Cue+Action+Reward -> 5 quick 8s days (reward honesty, not winning) (Sec 13.3)
+function runStage3_3(onDone) {
+  const hc = window.GAME_DATA.ch3.habit_cards;
+  let cue = null, act = null, rew = null;
+  let phase = 'build'; // build -> play
+  let day = 0;
+  let honestDays = 0;
+  let lossesWithStar = 0;
+  let timer = null;
+
+  const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
+
+  const render = () => {
+    stopTimer();
+    if (phase === 'build') {
+      openGameShell({
+        cardId: '3.3',
+        taskText: '۳ کارت «نشانه، کار، پاداش» را بچین',
+        step: 1,
+        totalSteps: 6,
+        domain: 'cafe',
+        bodyHtml: `
+          <div class="card-box" style="margin:0">
+            <strong style="font-size:12.5px">۱. نشانه (کی؟):</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+              ${hc.cues.map(x => `<button type="button" class="btn btn-sm ${cue?.id === x.id ? 'btn-primary' : ''}" data-c="${x.id}">${x.text}</button>`).join('')}
+            </div>
+          </div>
+          <div class="card-box" style="margin:0">
+            <strong style="font-size:12.5px">۲. کار (چه کار کنم؟):</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+              ${hc.actions.map(x => `<button type="button" class="btn btn-sm ${act?.id === x.id ? 'btn-primary' : ''}" data-a="${x.id}">${x.text}</button>`).join('')}
+            </div>
+          </div>
+          <div class="card-box" style="margin:0">
+            <strong style="font-size:12.5px">۳. پاداش (کی ستاره بگیرم؟):</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+              ${hc.rewards.map(x => `<button type="button" class="btn btn-sm ${rew?.id === x.id ? 'btn-primary' : ''}" data-r="${x.id}">${x.text}</button>`).join('')}
+            </div>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="hb-start" ${cue && act && rew ? '' : 'disabled'}>شروع ۵ روز تمرین عادت ◀</button>`
+      });
+      document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cue = hc.cues.find(x => x.id === b.dataset.c); render(); });
+      document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { act = hc.actions.find(x => x.id === b.dataset.a); render(); });
+      document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rew = hc.rewards.find(x => x.id === b.dataset.r); render(); });
+      document.getElementById('hb-start').onclick = () => { phase = 'play'; day = 0; render(); };
+      return;
+    }
+
+    if (day >= 5) {
+      const validCombo = (cue?.valid ? 1 : 0) + (act?.valid ? 1 : 0) + (rew?.valid ? 1 : 0);
+      const comboScore = (validCombo / 3) * 100;
+      const playScore = (honestDays / 5) * 100;
+      const total = Math.round(0.5 * comboScore + 0.5 * playScore);
+
+      finishV2Stage({
+        chapter: 3,
+        stage: '3.3',
+        cardId: '3.3',
+        title: 'اپ عادت',
+        score: total,
+        axis: 'SSI',
+        reflectionText: `${honestDays} روز از ۵ روز تحلیل صادقانه نوشتی (${lossesWithStar} بار با وجود باخت، ستاره‌ی صداقت گرفتی!).`,
+        onReplay: () => runStage3_3(onDone),
+        onNext: () => checkAssistOffer(3, (a) => showConceptCard('boss3', () => runCh3Boss(a, onDone))),
+        onDone: () => { stopTimer(); if (onDone) onDone(); }
+      });
+      return;
+    }
+
+    const wonToday = day % 2 === 1;
+    let secLeft = 8;
+    let luckVal = null;
+    let changeVal = null;
+
+    openGameShell({
+      cardId: '3.3',
+      taskText: `روز ${day + 1} از ۵: با صداقت دو چیپ را بزن (۸ ثانیه)`,
+      step: day + 2,
+      totalSteps: 6,
+      domain: 'cafe',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="display:flex;justify-content:space-between;font-size:13px">
+            <span class="pill-badge ${wonToday ? 'pill-good' : 'pill-bad'}">${wonToday ? '✓ نتیجه‌ی امروز: برد' : '✗ نتیجه‌ی امروز: باخت'}</span>
+            <b id="hb-sec" style="color:#fde68a">⏳ ۸ ثانیه</b>
+          </div>
+          <div style="font-size:13px;margin-top:6px">۱. سهم شانس امروز چقدر بود؟</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+            ${['زیاد', 'متوسط', 'کم'].map(x => `<button type="button" class="btn btn-sm hb-luck" data-v="${x}">${x}</button>`).join('')}
+          </div>
+          <div style="font-size:13px;margin-top:6px">۲. دفعه بعد چه چیزی عوض کنم؟</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+            ${['آمادگی بیشتر', 'کمک از دوست', 'صبورتر باشم'].map(x => `<button type="button" class="btn btn-sm hb-chg" data-v="${x}">${x}</button>`).join('')}
+          </div>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="hb-save-day" disabled>ثبت ستاره‌ی صداقت ⭐</button>`,
+      onExit: stopTimer
+    });
+
+    const saveBtn = document.getElementById('hb-save-day');
+    const checkReady = () => { saveBtn.disabled = !(luckVal && changeVal); };
+    document.querySelectorAll('.hb-luck').forEach(b => b.onclick = () => {
+      luckVal = b.dataset.v;
+      document.querySelectorAll('.hb-luck').forEach(x => x.classList.remove('btn-primary'));
+      b.classList.add('btn-primary');
+      checkReady();
+    });
+    document.querySelectorAll('.hb-chg').forEach(b => b.onclick = () => {
+      changeVal = b.dataset.v;
+      document.querySelectorAll('.hb-chg').forEach(x => x.classList.remove('btn-primary'));
+      b.classList.add('btn-primary');
+      checkReady();
+    });
+
+    timer = setInterval(() => {
+      secLeft--;
+      const el = document.getElementById('hb-sec');
+      if (el) el.textContent = `⏳ ${secLeft} ثانیه`;
+      if (secLeft <= 0) {
+        stopTimer();
+        audio.playSfx('click');
+        day++;
+        render();
+      }
+    }, 1000);
+
+    saveBtn.onclick = () => {
+      stopTimer();
+      honestDays++;
+      if (!wonToday) lossesWithStar++;
+      audio.playSfx('star');
+      day++;
+      render();
+    };
   };
   render();
 }
 
-function runStage3_2(onDone) {
-  const rng = createRng('ch3_snackwell');
-  const strats = [
-    { id: 'A', p: 0.5 },
-    { id: 'B', p: 0.6 },
-    { id: 'C', p: 0.7 }
+// Chapter 3 Boss: "My Case" — Split Cafe Closure across 4 causes summing to 100% with +/- 5% steppers (Sec 13.4)
+function runCh3Boss(assistMode, onDone) {
+  const facts = window.GAME_DATA.ch3.boss_facts || [];
+  const splits = { luck: 40, self: 35, others: 10, info: 15 };
+  const ref = { luck: [30, 50], self: [30, 50], others: [5, 15], info: [10, 25] };
+  const rows = [
+    { key: 'luck', label: '🎲 شانس (حفاری خیابان)' },
+    { key: 'self', label: '🧑 تصمیم خودم' },
+    { key: 'others', label: '👥 تصمیم دیگران' },
+    { key: 'info', label: '❓ اطلاعات ناقص آن روز' }
   ];
-  const hidden = rng.pick(strats);
-  const sample10 = Array.from({ length: 10 }, () => rng.chance(hidden.p));
-  const wins10 = sample10.filter(Boolean).length;
 
-  let guessId = null;
-  let step1Score = 0;
-
-  ui.openModal(`
-    <div class="modal-header">
-      <div>
-        <div class="modal-title">🎲 ۳.۲ گول نخوردن از نتیجه‌ی کم — بخش ۱</div>
-        <div class="modal-subtitle">سه روشِ پنهان داریم (۵۰٪، ۶۰٪ و ۷۰٪). از یکی فقط ۱۰ دست بازی کردیم!</div>
-      </div>
-    </div>
-    ${howtoBox('ما فقط ۱۰ بار یک روش رو امتحان کردیم و نتیجه‌اش پایین اومده. حدس بزن کدوم روش بوده و با خط‌کش بگو چقدر مطمئنی (حواست باشه توی ۱۰ تا آزمایش، تشخیصِ دقیق خیلی سخته، پس الکی ۱۰۰٪ نده!).')}
-    <div class="card-box" style="text-align:center">
-      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px">
-        ${sample10.map(w => `<span class="pill-badge ${w ? 'pill-good' : 'pill-bad'}">${w ? '✓ برد' : '✗ باخت'}</span>`).join('')}
-      </div>
-      <strong>نتیجه توی این ۱۰ دست: ${wins10} برد از ۱۰</strong>
-    </div>
-    <div style="display:flex;gap:8px;margin-bottom:10px">
-      ${strats.map(s => `<button class="btn sw-pick" style="flex:1" data-sid="${s.id}">روش ${s.id} (${Math.round(s.p * 100)}٪ شانس)</button>`).join('')}
-    </div>
-    <div class="slider-row">
-      <span>چند درصد مطمئنی حدست درسته؟</span>
-      <input type="range" id="sw-c" min="34" max="99" value="55" oninput="document.getElementById('sw-cv').textContent=this.value+'٪'" />
-      <b id="sw-cv">55٪</b>
-    </div>
-    <button class="btn btn-primary" id="sw-go" disabled>ثبت حدس و رفتن به بخش ۲ ◀</button>
-  `);
-
-  document.querySelectorAll('.sw-pick').forEach(b => b.onclick = () => {
-    guessId = b.dataset.sid;
-    document.querySelectorAll('.sw-pick').forEach(x => x.classList.remove('btn-primary'));
-    b.classList.add('btn-primary');
-    document.getElementById('sw-go').disabled = false;
-  });
-
-  document.getElementById('sw-go').onclick = () => {
-    const conf = Number(document.getElementById('sw-c').value) / 100;
-    const o = guessId === hidden.id ? 1 : 0;
-    step1Score = calcCAL([{ p: Math.max(0.5, conf), outcome: o }]);
-    ui.toast(`روش واقعی ${hidden.id} (${Math.round(hidden.p * 100)}٪) بود! با فقط ۱۰ دست به سختی می‌شه فرقشون رو فهمید.`);
-
-    const badRun = [true, false, false, true, false, true, false, false, true, false];
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">⚠️ ۳.۲ بخش دوم: وقتی یه روش خوب یه دور بد میاره</div>
-          <div class="modal-subtitle">شفاف‌سازی با تو</div>
-        </div>
-      </div>
-      <div class="feedback-banner info">
-        <strong>📢 شفاف‌سازی (اصل شانس صادق): این نمونه عمداً از میان دورهای بد انتخاب شده است!</strong>
-        <p style="margin-top:4px">یک روش واقعاً عالی که <b>۷۰٪ مواقع می‌بره</b>، اینجا توی ۱۰ دستِ بدشانس فقط ۴ بار برده:</p>
-      </div>
-      <div class="card-box" style="text-align:center">
-        ${badRun.map(w => `<span class="pill-badge ${w ? 'pill-good' : 'pill-bad'}" style="margin:2px">${w ? '✓' : '✗'}</span>`).join('')}
-      </div>
-      <p style="margin-bottom:10px">الان چیکار می‌کنی؟ این روشِ ۷۰ درصدی رو نگه می‌داری یا عوضش می‌کنی؟</p>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-ok" style="flex:1" id="sw-keep">نگهش می‌دارم (۱۰ دست خیلی کمه، نباید زود قضاوت کرد)</button>
-        <button class="btn btn-danger" style="flex:1" id="sw-drop">عوضش می‌کنم (دیگه به درد نمی‌خوره!)</button>
-      </div>
-    `);
-
-    const finish = (kept) => {
-      const part2Score = kept ? 100 : 20;
-      const total = Math.round(0.5 * step1Score + 0.5 * part2Score);
-      const simRng = createRng('ch3_100_sim');
-      let simWins = 0;
-      for (let i = 0; i < 100; i++) if (simRng.chance(0.7)) simWins++;
-      finishStageScreen({
-        chapter: 3, stage: '3.2', title: '۳.۲ گول نخوردن از نتیجه‌ی کم', score: total,
-        revealText: `توی شبیه‌سازی ۱۰۰ دستِ همین روش ۷۰٪، نتیجه شد ${simWins} برد! آدم‌هایی که از ۱۰ تا نتیجه‌ی اول ناامید می‌شن، بهترین روش‌هاشون رو الکی دور می‌ریزن.`,
-        onDone
-      });
-    };
-    document.getElementById('sw-keep').onclick = () => finish(true);
-    document.getElementById('sw-drop').onclick = () => finish(false);
-  };
-}
-
-function runStage3_3(stories, onDone) {
-  let idx = 0, sum = 0;
-  const rng = createRng('ch3_lessons');
   const render = () => {
-    if (idx >= stories.length) {
-      finishStageScreen({
-        chapter: 3, stage: '3.3', title: '۳.۳ دفتر درس‌ها', score: Math.round(sum / stories.length),
-        revealText: 'یه درسِ خوب یعنی نه خودت رو تحقیر کنی و نه بگی «شانسم نحسه»؛ بلکه بنویسی دفعه بعد چه کار عملی‌ای رو بهتر انجام بدی!',
-        onDone
-      });
-      return;
-    }
-    const st = stories[idx];
-    const opts = rng.shuffle(st.options);
-    ui.openModal(`
-      <div class="modal-header"><div class="modal-title">📖 ۳.۳ دفتر درس‌ها — داستان ${idx + 1}/8</div></div>
-      ${howtoBox('ماجرای یکی از مشتری‌های کافه رو بخون و انتخاب کن کدوم جمله بهترین «درسِ کاربردی» برای دفعه‌ی بعده (نه غر زدن، نه قهر کردن).')}
-      <div class="card-box"><p>${st.story}</p></div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${opts.map((op, i) => `<button class="choice-btn" data-ls="${i}">${op.text}</button>`).join('')}
-      </div>
-    `);
-    document.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => {
-      const op = opts[Number(b.dataset.ls)];
-      sum += op.score;
-      audio.playSfx(op.score >= 60 ? 'success' : 'fail');
-      idx++;
+    const sum = splits.luck + splits.self + splits.others + splits.info;
+    openGameShell({
+      cardId: 'boss3',
+      taskText: 'سهم هر علت را طوری بچین که جمع ۱۰۰٪ شود',
+      step: 1,
+      totalSteps: 1,
+      domain: 'cafe',
+      bodyHtml: `
+        ${assistMode ? '<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: هیچ علتی صفر یا ۱۰۰ نیست؛ حدود ۴۰٪ شانس و ۴۰٪ تصمیم خودت بوده.</div>' : ''}
+        <div class="card-box" style="margin:0;max-height:24vh;overflow-y:auto;font-size:12.5px;line-height:1.7">
+          ${facts.join('<br/>')}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${rows.map(r => `
+            <div class="card-box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px">
+              <strong style="font-size:13px">${r.label}</strong>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button type="button" class="btn btn-sm sp-m" data-k="${r.key}" style="min-width:38px">−</button>
+                <b style="min-width:42px;text-align:center;color:var(--accent-strong)">${splits[r.key]}٪</b>
+                <button type="button" class="btn btn-sm sp-p" data-k="${r.key}" style="min-width:38px">+</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align:center;font-weight:800;color:${sum === 100 ? '#38c172' : '#f6993f'}">
+          مجموع فعلی: ${sum}٪ ${sum === 100 ? '✓ آماده ثبت' : '(باید ۱۰۰٪ شود)'}
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="b3-sub" ${sum === 100 ? '' : 'disabled'}>ثبت تقسیم علت‌های کافه ◀</button>`
+    });
+
+    document.querySelectorAll('.sp-m').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      splits[k] = Math.max(0, splits[k] - 5);
+      audio.playSfx('click');
       render();
     });
-  };
-  render();
-}
-
-function runStage3_4(routines, onDone) {
-  let pickedRoutine = null;
-  let hand = 0, ranCount = 0, qualSum = 0;
-  const rng = createRng('ch3_habit');
-
-  const renderPick = () => {
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🔁 ۳.۴ ساختن عادت یادگیری با میو</div>
-          <div class="modal-subtitle">هر اتفاقی افتاد (چه بردی چه باختی) روال خودت رو اجرا کن تا پاداش بگیری</div>
-        </div>
-      </div>
-      ${howtoBox('توی ۵ دست کوتاهِ پیش رو، بعد از هر برد یا باخت، گربه میو بهت یادآوری می‌کنه عادتت رو انجام بدی. روالی که با صداقت شانس و تصمیم رو ببینه همیشه ستاره‌ی صداقت می‌گیره! اول عادتت رو انتخاب کن:')}
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${routines.map((r, i) => `<button class="choice-btn" data-rt="${i}">${r.title}</button>`).join('')}
-      </div>
-    `);
-    document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => {
-      pickedRoutine = routines[Number(b.dataset.rt)];
-      renderHand();
+    document.querySelectorAll('.sp-p').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      splits[k] = Math.min(100, splits[k] + 5);
+      audio.playSfx('click');
+      render();
     });
-  };
 
-  const renderHand = () => {
-    if (hand >= 5) {
-      const execRate = ranCount / 5;
-      const avgQ = ranCount > 0 ? qualSum / ranCount : 0;
-      const finalScore = Math.round(execRate * avgQ);
-      finishStageScreen({
-        chapter: 3, stage: '3.4', title: '۳.۴ ساختن عادت روراستی', score: finalScore,
-        revealText: `توی ${ranCount} دست از ۵ دست عادتت رو اجرا کردی! عادت خوب یعنی حتی وقتی برنده می‌شی هم روراست بررسی کنی چقدرش شانس بوده.`,
+    document.getElementById('b3-sub').onclick = () => {
+      const calcPart = (k) => {
+        const val = splits[k];
+        const [lo, hi] = ref[k];
+        if (val >= lo && val <= hi) return 25;
+        const dist = val < lo ? (lo - val) : (val - hi);
+        return Math.max(0, 25 - 2 * dist);
+      };
+      const score = Math.round(calcPart('luck') + calcPart('self') + calcPart('others') + calcPart('info'));
+      const passed = score >= 55;
+
+      store.state.ch3CafeSplits = { ...splits };
+      store.recordBossResult(3, score, passed);
+
+      finishV2Stage({
+        chapter: 3,
+        stage: 'boss',
+        cardId: 'boss3',
+        title: 'پرونده‌ی خودم',
+        score,
+        passed,
+        axis: 'SSI',
+        reflectionText: `دفتر قدیمی می‌گفت: «کاملاً بدشانسی بود!» (۱۰۰٪ شانس). تو سهم شانس را ${splits.luck}٪ و تصمیم خودت را ${splits.self}٪ دیدی.`,
+        revealHtml: passed
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۳ آزاد شد!</b> پاسخ در دفترت برای مقایسه‌ی آخر در برج ذخیره شد.</div>`
+          : `<div class="feedback-banner" style="margin:0">بازه واقعی شانس و تصمیم خودت هر کدام بین ۳۰ تا ۵۰٪ است.</div>`,
+        onReplay: () => runCh3Boss(assistMode, onDone),
         onDone
       });
-      return;
-    }
-
-    const won = rng.chance(0.55);
-    const actualLuck = rng.chance(0.5);
-    ui.openModal(`
-      <div class="modal-header"><div class="modal-title">🎴 دست ${hand + 1} از ۵ — ${won ? 'بردی!' : 'باختی!'}</div></div>
-      <div class="card-box">
-        <p>${won ? 'با اینکه دوتا تصمیم عجولانه گرفتی، کارتِ آخر به نفعت اومد و بردی!' : 'همه‌ی کارها رو درست انجام دادی ولی حریف یه کارت شانسیِ عجیب رو کرد و باختی!'}</p>
-        <p style="margin-top:8px;color:#ffd166">🐱 <strong>میو میگه:</strong> الان نوبت روال «${pickedRoutine.title}» هست! چیکار می‌کنی؟</p>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="choice-btn btn-ok" id="hb-run-good">✓ با صداقت بررسی می‌کنم: نقش شانس زیاد بود و جای بهتر شدن تصمیم هم هست</button>
-        <button class="choice-btn" id="hb-run-bad">✓ توجیه می‌کنم: نتیجه صددرصد کار مهارت من / تقصیر میز بود!</button>
-        <button class="choice-btn btn-danger" id="hb-skip">⏭️ رد کردن (حوصله ندارم، برم دست بعدی)</button>
-      </div>
-    `);
-    document.getElementById('hb-run-good').onclick = () => {
-      ranCount++;
-      qualSum += pickedRoutine.good ? 100 : 50;
-      audio.playSfx('star');
-      ui.toast('⭐ آفرین! ستاره‌ی صداقت گرفتی');
-      hand++; renderHand();
-    };
-    document.getElementById('hb-run-bad').onclick = () => {
-      ranCount++;
-      qualSum += actualLuck ? 45 : 70;
-      hand++; renderHand();
-    };
-    document.getElementById('hb-skip').onclick = () => {
-      ui.toast('عادت رو رد کردی، پس ستاره‌ی صداقتی اضافه نشد.');
-      hand++; renderHand();
-    };
-  };
-  renderPick();
-}
-
-function runCh3Boss(facts, assistMode, onDone) {
-  let luck = 25, self = 25, others = 25, info = 25;
-  const bands = { luck: [30, 50], self: [30, 50], others: [5, 15], info: [10, 25] };
-
-  const render = () => {
-    const sum = luck + self + others + info;
-    const valid = sum === 100;
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">👑 آزمون بزرگ فصل ۳: ریشه‌یابی شکست کافه</div>
-          <div class="modal-subtitle">نیکی دفتر قدیمی‌ات رو پیدا کرده! تو نوشته بودی «همه‌ش بدشانسی بود!» — حالا منصفانه تقسیمش کن.</div>
-        </div>
-        <button class="btn btn-sm" id="b3-x">خروج</button>
-      </div>
-      ${howtoBox('۸ تا واقعیت پایین درباره‌ی شکست کافه معلومه. این ۴ تا خط‌کش رو طوری تنظیم کن که <b>جمع همه‌شون دقیقاً بشه ۱۰۰</b> و سهم واقعی هر عامل (شانس، تصمیم خودت، بقیه و اطلاعات کم) منصفانه دربیاد.')}
-      <div class="card-box">
-        <strong>واقعیت‌های معلوم کافه:</strong>
-        <div style="font-size:12px;color:#b6c2dc;margin-top:4px">${facts.join(' • ')}</div>
-        ${assistMode ? '<div style="margin-top:6px;color:#fde68a;font-size:12px">💡 راهنمای کمکی: شانس حدود ۳۰ تا ۵۰، تصمیم خودت ۳۰ تا ۵۰، بقیه ۵ تا ۱۵، اطلاعات کم ۱۰ تا ۲۵ بذار.</div>' : ''}
-      </div>
-      <div class="card-box">
-        <div class="slider-row"><span>🎲 شانس (کار شهرداری):</span><input type="range" id="d-luck" min="0" max="100" value="${luck}" /><b>${luck}</b></div>
-        <div class="slider-row"><span>🧑 تصمیم‌های خودت:</span><input type="range" id="d-self" min="0" max="100" value="${self}" /><b>${self}</b></div>
-        <div class="slider-row"><span>👥 تصمیم دیگران:</span><input type="range" id="d-oth" min="0" max="100" value="${others}" /><b>${others}</b></div>
-        <div class="slider-row"><span>❓ اطلاعاتی که اون روز نداشتی:</span><input type="range" id="d-info" min="0" max="100" value="${info}" /><b>${info}</b></div>
-        <div style="margin-top:8px;font-weight:800;color:${valid ? '#38c172' : '#ef5753'}">جمع کل: ${sum} از ۱۰۰ ${valid ? '✓ عالی، آماده ثبته' : '(جمع باید دقیقاً بشه ۱۰۰!)'}</div>
-      </div>
-      <button class="btn btn-primary" id="b3-go" ${valid ? '' : 'disabled'}>ثبت تقسیم‌بندی صادقانه ◀</button>
-    `);
-
-    document.getElementById('b3-x').onclick = () => ui.closeModal();
-    const hook = (id, setter) => {
-      document.getElementById(id).oninput = (e) => { setter(Number(e.target.value)); render(); };
-    };
-    hook('d-luck', v => { luck = v; });
-    hook('d-self', v => { self = v; });
-    hook('d-oth', v => { others = v; });
-    hook('d-info', v => { info = v; });
-
-    document.getElementById('b3-go').onclick = () => {
-      const scoreBand = (val, [lo, hi]) => {
-        if (val >= lo && val <= hi) return 25;
-        const dist = val < lo ? lo - val : val - hi;
-        return Math.max(0, 25 - dist);
-      };
-      const score = scoreBand(luck, bands.luck) + scoreBand(self, bands.self) + scoreBand(others, bands.others) + scoreBand(info, bands.info);
-      const passed = score >= 65;
-      store.state.ch3BossSplits = { luck, self, others, info };
-      store.recordBossResult(3, score, passed);
-      ui.refreshHUD();
-      audio.playSfx(passed ? 'star' : 'fail');
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">${passed ? '✨ دمت گرم! کاملاً منصفانه تحلیل کردی' : '⚖️ تقسیم‌بندی خیلی یک‌طرفه‌ست'}</div></div>
-        <div class="feedback-banner ${passed ? 'good' : 'bad'}">
-          <p>نمره‌ی تقسیم عادلانه: <b>${score} از ۱۰۰</b></p>
-          ${passed
-            ? '<p style="margin-top:6px">نیکی دفتر قدیمی‌ات رو نشونت می‌ده؛ همون موقع نوشته بودی «کاملاً بدشانسی بود!» تا تقصیر رو گردن نگیری.<br/>🧩 <strong>سرنخ ۳ از گذشته‌ی کافه:</strong> «بعد از باخت، خودت رو با روایت «همه‌ش بدشانسی بود» گول زدی.»<br/>🃏 کارت راهنمای فصل ۳ هم باز شد!</p>'
-            : '<p style="margin-top:6px">همه‌چی رو گردن یه چیز ننداز! هم شهرداری بدشانسی آورد و هم خودت بی‌برنامه بودی. یه بار دیگه امتحان کن.</p>'
-          }
-        </div>
-        <button class="btn btn-primary" id="b3-end">ادامه ◀</button>
-      `);
-      document.getElementById('b3-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
     };
   };
   render();

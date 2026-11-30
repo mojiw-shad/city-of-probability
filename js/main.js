@@ -5,7 +5,7 @@ import { audio } from './audio.js';
 import { ui, COIN_HTML } from './ui.js';
 import { preloadSprites } from './pixelArt.js';
 import { WorldEngine } from './worldEngine.js';
-import { startPrologueFlow, openProloguePoker } from './minigames/prologue.js';
+import { startPrologueFlow, openProloguePoker, openCharacterCreator } from './minigames/prologue.js';
 import { launchCh1Stage } from './minigames/ch1.js';
 import { launchCh2Stage } from './minigames/ch2.js';
 import { launchCh3Stage } from './minigames/ch3.js';
@@ -122,6 +122,7 @@ function initPWA() {
 async function preloadGameData() {
   const files = {
     claims: 'data/claims.json',
+    concepts: 'data/concepts.json',
     ch1: 'data/chapter1.json',
     ch2: 'data/chapter2.json',
     ch3: 'data/chapter3.json',
@@ -149,7 +150,7 @@ function showTitleScreen() {
   ui.openModal(`
     <div class="title-hero">
       <img src="assets/icons/icon-192.png" class="title-logo-img" alt="City of Bets" />
-      <h1 class="title-logo">شهر احتمال <span style="font-size:15px;color:#cbd5e1">(City of Bets)</span></h1>
+      <h1 class="title-logo">شهر احتمال <span style="font-size:14px;color:#cbd5e1">(نسخه‌ی ۲)</span></h1>
     </div>
 
     <div class="intro-pitch-box">
@@ -167,9 +168,9 @@ function showTitleScreen() {
       ${slots.map(sl => `
         <div class="slot-card">
           <div>
-            <strong>خانه‌ی ذخیره ${sl.slot + 1} ${sl.empty ? '(خالی)' : `— ★ ${sl.stars}/18 | ${COIN_HTML} ${sl.coins}`}</strong>
+            <strong>خانه‌ی ذخیره ${sl.slot + 1} ${sl.empty ? '(خالی)' : `— ★ ${sl.stars}/18 | 🃏 ${sl.cards || 0}/32 | ${COIN_HTML} ${sl.coins}`}</strong>
             <div style="font-size:12px;color:#b6c2dc">
-              ${sl.empty ? 'شروع از ایستگاه قطار (انتخاب کاراکتر + ۳ سوال کوتاه + تور راهنما)' : `${sl.prologueDone ? 'وارد شهر شده' : 'هنوز در ایستگاه قطار'}${sl.ending ? ` | پایان بازی: ${sl.ending}` : ''}`}
+              ${sl.empty ? 'شروع فوری در کمتر از ۲۰ ثانیه' : `${sl.prologueDone ? 'وارد شهر شده' : 'در ایستگاه قطار'}${sl.ending ? ` | پایان: ${sl.ending}` : ''}`}
             </div>
           </div>
           <div style="display:flex;gap:8px">
@@ -183,7 +184,7 @@ function showTitleScreen() {
     </div>
 
     <div class="card-box" style="font-size:12.5px;line-height:1.9;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div><strong>🎮 کنترل‌ها:</strong> حرکت: جهت / WASD / لمس • تعامل: <b>E</b> یا <b>Space</b> • نقشه: <b>M</b> • پرونده: <b>C</b> • منو: <b>Esc</b></div>
+      <div><strong>🎮 کنترل‌ها:</strong> جهت / WASD / لمس • تعامل: <b>E</b> • نقشه: <b>M</b> • کدکس: <b>B</b> • پرونده: <b>C</b></div>
       <button class="btn btn-sm" data-share-game>📤 معرفی بازی به دوستان</button>
     </div>
   `, 'title');
@@ -193,8 +194,8 @@ function showTitleScreen() {
   document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
     const idx = Number(b.dataset.play);
     audio.ensureCtx();
-    store.loadSlot(idx);
-    startSession();
+    const res = store.loadSlot(idx);
+    startSession(!!res?.isExisting);
   });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const idx = Number(b.dataset.del);
@@ -203,18 +204,23 @@ function showTitleScreen() {
   });
 }
 
-function startSession() {
+function startSession(isExisting = false) {
   ui.closeModal();
   if (world) world.paused = false;
   ui.refreshHUD();
   audio.startMusic(store.state.worldPos?.map === 'overworld' ? 'plaza' : 'station');
-  const pos = store.state.worldPos || { map: 'station', x: 7, y: 8 };
+  const pos = store.state.worldPos || { map: 'station', x: 9, y: 8 };
   world.setMap(pos.map, pos.x, pos.y);
 
   if (!store.state.prologueDone && store.state.prologueStage === 0) {
     startPrologueFlow(world);
-  } else if (store.state.prologueDone && !store.state.tourDone) {
-    setTimeout(() => ui.startQuickTour(), 350);
+  } else if (isExisting && store.state.prologueDone) {
+    setTimeout(() => {
+      ui.showReturnCard((goal) => {
+        world.setMap(goal.mapId, goal.spawnX, goal.spawnY);
+        ui.refreshHUD();
+      });
+    }, 250);
   }
 }
 
@@ -238,11 +244,11 @@ function handleWorldInteraction(target) {
     return;
   }
   if (target.type === 'shelf_guides') {
-    ui.openGuideCards();
+    ui.openCodex();
     return;
   }
   if (target.type === 'prologue_poker') {
-    if (!store.state.pretest?.done) startPrologueFlow(world);
+    if (!store.state.prologueDone) startPrologueFlow(world);
     else openProloguePoker(world);
     return;
   }
@@ -309,8 +315,8 @@ function openGroupHintOverlay() {
 
 function toggleOverlay(code) {
   if (ui.activeModalType === 'title') return;
-  if (ui.isModalOpen() && ui.activeModalType === 'gameplay') {
-    ui.toast('اول مرحله‌ی فعلی رو تموم کن یا ببند.');
+  if (ui.isModalOpen() && (ui.activeModalType === 'gameplay' || ui.activeModalType === 'game') && code !== 'ESC') {
+    ui.toast('اول بازی فعلی را ببند یا تمام کن.');
     return;
   }
 
@@ -319,7 +325,7 @@ function toggleOverlay(code) {
     else ui.openJournal();
   } else if (code === 'B') {
     if (ui.activeModalType === 'guides') ui.closeModal();
-    else ui.openGuideCards();
+    else ui.openCodex();
   } else if (code === 'M') {
     if (ui.activeModalType === 'map') ui.closeModal();
     else ui.openCityMap((m, x, y) => {
@@ -340,7 +346,11 @@ function toggleOverlay(code) {
         onReport: () => ui.openLearningReport(),
         onTitle: () => showTitleScreen(),
         onInstallApp: () => showPWABanner(true),
-        onTour: () => ui.startQuickTour()
+        onContinueStory: (goal) => {
+          world.setMap(goal.mapId, goal.spawnX, goal.spawnY);
+          ui.refreshHUD();
+        },
+        onCustomize: () => openCharacterCreator(() => ui.refreshHUD())
       });
     }
   } else if (code === 'H') {

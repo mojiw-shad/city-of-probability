@@ -1,10 +1,11 @@
-const CACHE_NAME = 'city-of-bets-v1';
+const CACHE_NAME = 'city-of-bets-v2';
 const CORE_SHELL = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
   './favicon.ico',
+  './data/concepts.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',

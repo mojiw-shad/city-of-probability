@@ -1326,3 +1326,435 @@ input, textarea {
   -webkit-touch-callout: default;
   word-break: break-all;
 }
+
+
+/* ======================== v2.0 DESIGN SYSTEM ======================== */
+body.large-text {
+  font-size: 112%;
+}
+
+/* 10 Domain Palettes (Sec 10) */
+[data-domain="football"] { --dom-accent: #38c172; --dom-bg: linear-gradient(160deg, #0d2618, #0f172a); --dom-border: #2f855a; }
+[data-domain="market"]   { --dom-accent: #38bdf8; --dom-bg: linear-gradient(160deg, #0b162e, #090d1a); --dom-border: #2b6cb0; }
+[data-domain="whatsapp"] { --dom-accent: #25d366; --dom-bg: linear-gradient(160deg, #0b241d, #111b21); --dom-border: #128c7e; }
+[data-domain="cooking"]  { --dom-accent: #f6ad55; --dom-bg: linear-gradient(160deg, #2b1a10, #161012); --dom-border: #9c5b2b; }
+[data-domain="nursing"]  { --dom-accent: #63b3ed; --dom-bg: linear-gradient(160deg, #102436, #0f172a); --dom-border: #4299e1; }
+[data-domain="mountain"] { --dom-accent: #7fd3ed; --dom-bg: linear-gradient(160deg, #12263a, #1d3557); --dom-border: #457b9d; }
+[data-domain="ludo"]     { --dom-accent: #f4b942; --dom-bg: linear-gradient(160deg, #2d1e12, #1a120b); --dom-border: #8c5a37; }
+[data-domain="court"]    { --dom-accent: #e8a838; --dom-bg: linear-gradient(160deg, #10241c, #0c1714); --dom-border: #2f6b4e; }
+[data-domain="cafe"]     { --dom-accent: #ffd166; --dom-bg: linear-gradient(160deg, #241436, #140b22); --dom-border: #76449e; }
+[data-domain="clock"]    { --dom-accent: #4fd1c5; --dom-bg: linear-gradient(160deg, #0f2529, #0a1418); --dom-border: #2c7a7b; }
+
+/* Full-Screen Game Shell (Sec 7.1) */
+.modal-layer.game-shell-mode {
+  padding: 0;
+  background: var(--bg-deep);
+}
+
+.modal-layer.game-shell-mode .modal-card {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  padding: 0;
+  background: var(--dom-bg, var(--panel-bg));
+  display: flex;
+  flex-direction: column;
+}
+
+.game-shell {
+  width: 100%;
+  max-width: 760px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+}
+
+.game-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: rgba(11, 16, 28, 0.85);
+  border: 1.5px solid var(--dom-border, var(--panel-border));
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+/* Force top-left physical position for ? button even in RTL (Sec 5.3) */
+.game-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.game-help-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--dom-accent, var(--accent));
+  background: #1b253f;
+  color: var(--dom-accent, var(--accent-strong));
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.game-exit-mini {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #ef5753;
+  background: rgba(124, 35, 35, 0.4);
+  color: #fecaca;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.game-task-line {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  min-width: 0;
+  flex: 1;
+}
+
+.game-progress-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.game-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #334155;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.game-dot.done { background: #38c172; }
+.game-dot.active { background: var(--dom-accent, var(--accent)); transform: scale(1.28); }
+
+.game-stage-area {
+  flex: 1 1 auto;
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+}
+
+.game-bottom-bar {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.game-primary-btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 12px;
+  background: var(--dom-accent, var(--accent));
+  color: #0f172a;
+  border: 2px solid #fff3c4;
+}
+
+/* Instant visual feedback + Haptics helpers */
+.flash-ok { animation: pulse-ok 0.28s ease; }
+.flash-warn { animation: shake-soft 0.28s ease; }
+
+@keyframes pulse-ok {
+  0% { box-shadow: 0 0 0 0 rgba(56, 193, 114, 0.7); }
+  100% { box-shadow: 0 0 0 12px rgba(56, 193, 114, 0); }
+}
+
+@keyframes shake-soft {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes card-flip-in {
+  0% { transform: perspective(700px) rotateY(70deg) scale(0.94); opacity: 0.4; }
+  100% { transform: perspective(700px) rotateY(0deg) scale(1); opacity: 1; }
+}
+
+/* Concept Card & Big Sentence Card (Sec 5 & 6) */
+.concept-card-view {
+  background: rgba(12, 18, 32, 0.92);
+  border: 2px solid var(--dom-accent, var(--accent));
+  border-radius: 16px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.concept-icon-xl {
+  font-size: 46px;
+  line-height: 1.1;
+}
+
+.concept-en-sub {
+  font-size: 11.5px;
+  color: #94a3b8;
+  direction: ltr;
+  letter-spacing: 0.3px;
+}
+
+.concept-pill-row {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 8px 12px;
+  text-align: right;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.big-sentence-card {
+  animation: card-flip-in 0.48s ease-out;
+  background: linear-gradient(145deg, #1b2848, #0f172a);
+  border: 3px solid var(--accent);
+  border-radius: 18px;
+  padding: 20px 16px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(244, 185, 66, 0.25);
+}
+
+.big-sentence-text {
+  font-size: clamp(28px, 6.2vw, 34px);
+  font-weight: 800;
+  line-height: 1.45;
+  color: #fff7d6;
+  margin: 10px 0 6px;
+}
+
+.skill-bars-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.skill-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.skill-bar-label {
+  width: 118px;
+  flex-shrink: 0;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.skill-bar-track {
+  flex: 1;
+  height: 10px;
+  background: #0b101d;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.skill-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #38c172);
+  transition: width 0.35s ease;
+}
+
+.skill-bar-num {
+  width: 34px;
+  text-align: left;
+  font-weight: 800;
+  color: var(--accent-strong);
+}
+
+/* Help (?) Bottom Sheet Drawer */
+.help-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 15, 0.72);
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.help-drawer {
+  width: min(640px, 100%);
+  background: #141c30;
+  border-top: 2.5px solid var(--accent);
+  border-radius: 18px 18px 0 0;
+  padding: 16px 18px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.75);
+}
+
+/* Swipe Cards & Meow Corner */
+.swipe-card {
+  background: #11192e;
+  border: 2px solid var(--dom-border, var(--panel-border));
+  border-radius: 16px;
+  padding: 16px;
+  touch-action: pan-y;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.comic-3panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.comic-panel {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.comic-panel .cp-ico {
+  font-size: 24px;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.meow-corner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #475569;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #fde68a;
+  align-self: flex-start;
+}
+
+.gesture-hint-toast {
+  background: rgba(244, 185, 66, 0.2);
+  border: 1px solid var(--accent);
+  color: #fef08a;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Codex Grid */
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+.codex-tile {
+  background: #101728;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.codex-tile.locked {
+  border-color: #334155;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+/* WhatsApp falling chat stage */
+.wa-chat-feed {
+  background: #0b141a;
+  border: 1.5px solid #128c7e;
+  border-radius: 14px;
+  padding: 10px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wa-bubble {
+  background: #1f2c34;
+  border-radius: 12px;
+  padding: 10px 12px;
+  border-right: 4px solid #25d366;
+}
+
+.wa-forward-zone {
+  background: rgba(239, 87, 83, 0.16);
+  border: 1.5px dashed #ef5753;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: #fecaca;
+}
+
+.hud-case-pill {
+  color: #fde68a;
+  border-color: rgba(244, 185, 66, 0.55);
+}
+
+.ctx-tool-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 14;
+  background: rgba(14, 116, 144, 0.94);
+  color: #f0f9ff;
+  border: 1.5px solid #38bdf8;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}

@@ -13,13 +13,14 @@ export function mulberry32(seed) {
   };
 }
 
-export function createRng(label, seedInput) {
+export function createRng(label, seedInput, opts = {}) {
   const seed = typeof seedInput === 'number'
     ? (seedInput >>> 0)
     : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
   seedLog.push({
     label,
     seed,
+    curated: !!opts.curated,
     time: new Date().toISOString()
   });
   if (seedLog.length > 60) seedLog.shift();

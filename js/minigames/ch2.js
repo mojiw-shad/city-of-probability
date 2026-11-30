@@ -1,449 +1,713 @@
-// Chapter 2: Radio Certainty & Stadium — Beginner How-To Guides + Everyday Persian
-import { store, calcCAL, calcIntervalScore, normalizeNum } from '../store.js';
+// Chapter 2 v2: 2.1 Family WhatsApp, 2.2 VAR Referee, 2.3 Weekly Bet Card, 2.4 Basket Range, 2.card Blind Spot, Boss Auction
+import { store, calcCAL, normalizeNum } from '../store.js';
 import { createRng } from '../rng.js';
 import { audio } from '../audio.js';
-import { ui } from '../ui.js';
-import { howtoBox, finishStageScreen, checkAssistOffer } from './common.js';
+import { ui, COIN_HTML } from '../ui.js';
+import {
+  showConceptCard,
+  openGameShell,
+  finishV2Stage,
+  vibrateFeedback,
+  checkAssistOffer
+} from './common.js';
 
-export function ensureCh2Survey(onReady) {
-  if (store.state.ch2SurveyChoice) {
-    onReady();
-    return;
-  }
-  const items = window.GAME_DATA.ch2.survey;
+export function launchCh2Stage(stage, onDone) {
+  if (stage === '2.1') showConceptCard('2.1', () => runStage2_1(onDone));
+  else if (stage === '2.2') showConceptCard('2.2', () => runStage2_2(onDone));
+  else if (stage === '2.3') showConceptCard('2.3', () => runStage2_3(onDone));
+  else if (stage === '2.4') showConceptCard('2.4', () => runStage2_4(onDone));
+  else if (stage === '2.card') runBlindSpotCard(onDone);
+  else if (stage === 'boss') checkAssistOffer(2, (assist) => showConceptCard('boss2', () => runCh2Boss(assist, onDone)));
+}
+
+// 2.1 Family WhatsApp: 10 falling messages (4-6 false), 5 Check energy, tag or let forward (Sec 12.1)
+function runStage2_1(onDone) {
+  const pool = window.GAME_DATA.ch2.whatsapp_pool || [];
+  const rng = createRng('ch2_whatsapp');
+  const falseCount = rng.int(4, 6);
+  const falses = rng.shuffle(pool.filter(x => !x.truth)).slice(0, falseCount);
+  const trues = rng.shuffle(pool.filter(x => x.truth)).slice(0, 10 - falseCount);
+  const msgs = rng.shuffle([...falses, ...trues]);
+
   let idx = 0;
-  const picks = {};
-  const render = () => {
-    if (idx >= items.length) {
-      store.state.ch2SurveyChoice = picks;
-      store.save();
-      onReady();
-      return;
-    }
-    const q = items[idx];
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">📋 نظر شخصی تو چیه؟ (${idx + 1}/${items.length})</div>
-          <div class="modal-subtitle">۳ تا سوال کوتاه قبل از ورود به رادیو (بدون نمره)</div>
-        </div>
-      </div>
-      <div class="card-box"><p>${q.question}</p></div>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-primary" style="flex:1" id="sv-a">${q.optA}</button>
-        <button class="btn" style="flex:1" id="sv-b">${q.optB}</button>
-      </div>
-    `);
-    document.getElementById('sv-a').onclick = () => { picks[q.topic] = 'A'; idx++; render(); };
-    document.getElementById('sv-b').onclick = () => { picks[q.topic] = 'B'; idx++; render(); };
+  let energy = 5;
+  let points = 0;
+  let falseForwarded = 0;
+  let paused = false;
+  let timerId = null;
+
+  const stopTimer = () => {
+    if (timerId) { clearInterval(timerId); timerId = null; }
   };
-  render();
-}
 
-export function launchCh2Stage(stageId, onDone) {
-  const data = window.GAME_DATA.ch2;
-  ensureCh2Survey(() => {
-    if (stageId === '2.1') runStage2_1(data.radio_2_1, onDone);
-    else if (stageId === '2.2') runStage2_2(data.stadium_2_2, onDone);
-    else if (stageId === '2.3') runStage2_3(data.belief_lab_2_3, onDone);
-    else if (stageId === '2.4') runStage2_4(data.blind_spot_2_4, onDone);
-    else if (stageId === '2.5') runStage2_5(data.intervals_2_5, onDone);
-    else if (stageId === 'boss') checkAssistOffer(2, (assist) => runCh2Boss(data.boss_debate, assist, onDone));
-  });
-}
-
-function runStage2_1(pool, onDone) {
-  const rng = createRng('ch2_radio');
-  const trues = rng.shuffle(pool.filter(x => x.truth)).slice(0, 5);
-  const falses = rng.shuffle(pool.filter(x => !x.truth)).slice(0, 5);
-  const claims = rng.shuffle([...trues, ...falses]);
-
-  let idx = 0, energy = 5, timerId = null;
-  const results = [];
-
-  const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
-
-  const render = () => {
+  const renderMsg = () => {
     stopTimer();
-    if (idx >= claims.length) {
-      let okCount = 0, liesAccepted = 0, truthsQuarantined = 0;
-      results.forEach(r => {
-        if (!r.item.truth && r.quarantined) okCount++;
-        else if (r.item.truth && !r.quarantined) okCount++;
-        else if (!r.item.truth && !r.quarantined) liesAccepted++;
-        else if (r.item.truth && r.quarantined) truthsQuarantined++;
-      });
-      const score = Math.round((okCount / claims.length) * 100);
-      finishStageScreen({
-        chapter: 2, stage: '2.1', title: '۲.۱ استودیو رادیو (خبر راست یا شایعه؟)', score,
-        revealText: `${liesAccepted} دروغ رو بی‌بررسی باور کردی و ${truthsQuarantined} خبرِ درست رو الکی نگه داشتی! مغز ما عادت داره اول هر چی می‌شنوه باور کنه؛ باید انرژی شک کردن رو بذاری سر چیزهای مشکوک.`,
-        onDone
+    if (idx >= msgs.length) {
+      const score = Math.round((points / msgs.length) * 100);
+      finishV2Stage({
+        chapter: 2,
+        stage: '2.1',
+        cardId: '2.1',
+        title: 'گروه واتساپ خانوادگی',
+        score,
+        axis: 'SBI',
+        reflectionText: `${falseForwarded} شایعه از دستت در رفت و فوروارد شد (${5 - energy} بار دکمه‌ی چک را زدی).`,
+        onReplay: () => runStage2_1(onDone),
+        onNext: () => showConceptCard('2.2', () => runStage2_2(onDone)),
+        onDone: () => { stopTimer(); if (onDone) onDone(); }
       });
       return;
     }
 
-    const item = claims[idx];
-    let left = 4;
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">📻 ۲.۱ پخش زنده‌ی رادیو — خبر ${idx + 1} از ۱۰</div>
-          <div class="modal-subtitle">⚡ انرژی شک باقی‌مانده: ${energy} از ۵ | اگه ۴ ثانیه صبر کنی خودکار باور می‌شه!</div>
+    const m = msgs[idx];
+    let msLeft = 4000;
+    paused = false;
+
+    const shell = openGameShell({
+      cardId: '2.1',
+      taskText: 'اگر مشکوک است «چک» بزن، وگرنه فوروارد می‌شود',
+      step: idx + 1,
+      totalSteps: msgs.length,
+      domain: 'whatsapp',
+      meowMood: `⚡ انرژی چک: ${energy}/5`,
+      gestureType: 'timing',
+      gestureHint: 'روی «🛡️ چک و قرنطینه» بزن قبل از اینکه به خط قرمز برسد!',
+      bodyHtml: `
+        <div class="wa-chat-feed">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#86efac">
+            <span>👤 ${m.sender}</span>
+            <span>⚡ انرژی: ${energy} از ۵</span>
+          </div>
+          <div class="wa-bubble" id="wa-bubble" style="transition:transform 0.25s linear">
+            <p style="font-size:15px;font-weight:700;line-height:1.65">"${m.text}"</p>
+          </div>
+          <div id="wa-check-zone" class="hidden"></div>
+          <div class="wa-forward-zone" id="wa-fz">
+            ⏳ فوروارد به همه در <b id="wa-sec">4.0</b> ثانیه...
+          </div>
         </div>
-        <button class="btn btn-sm" id="r-exit">خروج</button>
-      </div>
-      ${howtoBox('هر خبر فقط ۴ ثانیه وقت داره! اگه فکر می‌کنی مشکوک و دروغه، زود دکمه‌ی «شک می‌کنم و جلوش رو می‌گیرم» رو بزن (فقط ۵ بار می‌تونی شک کنی!). اگه درسته بذار رد شه یا «قبول می‌کنم» رو بزن.')}
-      <div class="card-box" style="text-align:center">
-        <span class="pill-badge pill-warn" id="r-countdown">ثبت خودکار به عنوان حقیقت در ${left} ثانیه...</span>
-        <p style="font-size:16px;font-weight:700;margin-top:10px">"${item.text}"</p>
-      </div>
-      <div class="slider-row">
-        <span>اگه شک می‌کنی، چند درصد احتمال می‌دی درست باشه؟</span>
-        <input type="range" id="r-p" min="5" max="95" value="50" oninput="document.getElementById('r-pv').textContent=this.value+'٪'" />
-        <b id="r-pv">50٪</b>
-      </div>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-primary" style="flex:1" id="r-quar" ${energy <= 0 ? 'disabled' : ''}>🛡️ مشکوکه! جلوش رو بگیر (-۱ انرژی)</button>
-        <button class="btn" style="flex:1" id="r-pass">درسته، قبولش کن</button>
-      </div>
-    `);
-    document.getElementById('r-exit').onclick = () => { stopTimer(); ui.closeModal(); };
-    document.getElementById('r-quar').onclick = () => {
-      if (energy <= 0) return;
+      `,
+      footerHtml: `
+        <button class="btn game-primary-btn" style="flex:2;background:#25d366" id="wa-chk" ${energy <= 0 ? 'disabled' : ''}>🛡️ چک و قرنطینه (-۱ انرژی)</button>
+        <button class="btn" style="flex:1;min-height:50px" id="wa-fwd">بگذار برود ⏭️</button>
+      `,
+      onExit: stopTimer
+    });
+
+    const handleAutoForward = () => {
+      stopTimer();
+      if (m.truth) {
+        points += 1;
+        vibrateFeedback(true);
+        audio.playSfx('click');
+      } else {
+        falseForwarded++;
+        vibrateFeedback(false);
+        audio.playSfx('fail');
+      }
+      idx++;
+      renderMsg();
+    };
+
+    timerId = setInterval(() => {
+      if (paused) return;
+      msLeft -= 100;
+      const pct = (4000 - msLeft) / 4000;
+      const bub = document.getElementById('wa-bubble');
+      const secEl = document.getElementById('wa-sec');
+      if (bub) bub.style.transform = `translateY(${Math.round(pct * 26)}px)`;
+      if (secEl) secEl.textContent = (Math.max(0, msLeft) / 1000).toFixed(1);
+      if (msLeft <= 0) handleAutoForward();
+    }, 100);
+
+    document.getElementById('wa-fwd').onclick = handleAutoForward;
+    document.getElementById('wa-chk').onclick = () => {
+      if (energy <= 0 || paused) return;
+      paused = true;
       stopTimer();
       energy--;
-      const p = Number(document.getElementById('r-p').value) / 100;
-      store.addBet({ text: item.text, p, outcome: item.truth ? 1 : 0, chapter: 2 });
-      results.push({ item, quarantined: true });
-      idx++;
-      render();
+      audio.playSfx('click');
+      shell.setMeow('متوقف شد!', `انرژی: ${energy}/5`);
+      document.getElementById('wa-fz')?.classList.add('hidden');
+      const cz = document.getElementById('wa-check-zone');
+      cz.classList.remove('hidden');
+      cz.innerHTML = `<div class="feedback-banner info" style="margin:0;font-size:13px">پیام متوقف شد! برچسبش را بزن:</div>`;
+      document.getElementById('gs-bottom-bar').innerHTML = `
+        <button class="btn btn-sm" style="flex:1;min-height:48px;border-color:#ef5753" data-tag="false">احتمالاً دروغ (۸۰٪)</button>
+        <button class="btn btn-sm" style="flex:1;min-height:48px" data-tag="unsure">نمی‌دانم (۵۰٪)</button>
+        <button class="btn btn-sm" style="flex:1;min-height:48px;border-color:#38c172" data-tag="true">احتمالاً درست (۸۰٪)</button>
+      `;
+      document.querySelectorAll('[data-tag]').forEach(btn => {
+        btn.onclick = () => {
+          const tg = btn.dataset.tag;
+          if (tg === 'unsure') {
+            points += 0.5;
+            audio.playSfx('click');
+          } else {
+            const guessedTruth = tg === 'true';
+            const ok = guessedTruth === m.truth;
+            if (ok) points += 1;
+            vibrateFeedback(ok);
+            audio.playSfx(ok ? 'success' : 'fail');
+          }
+          idx++;
+          renderMsg();
+        };
+      });
     };
-    const acceptNow = () => {
-      stopTimer();
-      results.push({ item, quarantined: false });
-      idx++;
-      render();
-    };
-    document.getElementById('r-pass').onclick = acceptNow;
-    timerId = setInterval(() => {
-      left--;
-      const el = document.getElementById('r-countdown');
-      if (el) el.textContent = `ثبت خودکار به عنوان حقیقت در ${left} ثانیه...`;
-      if (left <= 0) acceptNow();
-    }, 1000);
   };
-  render();
+
+  renderMsg();
 }
 
-function runStage2_2(scenes, onDone) {
-  let team = null;
-  let phase = 'pick';
+// 2.2 VAR Referee: pick Red/Blue, Round 1 colored + crowd, Round 2 anonymized Team 1/2 (Sec 12.2)
+function runStage2_2(onDone) {
+  const clips = window.GAME_DATA.ch2.var_clips || [];
+  let myTeam = null; // 'red' | 'blue'
+  let round = 1; // 1 | 2
+  let deck = [];
   let idx = 0;
-  const coloredPicks = [];
-  const greyPicks = [];
+  let replayUsed = false;
+  const r1Calls = []; // { mirror_id, owner, foul }
+  const r2Calls = [];
 
-  const render = () => {
-    if (phase === 'pick') {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">⚽ ۲.۲ ورزشگاه: بازی فوتبال رو چطوری می‌بینی؟</div></div>
-        ${howtoBox('اول یکی از دوتا تیم قرمز یا آبی رو انتخاب کن که طرفدارش بشی. بعد ۸ تا صحنه‌ی مشکوک بازی رو قضاوت کن. آخرش یه بار دیگه همون صحنه‌ها رو با لباس بی‌رنگ (خاکستری) می‌بینی تا ببینی تعصب روی قضاوتت اثر داشته یا نه!')}
-        <p style="margin-bottom:12px">طرفدار کدوم تیم می‌شی؟</p>
-        <div style="display:flex;gap:12px">
-          <button class="btn btn-danger" style="flex:1" id="tm-red">🔴 تیم قرمز</button>
-          <button class="btn btn-primary" style="flex:1" id="tm-blue">🔵 تیم آبی</button>
+  const pickTeamScreen = () => {
+    openGameShell({
+      cardId: '2.2',
+      taskText: 'تیم محبوبت را انتخاب کن',
+      step: 1,
+      totalSteps: 13,
+      domain: 'football',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="font-size:40px">📺⚽</div>
+          <strong style="font-size:17px">اتاق داور ویدیویی (VAR)</strong>
+          <p style="font-size:13.5px;color:#cbd5e1">تیمت را انتخاب کن و در دو دور صحنه‌های مشکوک را قضاوت کن!</p>
         </div>
-      `);
-      document.getElementById('tm-red').onclick = () => { team = 'red'; phase = 'colored'; render(); };
-      document.getElementById('tm-blue').onclick = () => { team = 'blue'; phase = 'colored'; render(); };
+      `,
+      footerHtml: `
+        <button class="btn game-primary-btn" style="flex:1;background:#ef5753;color:#fff" id="var-red">🔴 تیم قرمز</button>
+        <button class="btn game-primary-btn" style="flex:1;background:#3b82f6;color:#fff" id="var-blue">🔵 تیم آبی</button>
+      `
+    });
+    const go = (team) => {
+      myTeam = team;
+      deck = createRng('var_r1').shuffle(clips);
+      idx = 0;
+      round = 1;
+      renderClip();
+    };
+    document.getElementById('var-red').onclick = () => go('red');
+    document.getElementById('var-blue').onclick = () => go('blue');
+  };
+
+  const renderClip = () => {
+    if (round === 1 && idx >= deck.length) {
+      round = 2;
+      idx = 0;
+      deck = createRng('var_r2').shuffle(clips);
+      openGameShell({
+        cardId: '2.2',
+        taskText: 'دور دوم: بدون رنگ تیم و صدای تماشاگر',
+        step: 7,
+        totalSteps: 13,
+        domain: 'football',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <div style="font-size:38px">⚖️🔇</div>
+            <strong>حالا همان صحنه‌ها با تیم «۱» و «۲» بی‌رنگ می‌آیند.</strong>
+          </div>
+        `,
+        footerHtml: `<button class="btn game-primary-btn" id="var-r2-go">شروع دور دوم ◀</button>`
+      });
+      document.getElementById('var-r2-go').onclick = () => renderClip();
       return;
     }
 
-    if (phase === 'colored') {
-      if (idx >= scenes.length) { phase = 'grey'; idx = 0; render(); return; }
-      const s = scenes[idx];
-      const txt = team === 'red' ? s.redText : s.blueText;
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">⚽ نوبت اول (به عنوان هوادار تیم ${team === 'red' ? 'قرمز' : 'آبی'}) — صحنه ${idx + 1}/8</div></div>
-        <div class="card-box"><p style="font-size:15px">${txt}</p></div>
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-ok" style="flex:1" id="sc-clean">سالم بود و خطایی نشد</button>
-          <button class="btn btn-danger" style="flex:1" id="sc-foul">خطا بود! داور باید سوت بزنه</button>
+    if (round === 2 && idx >= deck.length) {
+      const rival = myTeam === 'red' ? 'blue' : 'red';
+      const r1Own = r1Calls.filter(c => c.owner === myTeam && c.foul).length;
+      const r1Rival = r1Calls.filter(c => c.owner === rival && c.foul).length;
+      const r2Own = r2Calls.filter(c => c.owner === myTeam && c.foul).length;
+      const r2Rival = r2Calls.filter(c => c.owner === rival && c.foul).length;
+
+      const biasIdx = r1Rival - r1Own;
+      const score = Math.max(0, 100 - Math.abs(biasIdx) * 25);
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px">📊 مقایسه‌ی خطاهای اعلام‌شده:</div>
+          <div style="font-size:12.5px">دور ۱ (با رنگ تیم و تماشاگر): به ضرر تیم خودت <b>${r1Own}</b> خطا | علیه رقیب <b>${r1Rival}</b> خطا</div>
+          <div style="font-size:12.5px;margin-top:4px">دور ۲ (بی‌نام و بی‌رنگ): تیم ۱ <b>${r2Own}</b> خطا | تیم ۲ <b>${r2Rival}</b> خطا</div>
         </div>
-      `);
-      document.getElementById('sc-clean').onclick = () => { coloredPicks.push('clean'); idx++; render(); };
-      document.getElementById('sc-foul').onclick = () => { coloredPicks.push('foul'); idx++; render(); };
+      `;
+      finishV2Stage({
+        chapter: 2,
+        stage: '2.2',
+        cardId: '2.2',
+        title: 'داور VAR',
+        score,
+        axis: 'SBI',
+        reflectionText: `در دور اول علیه رقیب ${r1Rival} بار و علیه تیم خودت ${r1Own} بار خطا گرفتی (شاخص تعصب: ${biasIdx}).`,
+        revealHtml,
+        onReplay: () => runStage2_2(onDone),
+        onNext: () => showConceptCard('2.3', () => runStage2_3(onDone)),
+        onDone
+      });
       return;
     }
 
-    if (phase === 'grey') {
-      if (idx >= scenes.length) {
-        let diff = 0;
-        for (let i = 0; i < scenes.length; i++) if (coloredPicks[i] !== greyPicks[i]) diff++;
-        const score = Math.max(0, 100 - diff * 25);
-        finishStageScreen({
-          chapter: 2, stage: '2.2', title: '۲.۲ ورزشگاه — بازپخش بدون رنگ', score,
-          revealText: `توی ${diff} تا از ۸ صحنه نظرت بین حالت رنگی و بی‌رنگ عوض شد! وقتی طرفدار یه تیمی هستیم، ناخودآگاه خطاهای تیم خودمون رو عادی می‌بینیم.`,
-          onDone
-        });
+    const cl = deck[idx];
+    replayUsed = false;
+    const isAnon = round === 2;
+    const actorText = isAnon
+      ? `برخورد مبهم بین بازیکن «تیم ۱» و «تیم ۲» در محوطه!`
+      : cl.title;
+    const dotA = isAnon ? '#94a3b8' : (cl.teamA_foul_owner === 'red' ? '#ef5753' : '#3b82f6');
+    const dotB = isAnon ? '#e2e8f0' : (cl.teamA_foul_owner === 'red' ? '#3b82f6' : '#ef5753');
+
+    openGameShell({
+      cardId: '2.2',
+      taskText: isAnon ? 'دور ۲ (بی‌طرف): خطا بود؟' : 'دور ۱ (پخش زنده): خطا بود؟',
+      step: (round - 1) * 6 + idx + 1,
+      totalSteps: 12,
+      domain: 'football',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="font-size:12px;color:#fde68a">${isAnon ? '🔇 بدون رنگ و صدا' : '📣 صدای پرشور ورزشگاه'}</div>
+          <div id="var-pitch" style="height:86px;background:#14532d;border:2px solid #fff;border-radius:10px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:14px">
+            <span style="width:22px;height:22px;border-radius:50%;background:${dotA};border:2px solid #fff;display:inline-block"></span>
+            <span style="font-size:20px">💥⚽</span>
+            <span style="width:22px;height:22px;border-radius:50%;background:${dotB};border:2px solid #fff;display:inline-block"></span>
+          </div>
+          <p style="font-size:13.5px;line-height:1.65">${actorText}</p>
+          <button type="button" class="btn btn-sm" id="var-replay">🔁 بازپخش ۱ بار</button>
+        </div>
+      `,
+      footerHtml: `
+        <button class="btn game-primary-btn" style="flex:1;background:#ef5753;color:#fff" id="var-foul">🟨 خطا بود</button>
+        <button class="btn" style="flex:1;min-height:50px" id="var-clean">ادامه بازی (خطا نبود)</button>
+      `
+    });
+
+    document.getElementById('var-replay').onclick = () => {
+      if (replayUsed) return;
+      replayUsed = true;
+      const p = document.getElementById('var-pitch');
+      p?.classList.add('flash-warn');
+      audio.playSfx('click');
+      document.getElementById('var-replay').disabled = true;
+    };
+
+    const call = (foul) => {
+      audio.playSfx('click');
+      const entry = { mirror_id: cl.mirror_id, owner: cl.teamA_foul_owner, foul };
+      if (round === 1) r1Calls.push(entry);
+      else r2Calls.push(entry);
+      idx++;
+      renderClip();
+    };
+    document.getElementById('var-foul').onclick = () => call(true);
+    document.getElementById('var-clean').onclick = () => call(false);
+  };
+
+  pickTeamScreen();
+}
+
+// 2.3 Weekly Bet Card: 8 matches with 5-game forms, honest seeded p, confidence 50..100 step 5, 3-bucket calibration (Sec 12.3)
+function runStage2_3(onDone) {
+  const matches = window.GAME_DATA.ch2.league_matches || [];
+  const rng = createRng('weekly_bet_card');
+  let idx = 0;
+  let totalCoins = 0;
+  const userPicks = []; // { conf, win }
+
+  const renderMatch = () => {
+    if (idx >= matches.length) {
+      const score = calcCAL(userPicks.map(u => ({ p: u.conf / 100, outcome: u.win ? 1 : 0 })));
+      const buckets = [
+        { lbl: '۵۰ تا ۶۵٪', lo: 50, hi: 65, list: [] },
+        { lbl: '۷۰ تا ۸۵٪', lo: 70, hi: 85, list: [] },
+        { lbl: '۹۰ تا ۱۰۰٪', lo: 90, hi: 100, list: [] }
+      ];
+      userPicks.forEach(u => {
+        const b = buckets.find(bk => u.conf >= bk.lo && u.conf <= bk.hi);
+        if (b) b.list.push(u.win ? 1 : 0);
+      });
+
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px">📈 نمودار «گفتی» در برابر «واقعاً»:</div>
+          ${buckets.map(b => {
+            if (!b.list.length) return `<div style="font-size:12px;color:#94a3b8">${b.lbl}: بدون داده</div>`;
+            const wins = b.list.filter(x => x === 1).length;
+            const summary = b.list.length < 3
+              ? `${wins} برد از ${b.list.length} (نمونه‌ی کم: فقط الگو)`
+              : `${Math.round((wins / b.list.length) * 100)}٪ واقعاً درست (${wins}/${b.list.length})`;
+            return `<div style="font-size:12.5px;margin-bottom:3px">سطل <b>${b.lbl}</b>: ${summary}</div>`;
+          }).join('')}
+        </div>
+      `;
+
+      finishV2Stage({
+        chapter: 2,
+        stage: '2.3',
+        cardId: '2.3',
+        title: 'کارت پیش‌بینی هفته',
+        score,
+        axis: 'CAL',
+        reflectionText: `در ۸ مسابقه حدس زدی (نمره‌ی کالیبراسیون: ${score} از ۱۰۰).`,
+        revealHtml,
+        onReplay: () => runStage2_3(onDone),
+        onNext: () => showConceptCard('2.4', () => runStage2_4(onDone)),
+        onDone
+      });
+      return;
+    }
+
+    const m = matches[idx];
+    const wA = m.formA.reduce((a, b) => a + b, 0);
+    const wB = m.formB.reduce((a, b) => a + b, 0);
+    const pA = Math.max(0.15, Math.min(0.85, 0.5 + 0.06 * (wA - wB)));
+    let pickedSide = null;
+
+    openGameShell({
+      cardId: '2.3',
+      taskText: 'برنده‌ی مسابقه را بگو و اطمینانت را تنظیم کن',
+      step: idx + 1,
+      totalSteps: matches.length,
+      domain: 'football',
+      bodyHtml: `
+        <div class="grid-2">
+          <button type="button" class="card-box m-side" data-s="A" style="margin:0;cursor:pointer;text-align:center">
+            <div style="font-size:28px">${m.iconA}</div>
+            <strong>${m.teamA}</strong>
+            <div style="margin-top:6px;font-size:13px">${m.formA.map(v => v ? '✓' : '✗').join(' ')}</div>
+          </button>
+          <button type="button" class="card-box m-side" data-s="B" style="margin:0;cursor:pointer;text-align:center">
+            <div style="font-size:28px">${m.iconB}</div>
+            <strong>${m.teamB}</strong>
+            <div style="margin-top:6px;font-size:13px">${m.formB.map(v => v ? '✓' : '✗').join(' ')}</div>
+          </button>
+        </div>
+        <div class="card-box" style="margin:0">
+          <div class="slider-row">
+            <span>چند درصد مطمئنی؟</span>
+            <input type="range" id="lm-conf" min="50" max="100" step="5" value="70" />
+            <b id="lm-cv">70٪ (شرط ۴ سکه)</b>
+          </div>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="lm-go" disabled>ثبت پیش‌بینی و اجرای مسابقه ◀</button>`
+    });
+
+    const sl = document.getElementById('lm-conf');
+    const lbl = document.getElementById('lm-cv');
+    const goBtn = document.getElementById('lm-go');
+    sl.oninput = () => {
+      const stake = Math.round((Number(sl.value) - 50) / 5);
+      lbl.textContent = `${sl.value}٪ (شرط ${stake} سکه)`;
+    };
+    document.querySelectorAll('.m-side').forEach(card => {
+      card.onclick = () => {
+        pickedSide = card.dataset.s;
+        document.querySelectorAll('.m-side').forEach(x => { x.style.borderColor = ''; });
+        card.style.borderColor = 'var(--accent)';
+        goBtn.disabled = false;
+      };
+    });
+
+    goBtn.onclick = () => {
+      const conf = Number(sl.value);
+      const aWins = rng.chance(pA);
+      const userRight = (pickedSide === 'A' && aWins) || (pickedSide === 'B' && !aWins);
+      const stake = Math.round((conf - 50) / 5);
+      if (userRight) { totalCoins += stake * 2; store.addCoins(stake * 2, 'کارت لیگ'); }
+      else if (stake > 0) { totalCoins -= stake; store.addCoins(-stake, 'کارت لیگ'); }
+
+      store.addBet({ text: `${m.teamA} vs ${m.teamB}`, p: conf / 100, stake, outcome: userRight ? 1 : 0, chapter: 2 });
+      userPicks.push({ conf, win: userRight });
+      vibrateFeedback(userRight);
+      audio.playSfx(userRight ? 'coin' : 'fail');
+      ui.toast(userRight ? '✓ درست پیش‌بینی کردی!' : '✗ این بار تیم مقابل برد!');
+      idx++;
+      renderMatch();
+    };
+  };
+
+  renderMatch();
+}
+
+// 2.4 Market Basket Range: Dual min/max handles on number line (+ Persian decimal/digit normalized manual inputs) (Sec 12.4)
+function runStage2_4(onDone) {
+  const baskets = window.GAME_DATA.ch2.market_baskets || [];
+  let idx = 0;
+  let totalScore = 0;
+  let hits = 0;
+  const log = [];
+
+  const renderBasket = () => {
+    if (idx >= baskets.length) {
+      const score = Math.round(totalScore / baskets.length);
+      const revealHtml = `
+        <div class="card-box" style="margin:0">
+          ${log.map(r => `<div style="font-size:12.5px;margin-bottom:3px">${r.ok ? '✓' : '✗'} ${r.title}: بازه [${r.lo} تا ${r.hi}] — واقعی: <b>${r.trueVal}</b></div>`).join('')}
+        </div>
+      `;
+      finishV2Stage({
+        chapter: 2,
+        stage: '2.4',
+        cardId: '2.4',
+        title: 'قیمت سبد خرید',
+        score,
+        axis: 'CAL',
+        reflectionText: `از ۴ سبد، قیمت واقعی ${hits} سبد داخل بازه‌ات افتاد.`,
+        revealHtml,
+        onReplay: () => runStage2_4(onDone),
+        onNext: () => runBlindSpotCard(onDone),
+        onDone
+      });
+      return;
+    }
+
+    const b = baskets[idx];
+    let lo = 300;
+    let hi = 700;
+
+    openGameShell({
+      cardId: '2.4',
+      taskText: 'بازه‌ای بده که ۹۰٪ مطمئنی قیمت سبد داخلش است',
+      step: idx + 1,
+      totalSteps: baskets.length,
+      domain: 'market',
+      gestureType: 'slider',
+      gestureHint: 'دو دسته‌ی کمینه و بیشینه را روی خط بکش یا عدد وارد کن',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <strong style="font-size:17px;color:var(--accent-strong)">${b.title}</strong>
+          <div style="font-size:15px">${b.items}</div>
+          <div style="font-size:12px;color:#94a3b8">قیمت بین ۲۰۰ تا ۹۰۰ سکه است</div>
+        </div>
+        <div class="card-box" style="margin:0">
+          <div class="slider-row">
+            <span>کمینه:</span>
+            <input type="range" id="mb-lo-sl" min="150" max="950" step="10" value="${lo}" />
+            <input class="input-field" id="mb-lo-in" value="${lo}" style="width:82px;text-align:center" />
+          </div>
+          <div class="slider-row">
+            <span>بیشینه:</span>
+            <input type="range" id="mb-hi-sl" min="150" max="950" step="10" value="${hi}" />
+            <input class="input-field" id="mb-hi-in" value="${hi}" style="width:82px;text-align:center" />
+          </div>
+        </div>
+      `,
+      footerHtml: `<button class="btn game-primary-btn" id="mb-sub">ثبت بازه‌ی ۹۰٪ ◀</button>`
+    });
+
+    const loSl = document.getElementById('mb-lo-sl');
+    const hiSl = document.getElementById('mb-hi-sl');
+    const loIn = document.getElementById('mb-lo-in');
+    const hiIn = document.getElementById('mb-hi-in');
+
+    loSl.oninput = () => { loIn.value = loSl.value; };
+    hiSl.oninput = () => { hiIn.value = hiSl.value; };
+    loIn.oninput = () => { const v = normalizeNum(loIn.value); if (!Number.isNaN(v)) loSl.value = Math.max(150, Math.min(950, v)); };
+    hiIn.oninput = () => { const v = normalizeNum(hiIn.value); if (!Number.isNaN(v)) hiSl.value = Math.max(150, Math.min(950, v)); };
+
+    document.getElementById('mb-sub').onclick = () => {
+      const a = normalizeNum(loIn.value);
+      const c = normalizeNum(hiIn.value);
+      if (Number.isNaN(a) || Number.isNaN(c)) {
+        ui.toast('لطفاً دو عدد معتبر بنویس.');
         return;
       }
-      const s = scenes[idx];
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">📺 نوبت دوم (با پیراهن بی‌رنگ و بی‌طرف) — صحنه ${idx + 1}/8</div></div>
-        ${howtoBox('حالا اسم و رنگ تیم‌ها رو برداشتیم تا کاملاً بی‌طرف صحنه رو داوری کنی:')}
-        <div class="card-box"><p style="font-size:15px">${s.greyText}</p></div>
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-ok" style="flex:1" id="gr-clean">سالم / عادی</button>
-          <button class="btn btn-danger" style="flex:1" id="gr-foul">خطا / جریمه</button>
-        </div>
-      `);
-      document.getElementById('gr-clean').onclick = () => { greyPicks.push('clean'); idx++; render(); };
-      document.getElementById('gr-foul').onclick = () => { greyPicks.push('foul'); idx++; render(); };
-    }
+      const low = Math.min(a, c);
+      const high = Math.max(a, c);
+      const hit = b.trueVal >= low && b.trueVal <= high;
+      const sc = hit ? Math.max(0, Math.round(100 - Math.min(1, (high - low) / b.trueVal) * 50)) : 0;
+      totalScore += sc;
+      if (hit) hits++;
+      log.push({ title: b.title, lo: low, hi: high, trueVal: b.trueVal, ok: hit });
+      vibrateFeedback(hit);
+      audio.playSfx(hit ? 'success' : 'fail');
+      idx++;
+      renderBasket();
+    };
   };
-  render();
+  renderBasket();
 }
 
-function runStage2_3(items, onDone) {
-  let idx = 0;
-  const bets = [];
-  const render = () => {
-    if (idx >= items.length) {
-      const cal = calcCAL(bets);
-      const tiers = [
-        { name: 'حدس‌های ۵۰ تا ۶۵٪', lo: 0.5, hi: 0.65 },
-        { name: 'حدس‌های ۷۰ تا ۸۵٪', lo: 0.66, hi: 0.85 },
-        { name: 'حدس‌های ۹۰ تا ۱۰۰٪', lo: 0.86, hi: 1.0 }
-      ].map(t => {
-        const sub = bets.filter(b => b.p >= t.lo && b.p <= t.hi);
-        if (sub.length < 3) return `<div class="card-box" style="margin-bottom:6px">${t.name}: فقط ${sub.length} مورد بوده (برای عدد دقیق حداقل ۳ تا لازمه)</div>`;
-        const avgP = Math.round((sub.reduce((s, b) => s + b.p, 0) / sub.length) * 100);
-        const avgO = Math.round((sub.reduce((s, b) => s + b.outcome, 0) / sub.length) * 100);
-        return `<div class="card-box" style="margin-bottom:6px">${t.name} (${sub.length} تا): گفتی <b>${avgP}٪</b> مطمئنی ◀ واقعاً <b style="color:#38c172">${avgO}٪</b> درست بود!</div>`;
-      }).join('');
+// 2.card Concept Card: Bias Blind Spot (Sec 12.6 — unscored 20s 2x2 table comparison)
+function runBlindSpotCard(onDone) {
+  let step = 1;
+  let pick1 = null;
+  let pick2 = null;
 
-      finishStageScreen({
-        chapter: 2, stage: '2.3', title: '۲.۳ آزمایشگاه دقت درصدها', score: cal,
-        revealText: `امتیاز دقت حدس‌های تو: ${cal} از ۱۰۰! نمودار «چقدر گفتی مطمئنم در برابر چند درصد واقعاً درست درومد» توی دفتر پیش‌بینی‌ها (J) ثبت شد.`,
-        extraHtml: tiers,
-        onDone
+  const render = () => {
+    if (step === 1) {
+      openGameShell({
+        cardId: '2.card',
+        taskText: 'کارت مفهوم (۲۰ ثانیه): جدول کرم پوستی',
+        step: 1,
+        totalSteps: 2,
+        domain: 'court',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <strong>🧴 کرم پوست جدید (جدول بی‌طرف):</strong>
+            <div style="font-size:13.5px;color:#cbd5e1;line-height:1.7">
+              • کسانی که زدند: <b>۲۰ نفر خوب شد، ۱۰ نفر بدتر شد</b><br/>
+              • کسانی که نزدند: <b>۱۰ نفر خوب شد، ۲۰ نفر بدتر شد</b>
+            </div>
+            <p style="font-size:14px;color:#fde68a">به نظرت کرم باعث بهبودی شد یا بدتر شدن؟</p>
+          </div>
+        `,
+        footerHtml: `
+          <button class="btn game-primary-btn" style="flex:1" id="bs-1a">بهتر کرد ✓</button>
+          <button class="btn" style="flex:1;min-height:50px" id="bs-1b">بدتر کرد ✗</button>
+        `
       });
+      document.getElementById('bs-1a').onclick = () => { pick1 = 'better'; step = 2; render(); };
+      document.getElementById('bs-1b').onclick = () => { pick1 = 'worse'; step = 2; render(); };
       return;
     }
 
-    const it = items[idx];
-    let picked = null;
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">🧪 ۲.۳ آزمایشگاه باور — جمله‌ی ${idx + 1} از ۱۰</div>
-          <div class="modal-subtitle">درست یا نادرست بودن رو بگو + درصد اطمینان بده</div>
-        </div>
-      </div>
-      ${howtoBox('اول حدس بزن جمله درسته یا غلط. بعد با خط‌کش بگو چند درصد مطمئنی (۵۰ تا ۱۰۰٪). هر چی مطمئن‌تر باشی سکه‌ی بیشتری وسط می‌ذاری — ولی اگه ۱۰۰٪ بگی و غلط دربیاد جریمه‌اش سنگینه!')}
-      <div class="card-box"><p style="font-size:15px">${it.text}</p></div>
-      <div style="display:flex;gap:10px;margin-bottom:10px">
-        <button class="btn bl-pick" style="flex:1" data-tf="1">✓ درسته</button>
-        <button class="btn bl-pick" style="flex:1" data-tf="0">✗ غلطه</button>
-      </div>
-      <div class="slider-row">
-        <span>چند درصد مطمئنی؟</span>
-        <input type="range" id="bl-c" min="50" max="100" value="75" />
-        <b id="bl-cv">75٪ (شرط ۵ سکه)</b>
-      </div>
-      <button class="btn btn-primary" id="bl-next" disabled>ثبت در دفتر پیش‌بینی‌ها ◀</button>
-    `);
-
-    const sl = document.getElementById('bl-c');
-    const lbl = document.getElementById('bl-cv');
-    const btn = document.getElementById('bl-next');
-    sl.oninput = () => {
-      const v = Number(sl.value);
-      lbl.textContent = `${v}٪ (شرط ${Math.round((v - 50) / 5)} سکه)`;
-    };
-    document.querySelectorAll('.bl-pick').forEach(b => b.onclick = () => {
-      picked = b.dataset.tf === '1';
-      document.querySelectorAll('.bl-pick').forEach(x => x.classList.remove('btn-primary'));
-      b.classList.add('btn-primary');
-      btn.disabled = false;
-    });
-    btn.onclick = () => {
-      const c = Number(sl.value);
-      const chips = Math.round((c - 50) / 5);
-      const ok = picked === it.truth;
-      const o = ok ? 1 : 0;
-      bets.push({ p: c / 100, outcome: o });
-      store.addBet({ text: it.text, p: c / 100, stake: chips, outcome: o, chapter: 2 });
-      if (ok && chips > 0) store.addCoins(chips * 2, 'آزمایشگاه باور');
-      idx++;
-      render();
-    };
-  };
-  render();
-}
-
-function runStage2_4(bs, onDone) {
-  const n = bs.neutral;
-  const survey = store.state.ch2SurveyChoice || { sport: 'A' };
-  const topic = Object.keys(survey)[0] || 'sport';
-  const side = survey[topic] || 'A';
-  const pSet = bs.partisanCases[topic] || bs.partisanCases.sport;
-  const partTable = side === 'A' ? pSet.tableBetterA : pSet.tableBetterB;
-
-  let step = 0, neutScore = 0, partScore = 0;
-  const renderTable = (t) => `
-    <table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:14px">
-      <tr><td style="border:1px solid #3c4c70;padding:8px">${t.aName}: <b>${t.a} نفر</b></td><td style="border:1px solid #3c4c70;padding:8px">${t.bName}: <b>${t.b} نفر</b></td></tr>
-      <tr><td style="border:1px solid #3c4c70;padding:8px">${t.cName}: <b>${t.c} نفر</b></td><td style="border:1px solid #3c4c70;padding:8px">${t.dName}: <b>${t.d} نفر</b></td></tr>
-    </table>
-  `;
-
-  const render = () => {
-    if (step === 0) {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">📊 ۲.۴ جدول اعداد (پرونده‌ی ۱: کرم پوستی)</div></div>
-        ${howtoBox('فقط به یه عدد بزرگ نگاه نکن! جمع هر ردیف رو حساب کن و ببین <b>چند درصد</b> از ردیف بالا و <b>چند درصد</b> از ردیف پایین نتیجه گرفتن.')}
-        <div class="card-box"><strong>${n.title}</strong><p>${n.desc}</p>${renderTable(n.table)}</div>
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-primary" style="flex:1" id="bs-n-yes">درصد بهبودی با کرم بیشتر بوده (ردیف بالا بهتره)</button>
-          <button class="btn" style="flex:1" id="bs-n-no">درصد بهبودی بدون کرم بیشتر بوده (ردیف پایین بهتره)</button>
-        </div>
-      `);
-      document.getElementById('bs-n-yes').onclick = () => { neutScore = 100; step = 1; render(); };
-      document.getElementById('bs-n-no').onclick = () => { neutScore = 0; step = 1; render(); };
-    } else {
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">📊 ۲.۴ پرونده‌ی ۲: همون موضوعی که اول نظر دادی!</div></div>
-        ${howtoBox('اینجا پای نظری که اول فصل دادی وسطه! تعصبت رو بذار کنار و مثل پرونده‌ی قبلی فقط نسبت هر ردیف رو حساب کن.')}
-        <div class="card-box"><strong>${pSet.title}</strong>${renderTable(partTable)}</div>
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-primary" style="flex:1" id="bs-p-top">ردیف بالا درصد موفقیتش بیشتره</button>
-          <button class="btn" style="flex:1" id="bs-p-bot">ردیف پایین درصد موفقیتش بیشتره</button>
-        </div>
-      `);
-      document.getElementById('bs-p-top').onclick = () => {
-        partScore = 0;
-        const dropPen = (neutScore === 100 && partScore === 0) ? 15 : 0;
-        finishStageScreen({
-          chapter: 2, stage: '2.4', title: '۲.۴ جدول اعداد و نقطه‌ی کور', score: Math.max(0, Math.round((neutScore + partScore) / 2 - dropPen)),
-          revealText: `دقت توی موضوع بی‌طرف: ${neutScore}٪ | دقت توی موضوعِ مورد علاقت: ${partScore}٪. ${partTable.why}`,
-          onDone
-        });
-      };
-      document.getElementById('bs-p-bot').onclick = () => {
-        partScore = 100;
-        finishStageScreen({
-          chapter: 2, stage: '2.4', title: '۲.۴ جدول اعداد و نقطه‌ی کور', score: Math.round((neutScore + partScore) / 2),
-          revealText: `آفرین! حتی وقتی عددها برعکسِ نظر قبلیت بود، درست حسابشون کردی! ${partTable.why}`,
-          onDone
-        });
-      };
-    }
-  };
-  render();
-}
-
-function runStage2_5(items, onDone) {
-  let idx = 0, total = 0;
-  const render = () => {
-    if (idx >= items.length) {
-      finishStageScreen({
-        chapter: 2, stage: '2.5', title: '۲.۵ حدس با بازه‌ی عددی', score: Math.round(total / items.length),
-        revealText: 'بازه‌ی خیلی تنگ باعث می‌شه جواب بیرون بیفته (زیادی مطمئن بودی)، بازه‌ی خیلی گشاد هم به درد نمی‌خوره. جای تعادل ۹۰٪ رو یاد گرفتی!',
-        onDone
+    if (step === 2) {
+      openGameShell({
+        cardId: '2.card',
+        taskText: 'حالا دقیقاً همان اعداد درباره‌ی یک قانون بحث‌برانگیز!',
+        step: 2,
+        totalSteps: 2,
+        domain: 'court',
+        bodyHtml: `
+          <div class="concept-card-view">
+            <strong>⚖️ قانون سخت‌گیرانه‌ی جدید در ورزشگاه:</strong>
+            <div style="font-size:13.5px;color:#cbd5e1;line-height:1.7">
+              • شهرهای با قانون: <b>۲۰ شهر آرام شد، ۱۰ شهر شلوغ‌تر</b><br/>
+              • شهرهای بدون قانون: <b>۱۰ شهر آرام شد، ۲۰ شهر شلوغ‌تر</b>
+            </div>
+            <p style="font-size:14px;color:#fde68a">به نظرت قانون جدید وضع را بهتر کرد یا بدتر؟</p>
+          </div>
+        `,
+        footerHtml: `
+          <button class="btn game-primary-btn" style="flex:1" id="bs-2a">بهتر کرد ✓</button>
+          <button class="btn" style="flex:1;min-height:50px" id="bs-2b">بدتر کرد ✗</button>
+        `
       });
-      return;
+      const finishCard = () => {
+        store.unlockCard('2.card');
+        store.recordSkill('SBI', pick2 === 'better' && pick1 === 'better' ? 95 : 70);
+        store.save();
+        ui.openModal(`
+          <div class="game-shell">
+            <div class="game-top-bar">
+              <div class="game-task-line">🪞 نقطه‌ی کور کشف شد!</div>
+            </div>
+            <div class="game-stage-area">
+              <div class="big-sentence-card">
+                <div style="font-size:12px;color:#fde68a">✨ کارت تازه اضافه شد (بدون نمره)</div>
+                <div class="big-sentence-text">«باهوش بودن، توجیه کردن را قوی‌تر می‌کند.»</div>
+              </div>
+              <div class="feedback-banner info" style="margin:0">
+                هر دو جدول اعداد یکسان داشتند؛ اما وقتی موضوع حساسی وارد می‌شود ذهن برای عقیده‌اش توجیه می‌سازد!
+              </div>
+            </div>
+            <div class="game-bottom-bar">
+              <button class="btn game-primary-btn" id="bs-go-boss">برو به باس فصل ۲: حراج آقای حتماً ◀</button>
+            </div>
+          </div>
+        `, 'game', { domain: 'court' });
+        document.getElementById('bs-go-boss').onclick = () => {
+          checkAssistOffer(2, (a) => showConceptCard('boss2', () => runCh2Boss(a, onDone)));
+        };
+      };
+      document.getElementById('bs-2a').onclick = () => { pick2 = 'better'; finishCard(); };
+      document.getElementById('bs-2b').onclick = () => { pick2 = 'worse'; finishCard(); };
     }
-    const q = items[idx];
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">📏 ۲.۵ به جای «مطمئنم»، بازه‌ی عددی بده (${idx + 1}/5)</div>
-          <div class="modal-subtitle">محدوده کل: ${q.minScale} تا ${q.maxScale} ${q.unit}</div>
-        </div>
-      </div>
-      ${howtoBox('نمی‌خواد عدد دقیق رو بدونی! فقط بنویس «از فلان عدد تا بهمان عدد» جوری که ۹۰٪ مطمئن باشی جواب واقعی بین اون دوتا می‌افته.')}
-      <div class="card-box"><p style="font-size:15px">${q.question}</p></div>
-      <div class="grid-2">
-        <div><label>کمترین حدست (${q.unit}):</label><input class="input-field" id="iv-lo" placeholder="مثلاً ۲۰۰" /></div>
-        <div><label>بیشترین حدست (${q.unit}):</label><input class="input-field" id="iv-hi" placeholder="مثلاً ۱۲۰۰" /></div>
-      </div>
-      <button class="btn btn-primary" style="margin-top:12px" id="iv-go">ثبت بازه ◀</button>
-    `);
-    document.getElementById('iv-go').onclick = () => {
-      const lo = normalizeNum(document.getElementById('iv-lo').value);
-      const hi = normalizeNum(document.getElementById('iv-hi').value);
-      if (Number.isNaN(lo) || Number.isNaN(hi)) { ui.toast('دو تا عدد درست وارد کن.'); return; }
-      const sc = calcIntervalScore(lo, hi, q.trueVal, q.maxScale - q.minScale);
-      total += sc;
-      ui.toast(`عدد واقعی ${q.trueVal} ${q.unit} بود — امتیازت: ${sc} از ۱۰۰`);
-      idx++;
-      render();
-    };
   };
   render();
 }
 
-function runCh2Boss(debates, assistMode, onDone) {
-  let idx = 0, totalScore = 0;
-  const odds = [
-    { key: '1:1', text: 'شرط ۱ به ۱ (اگه بردم ۱ سکه بده، باختم ۱ سکه می‌دم — برای شانس حدود ۵۰٪)' },
-    { key: '2:1', text: 'شرط ۲ به ۱ (اگه درست گفتی ۱ سکه بگیر، غلط گفتی ۲ سکه بده — برای ۶۵-۷۵٪)' },
-    { key: '5:1', text: 'شرط ۵ به ۱ (شانسش خیلی کمه؛ برای ۲۰٪ به کار میاد)' },
-    { key: '20:1', text: 'شرط ۲۰ به ۱ (فقط اگه واقعاً ۱۰۰٪ مطمئنی قبول کن! — برای حدود ۵٪)' }
+// Chapter 2 Boss: Mr. Definitely Auction (3 claims, 4-sector odds wheel: 1:1, 2:1, 5:1, 20:1) (Sec 12.5)
+function runCh2Boss(assistMode, onDone) {
+  const claims = window.GAME_DATA.ch2.boss_claims || [];
+  const sectors = [
+    { label: '۱ به ۱ (۵۰٪)', ratio: 1 },
+    { label: '۲ به ۱ (۶۷٪)', ratio: 2 },
+    { label: '۵ به ۱ (۸۳٪)', ratio: 5 },
+    { label: '۲۰ به ۱ (۹۵٪)', ratio: 20 }
   ];
+  let idx = 0;
+  let totalScore = 0;
+  let results = [];
 
-  const render = () => {
-    if (idx >= debates.length) {
-      const score = Math.round(totalScore / debates.length);
-      const passed = score >= 65;
-      store.recordBossResult(2, score, passed);
-      ui.refreshHUD();
-      audio.playSfx(passed ? 'star' : 'fail');
-      ui.openModal(`
-        <div class="modal-header"><div class="modal-title">${passed ? '🎙️ مچِ آقای حتماً رو گرفتی!' : '📻 باید شرطِ مناسب‌تری بذاری'}</div></div>
-        <div class="feedback-banner ${passed ? 'good' : 'bad'}">
-          <p>نمره‌ی تناسب شرط‌هات با شانس واقعی: <b>${score} از ۱۰۰</b></p>
-          ${passed
-            ? '<p style="margin-top:6px">وقتی به آقای حتماً می‌گی «شرط ببندیم؟»، یهو معلوم می‌شه اصلاً ۱۰۰٪ مطمئن نبوده!<br/>🧩 <strong>سرنخ ۲ از گذشته‌ی کافه:</strong> «حرف مطمئن دوستت رو بدون پرسیدنِ درصد، همون اول باور کرده بودی!»<br/>🃏 کارت راهنمای فصل ۲ باز شد!</p>'
-            : '<p style="margin-top:6px">باید شرطی رو بذاری که به شانس واقعی اون جمله نزدیک باشه تا بلوفِ آقای حتماً رو بشه.</p>'
-          }
-        </div>
-        <button class="btn btn-primary" id="b2-end">ادامه ◀</button>
-      `);
-      document.getElementById('b2-end').onclick = () => { ui.closeModal(); if (onDone) onDone(); };
+  const renderClaim = () => {
+    if (idx >= claims.length) {
+      const avg = Math.round(totalScore / claims.length);
+      const passed = avg >= 50;
+      store.recordBossResult(2, avg, passed);
+      finishV2Stage({
+        chapter: 2,
+        stage: 'boss',
+        cardId: 'boss2',
+        title: 'حراج آقای حتماً',
+        score: avg,
+        passed,
+        axis: 'CAL',
+        reflectionText: results.join(' | '),
+        revealHtml: passed
+          ? `<div class="feedback-banner good" style="margin:0">🗝️ <b>سرنخ ۲ آزاد شد + دفتر شرط‌ها (J) باز شد!</b> آقای حتماً شرط ۲۰ به ۱ را رد کرد و مجبور شد بگوید «نمی‌دانم!».</div>`
+          : `<div class="feedback-banner" style="margin:0">بهترین شرط منصفانه را نزدیک به نسبت p ÷ (1 - p) انتخاب کن.</div>`,
+        onReplay: () => runCh2Boss(assistMode, onDone),
+        onDone
+      });
       return;
     }
 
-    const d = debates[idx];
-    ui.openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">👑 آزمون بزرگ فصل ۲: شرط بستن با آقای حتماً (${idx + 1}/3)</div>
-          <div class="modal-subtitle">با یک جمله‌ی «شرط ببندیم؟» نشون بده واقعاً ۱۰۰٪ مطمئن نیست!</div>
+    const cl = claims[idx];
+    const fairOdds = cl.true_p / Math.max(0.05, 1 - cl.true_p);
+    let bestSectorIdx = 0;
+    let bestDiff = Infinity;
+    sectors.forEach((s, si) => {
+      const d = Math.abs(s.ratio - fairOdds);
+      if (d < bestDiff) { bestDiff = d; bestSectorIdx = si; }
+    });
+
+    openGameShell({
+      cardId: 'boss2',
+      taskText: 'نسبت شرط منصفانه را از چرخ انتخاب کن',
+      step: idx + 1,
+      totalSteps: claims.length,
+      domain: 'market',
+      bodyHtml: `
+        <div class="concept-card-view">
+          <div style="font-size:32px">🔨🎩</div>
+          <p style="font-size:15px;font-weight:700;line-height:1.7">${cl.claim}</p>
+          <div style="font-size:12.5px;color:#7de2d8">آمار واقعی پشت حرف: ${Math.round(cl.true_p * 100)}٪</div>
+          ${assistMode ? `<div class="feedback-banner info" style="margin:0;font-size:12px">🤝 کمک: نسبت منصفانه حدود ${fairOdds.toFixed(1)} به ۱ است.</div>` : ''}
         </div>
-      </div>
-      ${howtoBox('آقای حتماً الکی می‌گه «صددرصد مطمئنم!». به آمار واقعی توجه کن و منصفانه‌ترین شرط رو انتخاب کن تا ببینه بلوف می‌زنه.')}
-      <div class="card-box">
-        <p style="font-size:15px;font-weight:700">${d.speakerLine}</p>
-        ${assistMode ? `<div style="margin-top:6px;color:#fde68a;font-size:13px">💡 راهنمای کمکی: شانس واقعی حدود ${Math.round(d.true_p * 100)}٪ است، پس شرط ${d.bestOdds} از همه دقیق‌تره.</div>` : ''}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${odds.map(od => `<button class="choice-btn" data-od="${od.key}">${od.text}</button>`).join('')}
-      </div>
-    `);
-    document.querySelectorAll('[data-od]').forEach(b => {
-      b.onclick = () => {
-        const picked = b.dataset.od;
-        let sc = 40;
-        if (picked === d.bestOdds) sc = 100;
-        else if (d.goodOdds.includes(picked)) sc = 75;
+        <div class="grid-2">
+          ${sectors.map((s, si) => `
+            <button type="button" class="btn btn-primary" data-sec="${si}" style="min-height:54px">
+              🎡 ${s.label}
+            </button>
+          `).join('')}
+        </div>
+      `
+    });
+
+    document.querySelectorAll('[data-sec]').forEach(btn => {
+      btn.onclick = () => {
+        const si = Number(btn.dataset.sec);
+        const diffIdx = Math.abs(si - bestSectorIdx);
+        const sc = diffIdx === 0 ? 100 : (diffIdx === 1 ? 50 : 0);
         totalScore += sc;
-        ui.toast(d.why);
+        results.push(`ادعا ${idx + 1}: ${sectors[si].label} (${sc})`);
+        vibrateFeedback(sc >= 50);
+        audio.playSfx(sc >= 50 ? 'coin' : 'fail');
         idx++;
-        render();
+        renderClaim();
       };
     });
   };
-  render();
+  renderClaim();
 }
